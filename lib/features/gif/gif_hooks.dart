@@ -10,14 +10,16 @@ import '../../messaging_features.dart';
 import 'gif_catalog.dart';
 import 'gif_picker.dart';
 
-List<ComposerAttachmentAction> gifComposerAttachments(
+/// Animated-emoji button on the compose bar, beside the microphone. Opens the
+/// bundled animated-emoji catalogue; no attachment-sheet entry.
+List<ComposerAttachmentAction> gifComposerTrailing(
   BuildContext context,
   RoomHookContext ctx,
 ) => [
   ComposerAttachmentAction(
-    id: 'gif-search',
-    icon: Icons.gif_box_outlined,
-    label: 'GIF',
+    id: 'animated-emoji',
+    icon: Icons.movie_outlined,
+    label: 'Animated emoji',
     onSelected: (context) => pickAndSendGif(context, ctx),
   ),
 ];

@@ -149,7 +149,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(
                 children: [
-                  Expanded(child: Eyebrow('GIFs', palette: p)),
+                  Expanded(child: Eyebrow('Animated emoji', palette: p)),
                   if (results != null)
                     Text(
                       '${results.length} reactions',
@@ -169,7 +169,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
                 maxLength: 50,
                 style: TextStyle(color: p.foreground, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search reactions',
+                  hintText: 'Search animated emoji',
                   counterText: '',
                   hintStyle: TextStyle(color: p.muted),
                   prefixIcon: Icon(Icons.search_rounded, color: p.secondary),

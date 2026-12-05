@@ -4,7 +4,7 @@
 
 ### Built-in GIF sharing (offline animated-emoji catalogue)
 
-- The attachment sheet has a new "GIF" option. It opens a picker with thousands of animated reactions: the full Google Noto animated-emoji set and Microsoft's Fluent animated set, including Fluent's skin-tone variants. Type to search by name or tag; tap a reaction to send it as an animated picture.
+- The compose bar has an animated-emoji (clapperboard) button beside the microphone. It opens a picker with thousands of animated reactions: the full Google Noto animated-emoji set and Microsoft's Fluent animated set, including Fluent's skin-tone variants. Type to search by name or tag; tap a reaction to send it as an animated picture.
 - Works for everyone out of the box: no API key, no provider account, no homeserver setup — the entire catalogue ships inside the app and the picker works offline. GIFs are sent like photos: encrypted before upload in encrypted rooms, with the same undo-send window and retry on failure.
 - Artwork credits and full licence texts (Noto CC BY 4.0, Fluent MIT) are available from the picker's footer link. Catalogue build scripts live in `tools/`.
 

@@ -2164,6 +2164,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                           ),
                           ...composerAttachmentsFor(context, roomCtx),
                         ],
+                        extraTrailingActions: composerTrailingFor(
+                          context,
+                          roomCtx,
+                        ),
                         mentionSource: richTimelineMentionSource(roomCtx),
                         hookContext: roomCtx,
                         replyToId: _replyingTo?.id,

@@ -52,6 +52,7 @@ class RichMessageComposer extends StatefulWidget {
     this.pickFile,
     this.recorder,
     this.extraAttachments = const [],
+    this.extraTrailingActions = const [],
     this.mentionSource,
     this.hookContext,
     this.replyToId,
@@ -90,6 +91,10 @@ class RichMessageComposer extends StatefulWidget {
   /// Feature-provided attachment options (poll, location …) shown after the
   /// built-in media sources.
   final List<ComposerAttachmentAction> extraAttachments;
+
+  /// Compact icon buttons shown beside the voice-record button on the compose
+  /// bar (for example the animated-emoji picker).
+  final List<ComposerAttachmentAction> extraTrailingActions;
 
   /// Room members offered after typing `@`. When null, the room shown by the
   /// timeline on the same route is used (see `bindTimelineRoute`).
@@ -1858,6 +1863,16 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                         ? null
                         : _startRecording,
                     icon: const Icon(Icons.mic_none_rounded),
+                  ),
+                for (final action in widget.extraTrailingActions)
+                  IconButton(
+                    key: ValueKey('composer-trailing-${action.id}'),
+                    tooltip: action.label,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _sending || _pickOwned || _background
+                        ? null
+                        : () => action.onSelected(context),
+                    icon: Icon(action.icon),
                   ),
                 const Spacer(),
                 if (widget.onCancel != null && widget.contextLabel == null)

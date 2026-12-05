@@ -208,32 +208,42 @@ void main() {
   });
 
   group('attachment hook', () {
-    testWidgets('registry always offers GIF (offline, no provider gate)', (
-      tester,
-    ) async {
-      final backend = FakeGifBackend();
-      late bool hasGif;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                hasGif = composerAttachmentsFor(
-                  context,
-                  RoomHookContext(
+    testWidgets(
+      'compose bar offers animated emoji, attachment sheet does not',
+      (tester) async {
+        final backend = FakeGifBackend();
+        late bool inSheet;
+        late bool trailing;
+        String? label;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  final ctx = RoomHookContext(
                     backend: backend,
                     roomId: gifRoomId,
                     palette: gifPalette,
-                  ),
-                ).any((a) => a.id == 'gif-search');
-                return const SizedBox();
-              },
+                  );
+                  inSheet = composerAttachmentsFor(context, ctx).any(
+                    (a) => a.id == 'animated-emoji' || a.id == 'gif-search',
+                  );
+                  final actions = composerTrailingFor(context, ctx);
+                  trailing = actions.any((a) => a.id == 'animated-emoji');
+                  label = actions
+                      .firstWhere((a) => a.id == 'animated-emoji')
+                      .label;
+                  return const SizedBox();
+                },
+              ),
             ),
           ),
-        ),
-      );
-      expect(hasGif, isTrue);
-    });
+        );
+        expect(inSheet, isFalse);
+        expect(trailing, isTrue);
+        expect(label, 'Animated emoji');
+      },
+    );
 
     Future<void> pumpSendHost(
       WidgetTester tester,

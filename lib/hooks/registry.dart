@@ -82,8 +82,13 @@ List<ComposerAttachmentAction> composerAttachmentsFor(
   ...liveLocationComposerAttachments(context, ctx),
   ...packsComposerAttachments(context, ctx),
   ...videoNoteComposerAttachments(context, ctx),
-  ...gifComposerAttachments(context, ctx),
 ];
+
+/// Compact compose-bar actions beside the microphone (animated emoji).
+List<ComposerAttachmentAction> composerTrailingFor(
+  BuildContext context,
+  RoomHookContext ctx,
+) => [...gifComposerTrailing(context, ctx)];
 
 /// Long-press options on the composer's send button.
 List<ComposerSendOption> composerSendOptionsFor(

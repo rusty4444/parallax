@@ -5,7 +5,8 @@
 **Catalogue: 3,119 reactions — 879 Noto + 2,240 Fluent — 330 MB of optimised
 144×144 GIFs (average ~106 KB each), plus a JSON manifest and licence texts.**
 
-The composer's attachment sheet includes "GIF". It opens an offline picker
+The compose bar's animated-emoji button (clapperboard icon, beside the
+microphone) opens an offline picker
 containing the full **Google Noto animated-emoji** set and **Microsoft Fluent
 animated-emoji** set (including Fluent skin-tone variants). Search is local,
 by name, tag and category. Tapping a reaction loads its bundled bytes and
@@ -56,7 +57,7 @@ resolution, fps and palette and applies gifsicle lossy compression.
 - `lib/features/gif/gif_catalog.dart` — manifest parsing, local search ranking.
 - `lib/features/gif/gif_picker.dart` — picker sheet, `Image.asset` previews,
   attribution footer + full-licence dialog.
-- `lib/features/gif/gif_hooks.dart` — attachment action, session-fenced send
+- `lib/features/gif/gif_hooks.dart` — compose-bar trailing action, session-fenced send
   through `MessagingFeatures.queueMedia` (legacy backends: direct guarded
   attachment send).
 - `assets/gif/manifest.json` — item ids, labels, tags, categories, asset
