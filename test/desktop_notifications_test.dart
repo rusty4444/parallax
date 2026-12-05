@@ -29,7 +29,9 @@ NotificationLine _line(String text, {String eventId = r'$event'}) =>
       senderId: '@mia:example.org',
       senderName: 'Mia',
       text: text,
-      timestamp: DateTime(2026, 11, 25, 10),
+      // Recent on purpose: the store prunes history older than 3 days, so a
+      // fixed date turns this fixture into a time bomb.
+      timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
       senderAvatarPath: r'C:\cache\mia.png',
     );
 
