@@ -8,6 +8,7 @@ import '../features/catch_up/catch_up_hooks.dart';
 import '../features/chat_export/chat_export_hooks.dart';
 import '../features/chat_lock/chat_lock_hooks.dart';
 import '../features/composer/composer_hooks.dart';
+import '../features/gif/gif_hooks.dart';
 import '../features/home/home_hooks.dart';
 import '../features/link_previews/link_preview_hooks.dart';
 import '../features/live_location/live_location_hooks.dart';
@@ -81,6 +82,7 @@ List<ComposerAttachmentAction> composerAttachmentsFor(
   ...liveLocationComposerAttachments(context, ctx),
   ...packsComposerAttachments(context, ctx),
   ...videoNoteComposerAttachments(context, ctx),
+  ...gifComposerAttachments(context, ctx),
 ];
 
 /// Long-press options on the composer's send button.

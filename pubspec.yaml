@@ -121,8 +121,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   # Licences of the message fonts, registered on the app's licence page.
+  # Bundled animated-emoji GIF catalogue (Noto CC BY 4.0, Fluent MIT).
   assets:
     - assets/fonts/licenses/
+    - assets/gif/
+    - assets/gif/noto/
+    - assets/gif/fluent/
+    - assets/gif/licenses/
   fonts:
     - family: SpaceGrotesk
       fonts:
