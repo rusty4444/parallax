@@ -1,0 +1,73 @@
+// "What's new" dialog: shows the current version's release notes once per
+// install on the home screen. Notes are only shipped for versions with
+// user-facing highlights; versions without an entry never show a dialog.
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'about_screen.dart' show parallaxVersion;
+
+/// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
+const whatsNewNotes = <String, List<String>>{
+  '1.8.2': [
+    'Animated emoji: a new clapperboard button beside the microphone opens '
+        'more than 3,000 animated reactions from Google Noto and Microsoft '
+        'Fluent, including skin-tone variants.',
+    'Search by name or tag, then tap a reaction to send it as an animated '
+        'picture. It works offline for everyone — no accounts, keys or '
+        'setup — and reactions are encrypted in encrypted chats.',
+    'Artwork credits and full licences (Noto CC BY 4.0, Fluent MIT) are '
+        'linked at the bottom of the picker.',
+  ],
+};
+
+const seenVersionKey = 'whatsNewSeenVersion';
+bool _showing = false;
+
+/// Opt-in set by real app startup. Test harnesses and embedded screens leave
+/// this false so their navigation is never covered by a release-notes dialog.
+bool whatsNewAutoShowEnabled = false;
+
+/// Shows the dialog when [parallaxVersion] has notes that this install has
+/// not seen yet. Safe to call on every home-screen frame: notes are marked
+/// seen after the dialog is dismissed, and overlapping calls are ignored.
+Future<void> maybeShowWhatsNew(BuildContext context) async {
+  if (_showing) return;
+  _showing = true;
+  try {
+    final notes = whatsNewNotes[parallaxVersion];
+    if (notes == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!context.mounted) return;
+    if (prefs.getString(seenVersionKey) == parallaxVersion) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('What’s new in $parallaxVersion'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final note in notes)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text('•  $note', style: const TextStyle(height: 1.4)),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+    await prefs.setString(seenVersionKey, parallaxVersion);
+  } catch (_) {
+    // Cosmetic release notes: a storage or UI failure stays silent.
+  } finally {
+    _showing = false;
+  }
+}

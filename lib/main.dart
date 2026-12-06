@@ -41,6 +41,7 @@ import 'l10n/locale_controller.dart';
 import 'features/accounts/account_store.dart';
 import 'features/settings_sync/settings_sync.dart';
 import 'features/settings_sync/synced_settings.dart';
+import 'features/home/whats_new.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +56,8 @@ Future<void> main() async {
   // opens.
   registerMessageFontLicences();
   registerAppFontLicences();
+  // Release-notes dialog on the home screen once per version.
+  whatsNewAutoShowEnabled = true;
   if (Platform.isWindows || Platform.isMacOS) {
     // Replace the native caption with the blended desktop header. On macOS
     // TitleBarStyle.hidden keeps the traffic lights; on Windows the
