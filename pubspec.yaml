@@ -95,7 +95,7 @@ dependencies:
   # PdfRenderer).
   pdfx: ^2.9.2
   # Custom blended title bar on desktop (hidden native caption, system drag).
-  window_manager: ^0.5.1
+  window_manager: ^0.7.0
 
 dev_dependencies:
   flutter_test:
