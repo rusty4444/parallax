@@ -86,7 +86,7 @@ dependencies:
   # (sqlite3_flutter_libs bundles the DLL/dylib). iOS/Android keep sqflite's
   # native implementation.
   sqflite_common_ffi: ^2.3.4
-  sqlite3_flutter_libs: ^0.5.42
+  sqlite3_flutter_libs: ^0.6.0
   # Windows video playback (Media Foundation) behind the video_player API.
   video_player_win: ^3.2.2
   # WebView2 host for the Element Call widget on Windows.
