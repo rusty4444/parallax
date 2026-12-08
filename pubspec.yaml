@@ -44,7 +44,7 @@ dependencies:
   path_provider_android: 2.3.1
   image_picker: ^1.2.1
   # 2.5.x JNI registrar crashes at getAll on the Android 15 emulator.
-  shared_preferences_android: 2.4.28
+  shared_preferences_android: 2.5.5
   crypto: ^3.0.7
   http: ^1.6.0
   file_picker: ^13.1.0
