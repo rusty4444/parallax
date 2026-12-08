@@ -41,7 +41,7 @@ dependencies:
   vodozemac: ^0.8.0
   path: ^1.9.1
   # 2.3.x bundles libdartjni.so; retain the last pre-JNI Android implementation.
-  path_provider_android: 2.2.23
+  path_provider_android: 2.3.1
   image_picker: ^1.2.1
   # 2.5.x JNI registrar crashes at getAll on the Android 15 emulator.
   shared_preferences_android: 2.4.28
