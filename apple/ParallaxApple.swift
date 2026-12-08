@@ -8,6 +8,7 @@
 //   parallax/secure_window    setSecure (app-switcher cover / screen capture)
 //   parallax/platform_intents takePending / discard, native -> Dart "pending"
 //   parallax/clipboard        readImage (macOS only, PNG Uint8List or null)
+//                             readFiles (macOS only, list of copied file paths)
 //
 // Registered from each Runner's AppDelegate via ParallaxAppleChannels.
 // Channel results are always delivered on the main thread; video and file
@@ -968,9 +969,12 @@ final class ParallaxDesktopApp {
 // MARK: - Clipboard images (parallax/clipboard)
 
 #if os(macOS)
-/// Reads only inline raster data: no URL, file promise, NSImage(pasteboard:),
-/// or readObjects conversion that could open a local or remote file.
+/// readImage reads only inline raster data: no URL, file promise,
+/// NSImage(pasteboard:), or readObjects conversion that could open a local or
+/// remote file. readFiles returns the paths of files the user copied (Finder);
+/// it opens none of them. Dart reads them with the attachment picker's limits.
 final class ParallaxClipboardImage {
+    static let maxFiles = 10
     static let maxEncodedBytes = 20 * 1024 * 1024
     static let maxDimension = 8192
     static let maxPixels = 16 * 1024 * 1024
@@ -1002,7 +1006,26 @@ final class ParallaxClipboardImage {
         return channel
     }
 
+    /// Local regular files on the pasteboard, in pasteboard order. Reading the
+    /// URLs as objects is what extends the sandbox to the copied files.
+    private static func filePaths(on board: NSPasteboard) -> [String] {
+        guard board.availableType(from: [.fileURL]) != nil,
+            let urls = board.readObjects(
+                forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+        else { return [] }
+        var paths: [String] = []
+        for url in urls where url.isFileURL && paths.count < maxFiles {
+            let values = try? url.resourceValues(forKeys: [.isRegularFileKey])
+            if values?.isRegularFile == true { paths.append(url.path) }
+        }
+        return paths
+    }
+
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        if call.method == "readFiles" {
+            result(Self.filePaths(on: pasteboard()))
+            return
+        }
         guard call.method == "readImage" else {
             result(FlutterMethodNotImplemented)
             return

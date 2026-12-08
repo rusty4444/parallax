@@ -16,6 +16,7 @@
 #include <fstream>
 #include <map>
 
+#include "clipboard_files.h"
 #include "resource.h"
 #include "win32_window.h"
 
@@ -436,6 +437,14 @@ void ParallaxPlatform::RegisterChannels(flutter::FlutterEngine* engine) {
   clipboard_->SetMethodCallHandler(
       [this](const flutter::MethodCall<EV>& call,
              std::unique_ptr<flutter::MethodResult<EV>> result) {
+        if (call.method_name() == "readFiles") {
+          EL paths;
+          for (const auto& path : ReadClipboardFiles(window_, kMaxSharedFiles)) {
+            paths.push_back(EV(Utf8(path)));
+          }
+          result->Success(EV(paths));
+          return;
+        }
         if (call.method_name() != "readImage") {
           result->NotImplemented();
           return;

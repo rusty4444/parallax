@@ -8,6 +8,14 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.3': [
+    'On a computer you can now paste copied files into a chat: copy videos, '
+        'documents or pictures in your file manager, then paste into the '
+        'message box to attach them.',
+    'Paste several files at once, or keep pasting to add more. Each one '
+        'shows in a strip above the message box, where you can remove any '
+        'of them before sending.',
+  ],
   '1.8.2': [
     'Animated emoji: a new clapperboard button beside the microphone opens '
         'more than 3,000 animated reactions from Google Noto and Microsoft '

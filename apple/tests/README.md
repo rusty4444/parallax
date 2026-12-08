@@ -30,6 +30,14 @@ inspect, clear, save or restore the user's general clipboard.
 - success with `null` for text/no inline image, malformed/unsupported/oversized
   images, or an overlapping request. The composer then uses ordinary text paste.
 
+`parallax/clipboard.readFiles` takes no arguments and returns a list of paths
+(possibly empty) of the regular files on the pasteboard, in pasteboard order,
+at most 10. It reads the file URLs as objects, which is what extends the app
+sandbox to the copied files, and opens none of them: folders, missing files,
+remote URLs and path text are left out. The composer asks for files before
+`readImage`, because Finder also puts a copied file's icon on the pasteboard
+as an inline image.
+
 Unknown methods return `FlutterMethodNotImplemented` without reading the board.
 **This is not a map response.** The current composer invokes
 `invokeMethod<Uint8List>('readImage')`, like the existing Windows implementation;

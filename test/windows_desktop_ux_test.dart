@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +13,8 @@ import 'package:parallax/features/platform/desktop_shell.dart';
 import 'package:parallax/features/platform/desktop_title_bar.dart';
 import 'package:parallax/inbox_screen.dart';
 import 'package:parallax/message_draft_store.dart';
+import 'package:parallax/messaging_features.dart';
+import 'package:parallax/rich_message_composer.dart';
 import 'package:parallax/timeline/double_tap_react.dart';
 import 'package:parallax/two_pane.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,6 +117,7 @@ void main() {
         const channel = MethodChannel('parallax/clipboard');
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == 'readFiles') return <String>[];
               expect(call.method, 'readImage');
               return png;
             });
@@ -142,6 +147,7 @@ void main() {
         const channel = MethodChannel('parallax/clipboard');
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == 'readFiles') return <String>[];
               next++;
               return Uint8List.fromList(List.filled(32, next));
             });
@@ -212,6 +218,7 @@ void main() {
         const channel = MethodChannel('parallax/clipboard');
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == 'readFiles') return <String>[];
               next++;
               return Uint8List.fromList(List.filled(32, next));
             });
@@ -280,6 +287,233 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
         await tester.pump();
         expect(controller.text, 'before pasted text');
+      },
+    );
+  });
+
+  group('pasting copied files', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('parallax-paste-'));
+    tearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows may still hold a handle; the temp folder is disposable.
+      }
+    });
+
+    String fixture(String name, int fill, {int size = 32}) {
+      final file = File('${dir.path}${Platform.pathSeparator}$name');
+      file.writeAsBytesSync(List.filled(size, fill));
+      return file.path;
+    }
+
+    void mockClipboard({List<String> files = const [], Uint8List? image}) {
+      const channel = MethodChannel('parallax/clipboard');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'readFiles') return files;
+        return image;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+
+    /// Pastes, then lets the real file reads finish before pumping.
+    Future<void> paste(
+      WidgetTester tester,
+      Finder done, {
+      LogicalKeyboardKey modifier = LogicalKeyboardKey.controlLeft,
+    }) async {
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(modifier);
+      for (var i = 0; i < 400 && done.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+      expect(done, findsOneWidget);
+    }
+
+    platformTestWidgets(
+      'Ctrl+V attaches a copied video file',
+      TargetPlatform.windows,
+      (tester) async {
+        mockClipboard(files: [fixture('holiday.mp4', 4)]);
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        MediaSelection? sent;
+        await mount(
+          tester,
+          controller: controller,
+          onSend: (_, media) async => sent = media,
+        );
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await paste(tester, find.text('holiday.mp4'));
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(sent!.name, 'holiday.mp4');
+        expect(sent!.mimeType, 'video/mp4');
+        expect(sent!.bytes, List.filled(32, 4));
+        expect(controller.text, isEmpty);
+      },
+    );
+
+    platformTestWidgets(
+      'several copied files are staged together and sent in order',
+      TargetPlatform.windows,
+      (tester) async {
+        mockClipboard(
+          files: [
+            fixture('clip.mp4', 1),
+            fixture('notes.pdf', 2),
+            fixture('photo.png', 3),
+          ],
+        );
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        final sent = <(String, String?, String?)>[];
+        await mount(
+          tester,
+          controller: controller,
+          onSend: (text, media) async =>
+              sent.add((text, media?.name, media?.mimeType)),
+        );
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await paste(tester, find.text('3 attachments'));
+        expect(find.text('clip.mp4'), findsOneWidget);
+        expect(find.text('notes.pdf'), findsOneWidget);
+        await tester.tap(find.byTooltip('Remove attachment 2'));
+        await tester.pump();
+        expect(find.text('2 attachments'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'from the trip');
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump();
+        expect(sent, [
+          ('', 'clip.mp4', 'video/mp4'),
+          ('', 'photo.png', 'image/png'),
+          ('from the trip', null, null),
+        ]);
+        expect(
+          find.byKey(const ValueKey('composer-staged-images')),
+          findsNothing,
+        );
+      },
+    );
+
+    platformTestWidgets(
+      'a pasted file joins a pasted image instead of replacing it',
+      TargetPlatform.windows,
+      (tester) async {
+        var files = <String>[];
+        const channel = MethodChannel('parallax/clipboard');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'readFiles') return files;
+          return Uint8List.fromList(List.filled(32, 7));
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        final sent = <String?>[];
+        await mount(
+          tester,
+          controller: controller,
+          onSend: (_, media) async => sent.add(media?.name),
+        );
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await paste(tester, find.text('pasted-image.png'));
+        files = [fixture('report.pdf', 9)];
+        await paste(tester, find.text('2 attachments'));
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump();
+        expect(sent, ['pasted-image.png', 'report.pdf']);
+      },
+    );
+
+    platformTestWidgets(
+      'an oversized file is reported and the others still attach',
+      TargetPlatform.windows,
+      (tester) async {
+        mockClipboard(
+          files: [
+            fixture('huge.zip', 1, size: RichMessageComposer.maxMediaBytes + 1),
+            fixture('small.txt', 2),
+          ],
+        );
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await mount(tester, controller: controller, onSend: (_, _) async {});
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await paste(tester, find.text('small.txt'));
+        expect(find.textContaining('Could not attach huge.zip'), findsOne);
+        expect(find.textContaining('20 MB or smaller'), findsOne);
+      },
+    );
+
+    platformTestWidgets(
+      'files beyond the limit are left out with a message',
+      TargetPlatform.windows,
+      (tester) async {
+        mockClipboard(
+          files: [
+            for (var i = 0; i <= RichMessageComposer.maxStagedImages; i++)
+              fixture('doc-$i.txt', i + 1),
+          ],
+        );
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await mount(tester, controller: controller, onSend: (_, _) async {});
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await paste(
+          tester,
+          find.text('You can attach up to 10 attachments at a time.'),
+        );
+        expect(find.text('10 attachments'), findsOneWidget);
+      },
+    );
+
+    platformTestWidgets(
+      'macOS Cmd+V takes a copied file, not the icon image beside it',
+      TargetPlatform.macOS,
+      (tester) async {
+        // Finder puts the file's icon on the clipboard as an inline image.
+        mockClipboard(
+          files: [fixture('movie.mov', 5)],
+          image: Uint8List.fromList(List.filled(32, 7)),
+        );
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        MediaSelection? sent;
+        await mount(
+          tester,
+          controller: controller,
+          onSend: (_, media) async => sent = media,
+        );
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        await paste(
+          tester,
+          find.text('movie.mov'),
+          modifier: LogicalKeyboardKey.metaLeft,
+        );
+        expect(find.text('pasted-image.png'), findsNothing);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(sent!.name, 'movie.mov');
+        expect(sent!.mimeType, 'video/quicktime');
       },
     );
   });

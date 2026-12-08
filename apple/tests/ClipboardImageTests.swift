@@ -352,6 +352,62 @@ private enum ClipboardImageTests {
             try replace(jpeg, type: NSPasteboard.PasteboardType(UTType.jpeg.identifier))
             try expectNil()
         }
+        func readFiles() throws -> [String] {
+            guard let envelope = try messenger.invoke("readFiles") else {
+                throw TestFailure(description: "readFiles returned NotImplemented")
+            }
+            guard let paths = FlutterStandardMethodCodec.sharedInstance().decodeEnvelope(envelope) as? [String]
+            else { throw TestFailure(description: "readFiles did not return a list of strings") }
+            return paths
+        }
+        try test("readFiles is empty for text, inline images and remote URLs") {
+            board.clearContents()
+            do { let listed = try readFiles(); try require(listed.isEmpty, "empty pasteboard listed files") }
+            board.setString("/etc/hosts", forType: .string)
+            do { let listed = try readFiles(); try require(listed.isEmpty, "path text was treated as a file") }
+            try replace(png, type: .png)
+            do { let listed = try readFiles(); try require(listed.isEmpty, "inline image was treated as a file") }
+            board.clearContents()
+            try require(board.writeObjects([NSURL(string: "https://example.invalid/a.mp4")!]), "URL write failed")
+            do { let listed = try readFiles(); try require(listed.isEmpty, "remote URL was treated as a file") }
+        }
+        try test("readFiles lists copied files in order, skips folders, leaves pasteboard unchanged") {
+            let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TMPDIR"]!, isDirectory: true)
+                .appendingPathComponent("clipboard-files-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let video = root.appendingPathComponent("holiday clip.mp4")
+            let document = root.appendingPathComponent("notes.pdf")
+            let folder = root.appendingPathComponent("folder", isDirectory: true)
+            let missing = root.appendingPathComponent("gone.txt")
+            try Data([1, 2, 3]).write(to: video)
+            try Data([4, 5]).write(to: document)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            board.clearContents()
+            try require(board.writeObjects([video, folder, missing, document].map { $0 as NSURL }),
+                        "named pasteboard file write failed")
+            let changeCount = board.changeCount
+            let paths = try readFiles().map { URL(fileURLWithPath: $0).standardizedFileURL.path }
+            try require(paths == [video, document].map { $0.standardizedFileURL.path },
+                        "unexpected files: \(paths)")
+            try require(board.changeCount == changeCount, "readFiles mutated clipboard")
+            try expectNil() // readImage still opens no copied file.
+        }
+        try test("readFiles returns at most the staged-attachment limit") {
+            let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TMPDIR"]!, isDirectory: true)
+                .appendingPathComponent("clipboard-many-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            var urls: [NSURL] = []
+            for index in 0..<(ParallaxClipboardImage.maxFiles + 3) {
+                let file = root.appendingPathComponent("file-\(index).txt")
+                try Data([UInt8(index)]).write(to: file)
+                urls.append(file as NSURL)
+            }
+            board.clearContents()
+            try require(board.writeObjects(urls), "named pasteboard file write failed")
+            do { let listed = try readFiles(); try require(listed.count == ParallaxClipboardImage.maxFiles, "file limit not applied") }
+        }
         print("\(passed) native clipboard tests passed; isolated named pasteboard only; general clipboard never accessed.")
     }
 }

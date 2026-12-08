@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.3
+
+### Paste files into the message box (Windows and Mac)
+
+- Ctrl+V (Cmd+V on Mac) now attaches files copied in File Explorer or Finder: videos, documents, audio and pictures, not only an image copied from a browser or screenshot tool. Before, a copied file pasted nothing on Windows and pasted the file's icon on Mac.
+- Several files can be pasted at once, and further pastes add to what is already attached (up to 10), mixing files with pasted images. Each attachment shows in a strip above the message box and can be removed on its own. They are sent in order as separate messages, with the typed text after them.
+- Pasted files follow the same rules as the attachment button: 20 MB each, with larger videos compressed to fit. A file that cannot be attached is named in a message and the others still go in.
+
 ## 1.8.2
 
 ### Built-in GIF sharing (offline animated-emoji catalogue)

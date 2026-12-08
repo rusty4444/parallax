@@ -65,7 +65,7 @@ class RichMessageComposer extends StatefulWidget {
 
   static const maxMediaBytes = maxComposerMediaBytes;
 
-  /// Pasted images stack up to this many before sending, like a photo pick.
+  /// Pasted images and files stack up to this many before sending.
   static const maxStagedImages = 10;
   final TextEditingController controller;
   final bool sending;
@@ -137,7 +137,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     with WidgetsBindingObserver {
   MediaSelection? _media;
 
-  /// Further images pasted after [_media] (an image). Each is sent as its
+  /// Further images or files pasted after [_media]. Each is sent as its
   /// own message after [_media]; the typed text follows as a message.
   final List<MediaSelection> _moreMedia = [];
   bool _voiceMedia = false;
@@ -448,8 +448,8 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   /// Every staged attachment, in send order.
   List<MediaSelection> get _staged => [?_media, ..._moreMedia];
 
-  /// Stages [selection]. With [add], an image joins the images already
-  /// staged instead of replacing them (pasting several images in a row).
+  /// Stages [selection]. With [add], it joins the attachments already
+  /// staged instead of replacing them (pasting several images or files).
   void _stage(MediaSelection selection, {bool add = false}) {
     final error = _validate(selection);
     if (error != null) {
@@ -464,15 +464,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     }
     if (_voiceMedia) _discardVoice();
     final current = _media;
-    if (add &&
-        current != null &&
-        !_voiceMedia &&
-        _isImage(current) &&
-        _isImage(selection)) {
+    if (add && current != null && !_voiceMedia) {
       if (_staged.length >= RichMessageComposer.maxStagedImages) {
         _showError(
-          'You can attach up to ${RichMessageComposer.maxStagedImages} '
-          'images at a time.',
+          _tooManyStaged(
+            images: _staged.every(_isImage) && _isImage(selection),
+          ),
         );
         return;
       }
@@ -486,7 +483,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     setState(() => _assignMedia(selection));
   }
 
-  /// Removes one of several staged images.
+  static String _tooManyStaged({required bool images}) =>
+      'You can attach up to ${RichMessageComposer.maxStagedImages} '
+      '${images ? 'images' : 'attachments'} at a time.';
+
+  /// Removes one of several staged attachments.
   void _removeStaged(MediaSelection media) {
     if (!_alive) return;
     setState(() {
@@ -794,11 +795,20 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     return KeyEventResult.ignored;
   }
 
-  /// Pastes the clipboard: an image becomes an attachment (Windows reads the
-  /// native clipboard through the runner), anything else inserts plain text.
+  /// Pastes the clipboard: copied files (videos, documents, pictures) and
+  /// images become attachments, read from the native clipboard through the
+  /// runner; anything else inserts plain text.
   Future<void> _pasteClipboard() async {
     if (!_alive || _background || !_voiceIdle) return;
     if (_desktopKeyboard) {
+      // Files first: a file copied in Finder also carries its icon as an
+      // inline image, which must not be pasted in place of the file.
+      final files = await _clipboardFiles();
+      if (!_alive || _background || !_voiceIdle) return;
+      if (files.isNotEmpty) {
+        await _stagePastedFiles(files);
+        return;
+      }
       try {
         final bytes = await const MethodChannel(
           'parallax/clipboard',
@@ -835,6 +845,70 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       text: value.text.replaceRange(start, end, text),
       selection: TextSelection.collapsed(offset: start + text.length),
     );
+  }
+
+  /// Paths of the files on the clipboard (copied in Explorer or Finder).
+  Future<List<String>> _clipboardFiles() async {
+    try {
+      final files = await const MethodChannel(
+        'parallax/clipboard',
+      ).invokeListMethod<String>('readFiles');
+      return files ?? const [];
+    } catch (_) {
+      return const []; // Older runner or no clipboard access: not files.
+    }
+  }
+
+  /// Stages every pasted file beside what is already attached, with the
+  /// same size and video rules as the attachment picker. A file that
+  /// cannot be attached is reported; the others still go in.
+  Future<void> _stagePastedFiles(List<String> paths) async {
+    if (!_alive || _pickOwned) return;
+    var epoch = ++_pickEpoch;
+    setState(() {
+      _pickOwned = true;
+      _error = null;
+    });
+    String? problem;
+    try {
+      // Pasting over a voice clip replaces it, as a picked file would.
+      var room =
+          RichMessageComposer.maxStagedImages -
+          (_voiceMedia ? 0 : _staged.length);
+      for (final path in paths) {
+        final file = XFile(path);
+        final mimeType = file.mimeType ?? _mimeFor(file.name);
+        if (room <= 0) {
+          problem ??= _tooManyStaged(
+            images: _staged.every(_isImage) && mimeType.startsWith('image/'),
+          );
+          break;
+        }
+        try {
+          // Videos are compressed to fit; other files must already fit.
+          if (!isVideoMime(mimeType) &&
+              await file.length() > RichMessageComposer.maxMediaBytes) {
+            throw const FormatException(
+              'Attachments must be 20 MB or smaller.',
+            );
+          }
+          final selection = await _fromFile(file);
+          if (!_alive || epoch != _pickEpoch) return;
+          _stage(selection, add: true);
+          // Refused (a voice recording started meanwhile): already reported.
+          if (!_staged.any((m) => identical(m, selection))) return;
+          room--;
+          epoch = _pickEpoch; // Staging the first attachment moves it on.
+        } catch (error) {
+          if (!_alive || epoch != _pickEpoch) return;
+          problem ??= 'Could not attach ${file.name}: ${_explain(error)}';
+        }
+      }
+      if (problem != null) _showError(problem);
+    } finally {
+      _pickOwned = false;
+      if (_alive) setState(() {});
+    }
   }
 
   void _insertContent(KeyboardInsertedContent content) {
@@ -1519,9 +1593,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
   }
 
-  /// Several pasted images: a strip of thumbnails, each removable.
+  /// Several pasted images or files: a strip of tiles, each removable.
   Widget _stagedImagesPreview() {
     final staged = _staged;
+    final colors = Theme.of(context).colorScheme;
+    final allImages = staged.every(_isImage);
+    final noun = allImages ? 'image' : 'attachment';
     return Card(
       key: const ValueKey('composer-staged-images'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -1543,18 +1620,55 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.memory(
-                            media.bytes,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            cacheWidth: 192,
-                            errorBuilder: (_, _, _) => const SizedBox(
-                              width: 64,
-                              height: 64,
-                              child: Icon(Icons.image_outlined),
-                            ),
-                          ),
+                          child: _isImage(media)
+                              ? Image.memory(
+                                  media.bytes,
+                                  width: 64,
+                                  height: 64,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 192,
+                                  errorBuilder: (_, _, _) => const SizedBox(
+                                    width: 64,
+                                    height: 64,
+                                    child: Icon(Icons.image_outlined),
+                                  ),
+                                )
+                              : Tooltip(
+                                  message: media.name,
+                                  child: Container(
+                                    width: 64,
+                                    height: 64,
+                                    color: colors.surfaceContainerHighest,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      4,
+                                      14,
+                                      4,
+                                      4,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          isVideoMime(media.mimeType)
+                                              ? Icons.movie_outlined
+                                              : Icons
+                                                    .insert_drive_file_outlined,
+                                          size: 22,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          media.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                         ),
                         Positioned(
                           top: 2,
@@ -1566,7 +1680,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                               customBorder: const CircleBorder(),
                               onTap: () => _removeStaged(media),
                               child: Tooltip(
-                                message: 'Remove image ${index + 1}',
+                                message: 'Remove $noun ${index + 1}',
                                 child: const Padding(
                                   padding: EdgeInsets.all(3),
                                   child: Icon(
@@ -1587,11 +1701,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
             ),
             const SizedBox(width: 6),
             Text(
-              '${staged.length} images',
+              '${staged.length} ${noun}s',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             IconButton(
-              tooltip: 'Remove all images',
+              tooltip: 'Remove all ${noun}s',
               onPressed: _removeAttachment,
               icon: const Icon(Icons.close_rounded),
             ),

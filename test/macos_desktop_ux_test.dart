@@ -45,6 +45,7 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       var reads = 0;
       messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'readFiles') return <String>[];
         expect(call.method, 'readImage');
         reads++;
         return pngBytes;
