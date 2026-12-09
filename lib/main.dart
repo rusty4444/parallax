@@ -562,17 +562,23 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
     // The window may be hidden in the tray (Windows) or closed to the Dock
     // (macOS) while notifications keep arriving.
     unawaited(const DesktopAppChannel().showWindow());
-    bool joined() =>
-        backend.rooms.any((room) => room.id == request.roomId && !room.invited);
+    ChatRoom? listed() {
+      for (final room in backend.rooms) {
+        if (room.id == request.roomId) return room;
+      }
+      return null;
+    }
+
     try {
-      if (!joined()) {
+      if (listed() == null) {
         await backend.refreshRooms().timeout(const Duration(seconds: 20));
         if (!current()) return;
       }
       if (!current()) return;
-      if (!joined()) {
+      final room = listed();
+      if (room == null) {
         _pushError =
-            'This notification’s room is not joined or is unavailable.';
+            'This notification\u2019s room is not joined or is unavailable.';
         _scheduleRebuild();
         return;
       }
@@ -588,14 +594,23 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
       // remove any previous room/media/settings routes above it. Back therefore
       // returns to the inbox, never to an inactive room whose timeline is empty.
       // On a wide window the room is selected in the detail pane instead.
+      final open = room.invited
+          ? openInviteOnNavigator(
+              navigator,
+              backend: backend,
+              palette: paletteFor(_style),
+              roomId: request.roomId,
+              replaceStack: true,
+            )
+          : openRoomOnNavigator(
+              navigator,
+              backend: backend,
+              palette: paletteFor(_style),
+              roomId: request.roomId,
+              replaceStack: true,
+            );
       unawaited(
-        openRoomOnNavigator(
-          navigator,
-          backend: backend,
-          palette: paletteFor(_style),
-          roomId: request.roomId,
-          replaceStack: true,
-        ).then<void>(
+        open.then<void>(
           (_) {},
           onError: (Object _, StackTrace _) {
             if (!current()) return;

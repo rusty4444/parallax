@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'chat_backend.dart';
+import 'invite_room_screen.dart';
 import 'room_screen.dart';
 
 /// Tablet/foldable layout: the inbox and the open chat sit side by side once
@@ -116,6 +117,31 @@ class RoomRoute extends MaterialPageRoute<void> {
   }) : super(
          builder: (_) =>
              RoomScreen(backend: backend, palette: palette, roomId: roomId),
+       );
+
+  final ChatBackend backend;
+  final AppPalette palette;
+  final String roomId;
+}
+
+/// Phone route for an invitation. Wide windows select the detail pane instead.
+class InviteRoute extends MaterialPageRoute<void> {
+  InviteRoute({
+    required this.backend,
+    required this.palette,
+    required this.roomId,
+    super.settings,
+  }) : super(
+         builder: (_) => InviteRoomScreen(
+           backend: backend,
+           palette: palette,
+           roomId: roomId,
+           onAccepted: (navContext) {
+             Navigator.of(navContext).pushReplacement<void, void>(
+               RoomRoute(backend: backend, palette: palette, roomId: roomId),
+             );
+           },
+         ),
        );
 
   final ChatBackend backend;
@@ -237,6 +263,42 @@ Future<void> openRoomOnNavigator(
     return Future<void>.value();
   }
   final route = RoomRoute(backend: backend, palette: palette, roomId: roomId);
+  if (replaceStack) {
+    return navigator.pushAndRemoveUntil<void>(route, (r) => r.isFirst);
+  }
+  return navigator.push<void>(route);
+}
+
+/// Opens an invitation: the detail pane on a wide window, a pushed
+/// [InviteRoute] on a phone. Accept and Reject live on that screen.
+Future<void> openInvite(
+  BuildContext context, {
+  required ChatBackend backend,
+  required AppPalette palette,
+  required String roomId,
+  bool replaceStack = false,
+}) => openInviteOnNavigator(
+  Navigator.of(context),
+  backend: backend,
+  palette: palette,
+  roomId: roomId,
+  replaceStack: replaceStack,
+);
+
+Future<void> openInviteOnNavigator(
+  NavigatorState navigator, {
+  required ChatBackend backend,
+  required AppPalette palette,
+  required String roomId,
+  bool replaceStack = false,
+}) {
+  final controller = TwoPaneController.of(backend);
+  if (controller != null && controller.wide) {
+    navigator.popUntil((route) => route.isFirst);
+    controller.select(roomId);
+    return Future<void>.value();
+  }
+  final route = InviteRoute(backend: backend, palette: palette, roomId: roomId);
   if (replaceStack) {
     return navigator.pushAndRemoveUntil<void>(route, (r) => r.isFirst);
   }

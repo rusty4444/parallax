@@ -52,6 +52,7 @@ class MemoryNotificationStore extends NotificationStore {
   final rooms = <String, RoomNotificationThread>{};
   final pending = <PendingReply>[];
   final pendingReads = <PendingRead>[];
+  final pendingInvites = <PendingInviteDecision>[];
   int clears = 0;
   bool failWrites = false;
 
@@ -138,11 +139,27 @@ class MemoryNotificationStore extends NotificationStore {
   }
 
   @override
+  Future<void> addPendingInvite(PendingInviteDecision decision) async {
+    pendingInvites.removeWhere(
+      (d) => d.roomId == decision.roomId && d.userId == decision.userId,
+    );
+    pendingInvites.add(decision);
+  }
+
+  @override
+  Future<List<PendingInviteDecision>> takePendingInvites() async {
+    final taken = List.of(pendingInvites);
+    pendingInvites.clear();
+    return taken;
+  }
+
+  @override
   Future<void> clearHistory() async {
     clears++;
     rooms.clear();
     pending.clear();
     pendingReads.clear();
+    pendingInvites.clear();
   }
 }
 

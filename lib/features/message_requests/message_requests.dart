@@ -9,8 +9,8 @@ import '../../room_events.dart';
 import '../rooms_admin/rooms_admin_features.dart';
 
 /// Message requests (Instagram/Signal style): invitations from people you
-/// share no joined room with are reviewed in a separate, safe inbox instead
-/// of the main chat list. Avatars stay hidden until revealed.
+/// share no joined room with can be reviewed here, with avatars hidden until
+/// revealed. They also stay in the main chat list.
 class MessageRequestsController extends ChangeNotifier {
   MessageRequestsController({SharedPreferences? preferences})
     : _prefs = preferences;

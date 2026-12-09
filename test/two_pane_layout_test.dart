@@ -8,6 +8,7 @@ import 'package:parallax/appearance_preferences.dart';
 import 'package:parallax/chat_backend.dart';
 import 'package:parallax/feature_settings_scope.dart';
 import 'package:parallax/inbox_screen.dart';
+import 'package:parallax/invite_room_screen.dart';
 import 'package:parallax/message_draft_store.dart';
 import 'package:parallax/room_screen.dart';
 import 'package:parallax/settings_screen.dart';
@@ -498,7 +499,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a re-invitation is not a joined detail or phone route', (
+    testWidgets('a re-invitation opens the invite portal, not a joined room', (
       tester,
     ) async {
       await pumpApp(tester, const Size(1100, 900));
@@ -510,12 +511,15 @@ void main() {
       ];
       backend.notifyListeners();
       await tester.pump();
-      expect(find.text('Select a conversation'), findsOneWidget);
+      expect(find.byType(InviteRoomScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('invite.accept')), findsOneWidget);
+      expect(find.byKey(const ValueKey('invite.reject')), findsOneWidget);
       expect(find.byType(RoomScreen), findsNothing);
       tester.view.physicalSize = const Size(400, 900);
       await tester.pumpAndSettle();
       expect(observer.rooms, isEmpty);
       expect(find.byType(RoomScreen), findsNothing);
+      expect(find.byType(InviteRoomScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

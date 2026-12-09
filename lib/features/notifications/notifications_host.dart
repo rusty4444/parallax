@@ -241,6 +241,11 @@ class _NotificationsHostState extends State<NotificationsHost>
         if (request == null || request.eventId == null) return false;
         unawaited(_markRead(request, notifications.markReadHandler));
         return true;
+      case handoffKindInvite:
+        final request = notifications.verifiedRequest(data);
+        if (request == null) return false;
+        unawaited(_applyInvite(request.roomId, payload['accept'] == true));
+        return true;
       default:
         return false;
     }
@@ -312,6 +317,8 @@ class _NotificationsHostState extends State<NotificationsHost>
       final store = await _openStore();
       final features = _features;
       if (store == null || features == null || !_sessionCurrent) return;
+      await _drainPendingInvites(store);
+      if (!_sessionCurrent) return;
       await _drainPendingReads(store);
       if (!_sessionCurrent) return;
       final replies = await store.takePendingReplies();
@@ -350,6 +357,35 @@ class _NotificationsHostState extends State<NotificationsHost>
       // Best effort; nothing is logged.
     } finally {
       _draining = false;
+    }
+  }
+
+  Future<void> _applyInvite(String roomId, bool accept) async {
+    try {
+      if (accept) {
+        await _backend.acceptInvite(roomId);
+      } else {
+        await _backend.declineInvite(roomId);
+      }
+    } catch (_) {
+      // Already joined, or the invitation is gone.
+    }
+    if (!_sessionCurrent) return;
+    await _clear({roomId});
+  }
+
+  Future<void> _drainPendingInvites(NotificationStore store) async {
+    final decisions = await store.takePendingInvites();
+    if (decisions.isEmpty || !_sessionCurrent) return;
+    final now = DateTime.now();
+    for (final decision in decisions) {
+      if (!_sessionCurrent) return;
+      if (decision.userId != _userId ||
+          decision.deviceId != _deviceId ||
+          decision.isExpired(now)) {
+        continue;
+      }
+      await _applyInvite(decision.roomId, decision.accept);
     }
   }
 

@@ -39,6 +39,7 @@ import 'room_picture_sheet.dart';
 import 'room_background_store.dart';
 import 'space_browser_screen.dart';
 import 'user_directory_screen.dart';
+import 'invite_room_screen.dart';
 import 'room_screen.dart';
 import 'room_sync_panel.dart';
 import 'settings_screen.dart';
@@ -310,46 +311,6 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   String? get _createdRoomId => _creation.roomId;
   CreatedRoomWait? _createdRoomWait;
   bool _waitingForCreatedRoom = false;
-
-  Future<void> _showInvitation(ChatRoom room) async {
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Join ${room.name}?'),
-        content: const Text('You were invited to this Matrix room.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'block'),
-            child: const Text('Decline and block'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'decline'),
-            child: const Text('Decline invite'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, 'join'),
-            child: const Text('Join room'),
-          ),
-        ],
-      ),
-    );
-    if (choice == null || !mounted || !_owner.isCurrent) return;
-    if (choice == 'block') {
-      // Element X "Decline and block": optionally report, block the
-      // inviter, then decline.
-      await showDeclineAndBlock(
-        context,
-        widget.backend,
-        widget.palette,
-        room.id,
-        roomName: room.name,
-      );
-      return;
-    }
-    await (choice == 'join'
-        ? _acceptInvite(room)
-        : _declineInvite(room, confirm: false));
-  }
 
   Future<void> _acceptInvite(ChatRoom room) async {
     if (_pendingRoomAction != null || !_owner.isCurrent) return;
@@ -895,6 +856,18 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _openInvite(String id) {
+    if (!mounted || !_owner.isCurrent) return;
+    unawaited(
+      openInvite(
+        context,
+        backend: widget.backend,
+        palette: widget.palette,
+        roomId: id,
+      ),
+    );
+  }
+
   Future<void> _explore() async {
     final roomId = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -1380,7 +1353,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       style: rowStyle,
       preview: homePreview,
       selected: selected,
-      onTap: room.invited ? () => _showInvitation(room) : () => _open(room.id),
+      onTap: room.invited ? () => _openInvite(room.id) : () => _open(room.id),
       onLongPress: room.invited ? null : () => _showRoomActions(room),
       onAccept: () => _acceptInvite(room),
       onDecline: () => _declineInvite(room),
@@ -1742,9 +1715,25 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   Widget _detailPane(BuildContext context) {
     final p = widget.palette;
     final id = _twoPane.selectedRoomId;
-    final known =
-        id != null &&
-        widget.backend.rooms.any((room) => room.id == id && !room.invited);
+    ChatRoom? selected;
+    if (id != null) {
+      for (final room in widget.backend.rooms) {
+        if (room.id == id) {
+          selected = room;
+          break;
+        }
+      }
+    }
+    if (selected != null && selected.invited) {
+      return InviteRoomScreen(
+        key: ValueKey('two-pane-invite-$id'),
+        backend: widget.backend,
+        palette: p,
+        roomId: id!,
+        embedded: true,
+      );
+    }
+    final known = selected != null;
     if (!known) {
       // The detail pane has no Scaffold of its own; without a Material the
       // placeholder text inherits the framework fallback style (48px, yellow
@@ -1794,7 +1783,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       key: ValueKey('two-pane-$id'),
       backend: widget.backend,
       palette: p,
-      roomId: id,
+      roomId: id!,
       embedded: true,
       backgroundStore: widget.backgroundStore,
     );
@@ -2013,7 +2002,6 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             _filters,
             _query,
             spaceRooms,
-            separateRequests,
           ),
           () {
             final allRooms = [
@@ -2039,15 +2027,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 query: _query,
               ),
             );
-            // Message requests from unknown senders live in their own inbox.
-            final requestIds = separateRequests
-                ? (requestsCtrl?.requestIds(allRooms) ?? const <String>{})
-                : const <String>{};
-            final visible = requestIds.isEmpty
-                ? filtered
-                : filtered
-                      .where((room) => !requestIds.contains(room.id))
-                      .toList();
+            // Pending invites stay in this list, including ones from people
+            // you don't already share a room with. The message-requests
+            // banner is another way to review them, not a place they hide.
             return (
               unreadByFolder: {
                 for (final f in folderList)
@@ -2055,10 +2037,10 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
               },
               rooms: notePinned
                   ? [
-                      ...visible.where((room) => room.id == noteId),
-                      ...visible.where((room) => room.id != noteId),
+                      ...filtered.where((room) => room.id == noteId),
+                      ...filtered.where((room) => room.id != noteId),
                     ]
-                  : visible,
+                  : filtered,
             );
           },
         );

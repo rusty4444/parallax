@@ -428,6 +428,14 @@ void main() {
       ).handle(envelope());
       final invite = surface.byId(inviteNotificationId('!room:example.org'))!;
       expect(invite.body, 'Alice invited you to Book club');
+      expect(android(invite).actions!.map((action) => action.id), [
+        pushRejectInviteActionId,
+        pushAcceptInviteActionId,
+      ]);
+      expect(
+        android(invite).actions!.every((action) => !action.showsUserInterface),
+        isTrue,
+      );
       expect({
         roomNotificationId(room),
         callNotificationId(room),

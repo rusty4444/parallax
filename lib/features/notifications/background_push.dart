@@ -555,6 +555,17 @@ Future<void> handleBackgroundNotificationAction(
     );
     return;
   }
+  if (response.actionId == pushAcceptInviteActionId ||
+      response.actionId == pushRejectInviteActionId) {
+    await _decideInviteInBackground(
+      response,
+      accept: response.actionId == pushAcceptInviteActionId,
+      environment: environment,
+      bindingStore: bindingStore,
+      clock: clock,
+    );
+    return;
+  }
   if (response.actionId != pushReplyActionId) return;
   final data = decodeNotificationPayload(response.payload);
   final text = response.input?.trim();
@@ -616,6 +627,49 @@ Future<void> handleBackgroundNotificationAction(
     text,
     registrationId: registrationId,
     statusLine: quickReplyPendingLine,
+  );
+}
+
+/// Accept or Reject on an invitation. The running client joins or leaves;
+/// without one the decision waits until that client next runs.
+Future<void> _decideInviteInBackground(
+  NotificationResponse response, {
+  required bool accept,
+  required BackgroundPushEnvironment? environment,
+  required PushStateStore bindingStore,
+  required DateTime Function() clock,
+}) async {
+  final data = decodeNotificationPayload(response.payload);
+  if (data == null) return;
+  final roomId = data['room_id'];
+  final registrationId = data['registration_id'];
+  if (roomId is! String ||
+      registrationId is! String ||
+      !roomId.startsWith('!')) {
+    return;
+  }
+  final env = environment ?? BackgroundPushEnvironment.production();
+  final handoff = await env.handOff(handoffKindInvite, {
+    ...data,
+    'accept': accept,
+  });
+  if (handoff != HandoffResult.unavailable) return;
+  final binding = PushBackgroundBinding.parse(await bindingStore.read());
+  if (binding == null || binding.registrationId != registrationId) return;
+  NotificationStore store;
+  try {
+    store = await env.store();
+  } catch (_) {
+    return;
+  }
+  await store.addPendingInvite(
+    PendingInviteDecision(
+      userId: binding.userId,
+      deviceId: binding.deviceId,
+      roomId: roomId,
+      accept: accept,
+      createdAt: clock(),
+    ),
   );
 }
 

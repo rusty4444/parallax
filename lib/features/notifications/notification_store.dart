@@ -2,7 +2,7 @@
 // short-lived background isolates (FCM, UnifiedPush and notification-action
 // engines run in the same process): preferences, the last few messages per
 // room (MessagingStyle history), and quick replies and "Mark as read"
-// presses waiting for the app.
+// presses and invitation decisions waiting for the app.
 //
 // Files live in the app's private support directory (excluded from backup).
 // Writes are atomic (temp file + rename) and serialised with an exclusive
@@ -27,6 +27,9 @@ const _maxPendingReplies = 10;
 /// Pending "Mark as read" presses kept at once (one per room).
 const _maxPendingReads = 30;
 
+/// Pending invitation decisions kept at once (one per room).
+const _maxPendingInvites = 30;
+
 /// Rooms whose newest line is older than this are dropped from history.
 const _historyMaxAge = Duration(days: 3);
 
@@ -50,6 +53,7 @@ class NotificationStore {
   File get _historyFile => File(p.join(directory.path, 'history.json'));
   File get _repliesFile => File(p.join(directory.path, 'pending_replies.json'));
   File get _readsFile => File(p.join(directory.path, 'pending_reads.json'));
+  File get _invitesFile => File(p.join(directory.path, 'pending_invites.json'));
   File get _lockFile => File(p.join(directory.path, '.lock'));
 
   // --- Preferences ---------------------------------------------------------
@@ -201,6 +205,43 @@ class NotificationStore {
     return reads;
   });
 
+  // --- Pending invitation decisions ----------------------------------------
+
+  /// Keeps [decision] until the app runs. A newer decision for the same
+  /// room replaces an older one.
+  Future<void> addPendingInvite(PendingInviteDecision decision) =>
+      _locked(() async {
+        final now = _clock();
+        final decisions = [
+          ...(await _readInvites()).where(
+            (d) =>
+                !d.isExpired(now) &&
+                !(d.roomId == decision.roomId &&
+                    d.userId == decision.userId &&
+                    d.deviceId == decision.deviceId),
+          ),
+          decision,
+        ];
+        await _writeJson(_invitesFile, {
+          'v': 1,
+          'invites': [
+            for (final d in decisions.skip(
+              max(0, decisions.length - _maxPendingInvites),
+            ))
+              d.toJson(),
+          ],
+        });
+      });
+
+  /// Removes and returns every pending invitation decision.
+  Future<List<PendingInviteDecision>> takePendingInvites() => _locked(() async {
+    final decisions = await _readInvites();
+    if (decisions.isNotEmpty || await _invitesFile.exists()) {
+      await _delete(_invitesFile);
+    }
+    return decisions;
+  });
+
   // --- Clearing ------------------------------------------------------------
 
   /// Forgets history, pending replies and pending "Mark as read" presses
@@ -209,6 +250,7 @@ class NotificationStore {
     await _delete(_historyFile);
     await _delete(_repliesFile);
     await _delete(_readsFile);
+    await _delete(_invitesFile);
   });
 
   // --- Internals -----------------------------------------------------------
@@ -256,6 +298,15 @@ class NotificationStore {
     return [
       for (final raw in (json['reads'] as List).take(_maxPendingReads * 2))
         ?PendingRead.fromJson(raw),
+    ];
+  }
+
+  Future<List<PendingInviteDecision>> _readInvites() async {
+    final json = await _readJson(_invitesFile);
+    if (json is! Map || json['invites'] is! List) return [];
+    return [
+      for (final raw in (json['invites'] as List).take(_maxPendingInvites * 2))
+        ?PendingInviteDecision.fromJson(raw),
     ];
   }
 

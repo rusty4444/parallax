@@ -317,13 +317,17 @@ or UnifiedPush distributor only ever see event and room IDs.
   using only the URI attached to the posted notification. Android 12+ animates
   looping GIF previews inline like camera alerts; Android 9–11 shows a static
   frame; older versions show text.
-- **Invites:** “Alice invited you to Book club” (or “… invited you to chat”).
+- **Invites:** “Alice invited you to Book club” (or “… invited you to chat”). The
+  notification has **Accept** and **Reject**. Those run without opening the app.
+  Tapping the notification opens the invitation, which has the same buttons.
+  Pending invites also stay in the message list.
 - **Calls:** an MSC4075 `m.rtc.notification` ring (or legacy `m.call.invite`) in a
   DM becomes a high-priority, call-category notification on the “Calls” channel
   that opens the room. Expired rings show “Missed call”.
 - **Actions:** tap opens the room with Back returning to the message list (without
   restoring a previously open room), “Mark as read” (as before) and an inline
-  **Reply**. Notifications of a room are cleared when you open it in Parallax or it
+  **Reply**. An invitation tap opens that invitation instead of a joined room.
+  Notifications of a room are cleared when you open it in Parallax or it
   becomes read (for example on another device), and already-read events are not
   shown.
 - **Settings → Notifications → This device:** “Show message content” (on by default; off

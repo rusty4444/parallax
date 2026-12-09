@@ -56,6 +56,16 @@ final _darwinMarkReadAction = DarwinNotificationAction.plain(
   options: {DarwinNotificationActionOption.foreground},
 );
 
+final _darwinAcceptInviteAction = DarwinNotificationAction.plain(
+  pushAcceptInviteActionId,
+  'Accept',
+);
+
+final _darwinRejectInviteAction = DarwinNotificationAction.plain(
+  pushRejectInviteActionId,
+  'Reject',
+);
+
 /// Register in [DarwinInitializationSettings.notificationCategories].
 final darwinNotificationCategories = <DarwinNotificationCategory>[
   DarwinNotificationCategory(
@@ -82,7 +92,10 @@ final darwinNotificationCategories = <DarwinNotificationCategory>[
     options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
   ),
   DarwinNotificationCategory(darwinCallCategory),
-  DarwinNotificationCategory(darwinInviteCategory),
+  DarwinNotificationCategory(
+    darwinInviteCategory,
+    actions: [_darwinAcceptInviteAction, _darwinRejectInviteAction],
+  ),
   DarwinNotificationCategory(
     darwinGenericMarkReadCategory,
     actions: [_darwinMarkReadAction],
@@ -667,35 +680,70 @@ RenderedNotification renderCall(
   ),
 );
 
-/// "Name invited you to Room": opens Parallax on tap.
+/// "Name invited you to Room": opens the invitation on tap. Accept and
+/// Reject run in the action isolate and do not open the app.
 RenderedNotification renderInvite(
   ResolvedPushEvent event, {
   required String registrationId,
-}) => RenderedNotification(
-  id: inviteNotificationId(event.roomId),
-  title: event.isDirect ? event.line.senderName : event.roomName,
-  body: event.line.text,
-  details: NotificationDetails(
-    windows: const WindowsNotificationDetails(),
-    android: AndroidNotificationDetails(
-      messageChannelId,
-      messageChannelName,
-      channelDescription: 'Messages and mentions',
-      importance: Importance.high,
-      priority: Priority.high,
-      visibility: NotificationVisibility.private,
-      category: AndroidNotificationCategory.social,
-      color: _accent,
-      largeIcon: _bitmap(event.line.senderAvatarPath ?? event.roomAvatarPath),
-    ),
-    iOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinInviteCategory,
-    ),
-    macOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinInviteCategory,
-    ),
-  ),
-  payload: jsonEncode(
+}) {
+  final payload = jsonEncode(
     notificationPayload(registrationId: registrationId, roomId: event.roomId),
-  ),
-);
+  );
+  return RenderedNotification(
+    id: inviteNotificationId(event.roomId),
+    title: event.isDirect ? event.line.senderName : event.roomName,
+    body: event.line.text,
+    details: NotificationDetails(
+      windows: WindowsNotificationDetails(
+        actions: [
+          WindowsAction(
+            content: 'Reject',
+            arguments: windowsActionArguments(
+              pushRejectInviteActionId,
+              payload,
+            ),
+          ),
+          WindowsAction(
+            content: 'Accept',
+            arguments: windowsActionArguments(
+              pushAcceptInviteActionId,
+              payload,
+            ),
+          ),
+        ],
+      ),
+      android: AndroidNotificationDetails(
+        messageChannelId,
+        messageChannelName,
+        channelDescription: 'Messages and mentions',
+        importance: Importance.high,
+        priority: Priority.high,
+        visibility: NotificationVisibility.private,
+        category: AndroidNotificationCategory.social,
+        color: _accent,
+        largeIcon: _bitmap(event.line.senderAvatarPath ?? event.roomAvatarPath),
+        actions: const [
+          AndroidNotificationAction(
+            pushRejectInviteActionId,
+            'Reject',
+            showsUserInterface: false,
+            cancelNotification: true,
+          ),
+          AndroidNotificationAction(
+            pushAcceptInviteActionId,
+            'Accept',
+            showsUserInterface: false,
+            cancelNotification: true,
+          ),
+        ],
+      ),
+      iOS: const DarwinNotificationDetails(
+        categoryIdentifier: darwinInviteCategory,
+      ),
+      macOS: const DarwinNotificationDetails(
+        categoryIdentifier: darwinInviteCategory,
+      ),
+    ),
+    payload: payload,
+  );
+}

@@ -19,6 +19,7 @@ import 'push_notifications_test.dart'
     show FakePushDriver, MemoryPushStore, configuration;
 import 'widget_test.dart' show FakeBackend;
 import 'package:parallax/inbox_screen.dart';
+import 'package:parallax/invite_room_screen.dart';
 
 const _roomId = '!push:example.org';
 const _joined = ChatRoom(
@@ -625,29 +626,32 @@ void main() {
     await h.close(tester);
   });
 
-  testWidgets('invited or unknown room never joins or opens from a push', (
-    tester,
-  ) async {
-    final h = _Harness();
-    h.backend.roomList = [
-      const ChatRoom(
-        id: _roomId,
-        name: 'Invitation',
-        preview: '',
-        lastActivity: null,
-        invited: true,
-      ),
-    ];
-    await h.boot(tester);
-    await h.enable(tester);
-    h.tapNotification();
-    await _join(tester, h.push.settle);
-    await tester.pumpAndSettle();
-    expect(h.backend.refreshes, 1);
-    expect(h.backend.openedRooms, isEmpty);
-    expect(find.textContaining('not joined or is unavailable'), findsOneWidget);
-    await h.close(tester);
-  });
+  testWidgets(
+    'an invite notification opens the portal with accept and reject',
+    (tester) async {
+      final h = _Harness();
+      h.backend.roomList = [
+        const ChatRoom(
+          id: _roomId,
+          name: 'Invitation',
+          preview: '',
+          lastActivity: null,
+          invited: true,
+        ),
+      ];
+      await h.boot(tester);
+      await h.enable(tester);
+      h.tapNotification();
+      await _join(tester, h.push.settle);
+      await tester.pumpAndSettle();
+      expect(h.backend.openedRooms, isEmpty);
+      expect(find.byType(InviteRoomScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('invite.accept')), findsOneWidget);
+      expect(find.byKey(const ValueKey('invite.reject')), findsOneWidget);
+      expect(find.textContaining('not joined or is unavailable'), findsNothing);
+      await h.close(tester);
+    },
+  );
 
   testWidgets('push storage failure stays visible without blocking messaging', (
     tester,

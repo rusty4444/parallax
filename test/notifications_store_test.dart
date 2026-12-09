@@ -214,6 +214,25 @@ void main() {
     expect(await store.takePendingReads(), isEmpty);
     // Malformed entries are ignored.
     expect(PendingRead.fromJson({'room_id': '!a:x.org'}), isNull);
+    final decision = PendingInviteDecision(
+      userId: '@me:example.org',
+      deviceId: 'DEVICE',
+      roomId: '!invite:x.org',
+      accept: true,
+      createdAt: now,
+    );
+    await store.addPendingInvite(decision);
+    await store.addPendingInvite(
+      PendingInviteDecision(
+        userId: '@me:example.org',
+        deviceId: 'DEVICE',
+        roomId: '!invite:x.org',
+        accept: false,
+        createdAt: now,
+      ),
+    );
+    expect((await store.takePendingInvites()).single.accept, isFalse);
+    expect(PendingInviteDecision.fromJson({'accept': true}), isNull);
     expect(
       PendingRead.fromJson(read('!a:x.org', 'not-an-event').toJson()),
       isNull,

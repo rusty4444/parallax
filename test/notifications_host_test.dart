@@ -72,6 +72,17 @@ class _Backend extends FakeBackend implements NotificationFeatures {
   }
 
   final readUpTo = <(String, String, bool)>[];
+  final inviteDecisions = <(String, bool)>[];
+
+  @override
+  Future<void> acceptInvite(String roomId) async {
+    inviteDecisions.add((roomId, true));
+  }
+
+  @override
+  Future<void> declineInvite(String roomId) async {
+    inviteDecisions.add((roomId, false));
+  }
 
   @override
   Future<void> markReadUpTo(
@@ -508,6 +519,24 @@ void main() {
     expect(notificationFeaturesOf(plain), isNull);
     expect(directory.ports, isEmpty);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('background Accept joins the invited room', (tester) async {
+    final (push, _, registration) = await enabledPush();
+    await pumpHost(tester, push: push);
+    final accepted = await tester.runAsync(
+      () => handOffToMainIsolate(handoffKindInvite, {
+        ...payload(registration),
+        'accept': true,
+      }, directory: directory),
+    );
+    expect(accepted, HandoffResult.accepted);
+    await tester.pump();
+    await tester.pump();
+    expect(backend.inviteDecisions, [(_room, true)]);
+    expect(surface.cancelled, contains(inviteNotificationId(_room)));
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(push.shutdown);
   });
 
   test('IsolateNameServer directory registers and removes ports', () {

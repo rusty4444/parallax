@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.4
+
+### Room invitations
+
+- New chats, including ones from Google Messages, stay in the message list. Each one has Accept and Decline.
+- An invitation notification has Accept and Reject. Tapping the notification opens that chat, with the same buttons. Accept joins the chat. Reject declines it.
+- After updating, a "What's new" card highlights these changes once on the home screen.
+
 ## 1.8.3
 
 ### Paste files into the message box (Windows and Mac)

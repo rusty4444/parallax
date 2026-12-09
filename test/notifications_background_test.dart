@@ -550,4 +550,41 @@ void main() {
       );
     });
   });
+
+  group('invitation actions', () {
+    NotificationResponse decision(String actionId) => NotificationResponse(
+      notificationResponseType:
+          NotificationResponseType.selectedNotificationAction,
+      actionId: actionId,
+      payload: jsonEncode({'registration_id': _registration, 'room_id': _room}),
+    );
+
+    test('accept is handed to the running client', () async {
+      handoffResult = HandoffResult.accepted;
+      await handleBackgroundNotificationAction(
+        decision(pushAcceptInviteActionId),
+        environment: environment(),
+        bindingStore: _BindingStore(_bindingJson()),
+      );
+      expect(handoffs.single.$1, handoffKindInvite);
+      expect(handoffs.single.$2['accept'], isTrue);
+      expect(handoffs.single.$2['room_id'], _room);
+      expect(await store.takePendingInvites(), isEmpty);
+    });
+
+    test('reject waits privately when the app is not running', () async {
+      final pressed = DateTime(2026, 12, 9, 12);
+      await handleBackgroundNotificationAction(
+        decision(pushRejectInviteActionId),
+        environment: environment(),
+        bindingStore: _BindingStore(_bindingJson()),
+        clock: () => pressed,
+      );
+      final pending = await store.takePendingInvites();
+      expect(pending.single.accept, isFalse);
+      expect(pending.single.roomId, _room);
+      expect(pending.single.userId, '@me:example.org');
+      expect(pending.single.createdAt, pressed);
+    });
+  });
 }

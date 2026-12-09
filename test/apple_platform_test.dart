@@ -205,6 +205,13 @@ void main() {
         ).details.iOS!.categoryIdentifier,
         darwinInviteCategory,
       );
+      final invite = darwinNotificationCategories.firstWhere(
+        (category) => category.identifier == darwinInviteCategory,
+      );
+      expect(invite.actions.map((action) => action.identifier), [
+        pushAcceptInviteActionId,
+        pushRejectInviteActionId,
+      ]);
       expect(
         renderSummary([_thread(_line('hi'))]).details.iOS!.threadIdentifier,
         'parallax.summary',

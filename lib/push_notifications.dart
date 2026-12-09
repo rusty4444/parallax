@@ -57,6 +57,11 @@ const pushReplyActionId = 'parallax.reply';
 const pushCopyCodeActionId = 'parallax.copy_code';
 const pushCopyPhoneActionId = 'parallax.copy_phone';
 
+/// Accept or reject a room invitation from its notification. Like Reply,
+/// these run in the action isolate and are applied by the live client.
+const pushAcceptInviteActionId = 'parallax.invite.accept';
+const pushRejectInviteActionId = 'parallax.invite.reject';
+
 /// ID of the quick-reply text box on Windows toasts.
 const windowsReplyInputId = 'parallax_reply';
 
@@ -1463,7 +1468,9 @@ void routePushNotificationResponse(
   final actionId = normalised.actionId;
   if (actionId == pushReplyActionId ||
       actionId == pushCopyCodeActionId ||
-      actionId == pushCopyPhoneActionId) {
+      actionId == pushCopyPhoneActionId ||
+      actionId == pushAcceptInviteActionId ||
+      actionId == pushRejectInviteActionId) {
     // Android and iOS run these in the notification-action isolate; on
     // Windows and macOS they arrive here, in the running app.
     if (onAction != null) onAction(normalised);

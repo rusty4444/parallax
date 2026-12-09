@@ -8,6 +8,12 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.4': [
+    'New chats, including ones from Google Messages, stay in your message '
+        'list. Accept or decline them there.',
+    'An invitation notification has Accept and Reject. Tapping it opens '
+        'that chat, with the same buttons.',
+  ],
   '1.8.3': [
     'On a computer you can now paste copied files into a chat: copy videos, '
         'documents or pictures in your file manager, then paste into the '
