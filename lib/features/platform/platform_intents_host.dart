@@ -16,6 +16,7 @@ import 'matrix_link_opener.dart';
 import 'platform_features.dart';
 import 'platform_intents.dart';
 import 'share_screen.dart';
+import '../../rich_message_composer.dart';
 
 class PlatformIntentsHost extends StatefulWidget {
   const PlatformIntentsHost({
@@ -100,7 +101,10 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
     final abandoned = [
       ...?_activeShare?.files,
       for (final intent in _queue)
-        if (intent is ShareIntent) ...intent.files,
+        if (intent is ShareIntent)
+          ...intent.files
+        else if (intent is DropIntent)
+          ...intent.files,
     ];
     _activeShare = null;
     _queue.clear();
@@ -114,6 +118,7 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
   void _enqueue(PlatformIntent intent) {
     if (!_current) {
       if (intent is ShareIntent) unawaited(_source.discard(intent.files));
+      if (intent is DropIntent) unawaited(_source.discard(intent.files));
       return;
     }
     _queue.add(intent);
@@ -175,6 +180,15 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
         if (!opened && _current) {
           _snack(navigator, 'Parallax can’t open that link.');
         }
+      case DropIntent(:final files):
+        if (files.isEmpty) {
+          _snack(navigator, 'Those files couldn’t be read.');
+          return;
+        }
+        final paths = files.map((file) => file.path).toList();
+        if (await stageDroppedFiles(paths)) return;
+        // No composer (login/inbox): hand the files to the share picker.
+        await _share(navigator, ShareIntent(files: files));
       case ShareIntent():
         await _share(navigator, intent);
       case OpenRoomIntent(:final roomId):

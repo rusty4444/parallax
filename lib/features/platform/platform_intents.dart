@@ -74,6 +74,24 @@ final class ShareIntent extends PlatformIntent {
   bool get isEmpty => (text?.trim().isEmpty ?? true) && files.isEmpty;
 }
 
+/// Files dropped onto the desktop window (macOS/Windows).
+@immutable
+final class DropIntent extends PlatformIntent {
+  const DropIntent({
+    this.files = const [],
+    this.skipped = 0,
+    this.tooLarge = 0,
+  });
+
+  final List<SharedFile> files;
+  final int skipped;
+
+  /// Items over [maxSharedFileBytes].
+  final int tooLarge;
+
+  bool get isEmpty => files.isEmpty && skipped == 0 && tooLarge == 0;
+}
+
 /// ACTION_VIEW for a matrix.to or `matrix:` link.
 @immutable
 final class LinkIntent extends PlatformIntent {
@@ -103,7 +121,7 @@ String? _roomId(Object? value) =>
 
 /// Validates a payload from the channel. Returns null for anything malformed.
 PlatformIntent? parsePlatformIntent(Object? raw) {
-  if (raw is! Map) return null;
+  if (raw is! Map<String, Object?>) return null;
   final kind = raw['kind'];
   if (kind == 'room') {
     final roomId = _roomId(raw['roomId']);
@@ -116,7 +134,33 @@ PlatformIntent? parsePlatformIntent(Object? raw) {
     if (uri == null || !isMatrixLinkCandidate(uri)) return null;
     return LinkIntent(uri);
   }
-  if (kind != 'share') return null;
+  if (kind != 'share' && kind != 'drop') return null;
+  final parsed = _parseFiles(raw);
+  if (parsed == null) return null;
+  if (kind == 'drop') {
+    final intent = DropIntent(
+      files: parsed.files,
+      skipped: parsed.skipped,
+      tooLarge: parsed.tooLarge,
+    );
+    return intent.isEmpty ? null : intent;
+  }
+  final text = _text(raw['text']) ?? _text(raw['subject']);
+  final intent = ShareIntent(
+    text: text,
+    files: parsed.files,
+    skipped: parsed.skipped,
+    tooLarge: parsed.tooLarge,
+    targetRoomId: _roomId(raw['roomId']),
+  );
+  return intent.isEmpty && parsed.skipped == 0 && parsed.tooLarge == 0
+      ? null
+      : intent;
+}
+
+({List<SharedFile> files, int skipped, int tooLarge})? _parseFiles(
+  Map<String, Object?> raw,
+) {
   var skipped = _count(raw['skipped']);
   final tooLarge = _count(raw['tooLarge']);
   final files = <SharedFile>[];
@@ -131,15 +175,11 @@ PlatformIntent? parsePlatformIntent(Object? raw) {
       }
     }
   }
-  final text = _text(raw['text']) ?? _text(raw['subject']);
-  final intent = ShareIntent(
-    text: text,
+  return (
     files: List.unmodifiable(files),
     skipped: skipped,
     tooLarge: tooLarge,
-    targetRoomId: _roomId(raw['roomId']),
   );
-  return intent.isEmpty && skipped == 0 && tooLarge == 0 ? null : intent;
 }
 
 int _count(Object? value) =>

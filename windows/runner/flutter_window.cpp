@@ -30,7 +30,8 @@ bool FlutterWindow::OnCreate() {
   platform_ = std::make_unique<ParallaxPlatform>(
       GetHandle(), this, flutter_controller_->engine());
   // Cold-start intents (Open with, matrix: links, jump-list chats) queue
-  // before Dart listens; drag-and-drop sharing arrives as WM_DROPFILES.
+  // before Dart listens; file drops arrive as WM_DROPFILES and are staged
+  // by the composer (or offered through the share picker).
   platform_->HandleCommandLine(GetCommandLineW());
   DragAcceptFiles(GetHandle(), TRUE);
   SetChildContent(flutter_controller_->view()->GetNativeWindow());

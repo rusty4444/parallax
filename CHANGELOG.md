@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.5
+
+### Drag files onto the app (Windows and Mac)
+
+- Drag files from Finder or File Explorer onto the Parallax window and they attach to the message box, ready to send with your text. Up to 10 files and 20 MB each, with the same limits and error messages as pasted files.
+- If no message box is open (for example, on the sign-in or home screen), the files are offered through the share sheet so you can choose a chat.
+- Directories are skipped and oversized files are reported, like pasted files.
+
 ## 1.8.4
 
 ### Room invitations

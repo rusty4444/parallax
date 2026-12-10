@@ -48,6 +48,39 @@ void main() {
       expect(intent.tooLarge, 2);
     });
 
+    test('parses a desktop drop', () {
+      final intent =
+          parsePlatformIntent({
+                'kind': 'drop',
+                'files': [
+                  _file('a.png'),
+                  _file('b.pdf', mime: 'application/pdf'),
+                ],
+                'skipped': 1,
+                'tooLarge': 2,
+              })
+              as DropIntent;
+      expect(intent.files.map((f) => f.name), ['a.png', 'b.pdf']);
+      expect(intent.files.last.mimeType, 'application/pdf');
+      expect(intent.skipped, 1);
+      expect(intent.tooLarge, 2);
+    });
+
+    test('drops with nothing valid are ignored', () {
+      expect(parsePlatformIntent({'kind': 'drop'}), isNull);
+    });
+
+    test('an all-invalid drop still reports the skipped count', () {
+      final intent =
+          parsePlatformIntent({
+                'kind': 'drop',
+                'files': [_file('x', size: 0)],
+              })
+              as DropIntent;
+      expect(intent.files, isEmpty);
+      expect(intent.skipped, 1);
+    });
+
     test('falls back to the subject when there is no text', () {
       final intent =
           parsePlatformIntent({'kind': 'share', 'subject': 'Title'})
@@ -349,6 +382,17 @@ void main() {
       expect(backend.queuedMedia.single.$3, 'Look');
       expect(source.discarded, [file.path]);
       expect(opened, ['!room:example.org']);
+    });
+
+    testWidgets('a drop with no composer opens the share picker', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      final file = sharedFile('drop.png');
+      source.controller.add(DropIntent(files: [file]));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShareTargetScreen), findsOneWidget);
+      expect(source.discarded, isEmpty);
     });
 
     testWidgets('cancelling a share discards the copies and opens nothing', (

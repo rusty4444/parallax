@@ -36,8 +36,11 @@ class ParallaxPlatform {
   // instance forwarded over WM_COPYDATA) and signals Dart.
   void HandleCommandLine(const std::wstring& command_line);
 
-  // Queues files dropped on the window (drag-and-drop sharing).
+  // Queues files dropped on the window for the composer to attach.
   void HandleDrop(HDROP drop);
+
+  // Queues a dropped file batch for the composer (drag-and-drop attachments).
+  void QueueDrop(const std::vector<std::wstring>& paths);
 
   // Tray icon callbacks.
   void HandleTrayMessage(WPARAM wparam, LPARAM lparam);

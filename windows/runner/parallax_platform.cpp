@@ -458,6 +458,7 @@ void ParallaxPlatform::RegisterChannels(flutter::FlutterEngine* engine) {
       });
 }
 
+
 void ParallaxPlatform::SignalPending() {
   if (intents_) intents_->InvokeMethod("pending", nullptr);
 }
@@ -508,7 +509,8 @@ void ParallaxPlatform::HandleDrop(HDROP drop) {
   }
   DragFinish(drop);
   if (paths.empty()) return;
-  QueueShare(paths);
+  // The composer stages these as attachments; no share-intent round trip.
+  QueueDrop(paths);
   SignalPending();
   ShowMainWindow();
 }
@@ -557,6 +559,57 @@ void ParallaxPlatform::QueueShare(const std::vector<std::wstring>& paths) {
   if (files.empty() && skipped == 0 && too_large == 0) return;
   pending_.push_back(EV(EM{
       {EV("kind"), EV("share")},
+      {EV("files"), EV(files)},
+      {EV("skipped"), EV(skipped)},
+      {EV("tooLarge"), EV(too_large)},
+  }));
+}
+
+void ParallaxPlatform::QueueDrop(const std::vector<std::wstring>& paths) {
+  std::error_code ec;
+  fs::create_directories(shared_root_, ec);
+  std::wstring dir =
+      shared_root_ + L"\\" + std::to_wstring(GetTickCount64());
+  fs::create_directories(dir, ec);
+  EL files;
+  int skipped = 0, too_large = 0;
+  for (const auto& path : paths) {
+    if (files.size() >= kMaxSharedFiles) {
+      skipped++;
+      continue;
+    }
+    WIN32_FILE_ATTRIBUTE_DATA attrs{};
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &attrs) ||
+        (attrs.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+      skipped++;
+      continue;
+    }
+    LARGE_INTEGER size;
+    size.HighPart = attrs.nFileSizeHigh;
+    size.LowPart = attrs.nFileSizeLow;
+    if (size.QuadPart <= 0 || size.QuadPart > kMaxSharedFileBytes) {
+      too_large++;
+      continue;
+    }
+    std::wstring name = SanitiseName(path);
+    std::wstring destination = dir + L"\\" + name;
+    for (int suffix = 1; fs::exists(destination, ec); ++suffix) {
+      destination = dir + L"\\" + std::to_wstring(suffix) + L"_" + name;
+    }
+    if (!CopyFileW(path.c_str(), destination.c_str(), FALSE)) {
+      skipped++;
+      continue;
+    }
+    files.push_back(EV(EM{
+        {EV("path"), EV(Utf8(destination))},
+        {EV("name"), EV(Utf8(name))},
+        {EV("mimeType"), EV(MimeForName(name))},
+        {EV("size"), EV(static_cast<int64_t>(size.QuadPart))},
+    }));
+  }
+  if (files.empty() && skipped == 0 && too_large == 0) return;
+  pending_.push_back(EV(EM{
+      {EV("kind"), EV("drop")},
       {EV("files"), EV(files)},
       {EV("skipped"), EV(skipped)},
       {EV("tooLarge"), EV(too_large)},

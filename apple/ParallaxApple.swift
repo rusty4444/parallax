@@ -21,6 +21,7 @@ import AudioToolbox
 #if os(iOS)
 import UIKit
 import Flutter
+import UniformTypeIdentifiers
 #elseif os(macOS)
 import Cocoa
 import FlutterMacOS
@@ -724,6 +725,89 @@ final class ParallaxIntentStore {
             }
             self.channel?.invokeMethod("pending", arguments: nil)
         }
+    }
+
+    /// Copies dropped files into the share cache and queues a "drop" payload.
+    /// The signed-in host stages them in the composer (or opens the share
+    /// sheet when no chat is open). Runs off the main thread; the payload is
+    /// queued on the main thread via [enqueue].
+    func enqueueDrop(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        ioQueue.async { [weak self] in
+            guard let self else { return }
+            let destination = self.sharedRoot.appendingPathComponent(
+                UUID().uuidString, isDirectory: true
+            )
+            do {
+                try FileManager.default.createDirectory(
+                    at: destination, withIntermediateDirectories: true
+                )
+                var files: [[String: Any]] = []
+                var skipped = 0
+                var tooLarge = 0
+                for url in urls {
+                    guard files.count < ParallaxIntentStore.maxFiles else {
+                        skipped += 1
+                        continue
+                    }
+                    var isDirectory: ObjCBool = false
+                    guard FileManager.default.fileExists(
+                            atPath: url.path, isDirectory: &isDirectory),
+                          !isDirectory.boolValue
+                    else {
+                      skipped += 1
+                      continue
+                    }
+                    let attributes = try? FileManager.default
+                        .attributesOfItem(atPath: url.path)
+                    let size = (attributes?[.size] as? Int) ?? 0
+                    guard size > 0, size <= ParallaxIntentStore.maxFileBytes
+                    else {
+                      tooLarge += 1
+                      continue
+                    }
+                    let name = parallaxSanitiseName(url.lastPathComponent)
+                    let target = Self.uniqueDestination(
+                        in: destination, name: name
+                    )
+                    try FileManager.default.copyItem(at: url, to: target)
+                    let mime = UTType(filenameExtension: url.pathExtension)?
+                        .preferredMIMEType
+                        ?? "application/octet-stream"
+                    files.append([
+                        "path": target.path,
+                        "name": target.lastPathComponent,
+                        "mimeType": parallaxSanitiseMime(mime),
+                        "size": size,
+                    ])
+                }
+                self.enqueue([
+                    "kind": "drop",
+                    "files": files,
+                    "skipped": skipped,
+                    "tooLarge": tooLarge,
+                ])
+            } catch {
+                try? FileManager.default.removeItem(at: destination)
+            }
+        }
+    }
+
+    private static func uniqueDestination(in folder: URL, name: String) -> URL {
+        let candidate = folder.appendingPathComponent(name)
+        guard !FileManager.default.fileExists(atPath: candidate.path) else {
+            let base = (name as NSString).deletingPathExtension
+            let ext = (name as NSString).pathExtension
+            for index in 1...100 {
+                let suffix = ext.isEmpty ? "-\(index)" : "-\(index).\(ext)"
+                let attempt = folder.appendingPathComponent(base + suffix)
+                if !FileManager.default.fileExists(atPath: attempt.path) {
+                    return attempt
+                }
+            }
+            return folder.appendingPathComponent(UUID().uuidString)
+        }
+        return candidate
     }
 
     /// Main thread (channel handlers run there).

@@ -185,6 +185,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
 
   static const _maxSuggestions = 50;
 
+  /// The composer most recently attached; a drop only stages there.
+  static _RichMessageComposerState? _active;
+
   bool get _alive => mounted && !_closed;
   bool get _voiceIdle => _voiceMode == _VoiceMode.idle;
   bool get _sending => _sendOwned || widget.sending;
@@ -198,6 +201,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   @override
   void initState() {
     super.initState();
+    _active = this;
     _recorder = widget.recorder;
     _lastText = widget.controller.text;
     widget.controller.addListener(_syncFromCaller);
@@ -205,6 +209,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     widget.controller.addListener(_updateSuggestions);
     _input.addListener(_syncToCaller);
     WidgetsBinding.instance.addObserver(this);
+    _ComposerFileDrop.instance.register(this);
   }
 
   @override
@@ -858,6 +863,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       return const []; // Older runner or no clipboard access: not files.
     }
   }
+
+  /// Public entry point for desktop drops and tests.
+  Future<void> stagePastedFiles(List<String> paths) => _stagePastedFiles(paths);
 
   /// Stages every pasted file beside what is already attached, with the
   /// same size and video rules as the attachment picker. A file that
@@ -1558,6 +1566,8 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     _closed = true;
     _pickEpoch++;
     _voiceEpoch++;
+    _ComposerFileDrop.instance.unregister(this);
+    if (identical(_active, this)) _active = null;
     _durationTimer?.cancel();
     widget.controller.removeListener(_syncFromCaller);
     widget.controller.removeListener(_draftChanged);
@@ -2145,3 +2155,32 @@ class _ListContinuationFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) => continueListOnNewline(oldValue, newValue) ?? newValue;
 }
+
+/// Bridges native drop intents to the visible composer.
+class _ComposerFileDrop {
+  _ComposerFileDrop._();
+
+  static final _ComposerFileDrop instance = _ComposerFileDrop._();
+
+  _RichMessageComposerState? _owner;
+
+  void register(_RichMessageComposerState owner) => _owner = owner;
+
+  void unregister(_RichMessageComposerState owner) {
+    if (identical(_owner, owner)) _owner = null;
+  }
+
+  /// Stages [paths] in the active composer. Returns false when no composer
+  /// is open, so the caller can fall back to the share sheet.
+  Future<bool> stage(List<String> paths) async {
+    final owner = _owner;
+    if (owner == null) return false;
+    await owner.stagePastedFiles(paths);
+    return true;
+  }
+}
+
+/// Public wrapper so the intent host can stage drops without exposing the
+/// private composer state.
+Future<bool> stageDroppedFiles(List<String> paths) =>
+    _ComposerFileDrop.instance.stage(paths);
