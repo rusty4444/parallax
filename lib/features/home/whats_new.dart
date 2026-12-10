@@ -8,6 +8,12 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.6': [
+    'On a computer you can now drag files from your file manager onto the '
+        'Parallax window to attach them to the message box.',
+    'Drop up to 10 files at once, 20 MB each. If no message box is open, '
+        'you can pick which chat to send them to.',
+  ],
   '1.8.4': [
     'New chats, including ones from Google Messages, stay in your message '
         'list. Accept or decline them there.',

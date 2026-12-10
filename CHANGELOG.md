@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.8.5
+## 1.8.6
 
 ### Drag files onto the app (Windows and Mac)
 
