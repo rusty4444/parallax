@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -379,6 +380,95 @@ void main() {
     expect(store.values, {'a': false, 'b': 'y', 'list': <String>[]});
     expect(server.puts, isEmpty);
   });
+
+  test(
+    'failed remote apply retries without uploading the stale default',
+    () async {
+      otherDeviceWrote(
+        _record({
+          'b': ['y', 600],
+        }),
+      );
+      var attempts = 0;
+      final sync = start(
+        settings: [
+          SyncedSetting(
+            'b',
+            defaultValue: 'x',
+            read: () async => store.values['b'],
+            apply: (value) async {
+              if (++attempts == 1) {
+                throw StateError('temporary storage failure');
+              }
+              store.values['b'] = value;
+              return true;
+            },
+          ),
+        ],
+      );
+      // Queued behind the initial reconcile, so its failed apply has settled.
+      await sync.checkLocalChanges();
+      expect(attempts, 1);
+      expect(store.values['b'], 'x');
+      expect(server.puts, isEmpty);
+      await sync.retryPending();
+      expect(attempts, 2);
+      expect(store.values['b'], 'y');
+      expect(server.puts, isEmpty);
+      sync.dispose();
+      final restarted = start();
+      await restarted.retryPending();
+      expect(store.values['b'], 'y');
+      expect(server.settings['b'], ['y', 600]);
+      expect(server.puts, isEmpty);
+    },
+  );
+
+  test(
+    'local edit during failed remote apply survives retry and restart',
+    () async {
+      otherDeviceWrote(
+        _record({
+          'b': ['y', 600],
+        }),
+      );
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      addTearDown(() {
+        if (!release.isCompleted) release.complete();
+      });
+      var attempts = 0;
+      final sync = start(
+        settings: [
+          SyncedSetting(
+            'b',
+            defaultValue: 'x',
+            read: () async => store.values['b'],
+            apply: (value) async {
+              attempts++;
+              entered.complete();
+              await release.future;
+              throw StateError('temporary storage failure');
+            },
+          ),
+        ],
+      );
+      await entered.future;
+      clock = 2000;
+      store.values['b'] = 'z';
+      release.complete();
+      await sync.retryPending();
+      expect(attempts, 1);
+      expect(store.values['b'], 'z');
+      expect(server.settings['b'], ['z', 2000]);
+      expect(server.puts, hasLength(1));
+      sync.dispose();
+      final restarted = start();
+      await restarted.retryPending();
+      expect(store.values['b'], 'z');
+      expect(server.settings['b'], ['z', 2000]);
+    },
+  );
 
   group('app settings', () {
     late AppearancePreferences preferences;

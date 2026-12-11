@@ -9,9 +9,27 @@ import 'package:parallax/features/media/image_optimiser.dart';
 import 'package:parallax/features/media/media_preferences.dart';
 import 'package:parallax/features/media/voice_waveform.dart';
 import 'package:parallax/messaging_features.dart';
+import 'package:parallax/message_outbox.dart';
+import 'package:parallax/secure_store.dart';
+import 'package:parallax/features/media/video_note.dart';
 import 'package:parallax/queued_media_sender.dart';
 import 'package:parallax/send_cancellation.dart';
 import 'package:parallax/features/media/video_prep.dart';
+
+class _OutboxStore implements SecureValueStore {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
+}
 
 void main() {
   late _UploadClient transport;
@@ -76,6 +94,102 @@ void main() {
       expect(progress.where((p) => p > 0 && p < 1), isNotEmpty);
       await send();
       expect(room.ids, ['stable-txid', 'stable-txid']);
+    },
+  );
+
+  test(
+    'outbox video-note content survives ownership, restart and retry',
+    () async {
+      final storage = _OutboxStore();
+      final changes = StreamController<void>.broadcast(sync: true);
+      final boxes = <MessageOutbox>[];
+      addTearDown(() async {
+        for (final box in boxes) {
+          await box.dispose();
+        }
+        await changes.close();
+      });
+      MessageOutbox makeBox() {
+        final box = MessageOutbox(
+          storage: storage,
+          currentAccount: () => 'alice',
+          onChanged: () => changes.add(null),
+          transmit: (record, cancellation, onProgress) => sendQueuedAttachment(
+            client: client,
+            room: room,
+            media: record.media!,
+            transactionId: record.id,
+            ownerCurrent: () => true,
+            cancellation: cancellation,
+            onProgress: onProgress,
+            probeVideo: (_) async => null,
+          ),
+        );
+        boxes.add(box);
+        return box;
+      }
+
+      Future<void> until(bool Function() ready) async {
+        if (!ready()) await changes.stream.firstWhere((_) => ready());
+      }
+
+      final nested = <Object?>[
+        1,
+        true,
+        null,
+        {'label': 'original'},
+      ];
+      final metadata = <String, Object?>{
+        videoNoteMarker: true,
+        'net.example.metadata': {'items': nested},
+      };
+      final expected = jsonDecode(jsonEncode(metadata));
+      final first = makeBox();
+      room.acknowledgement = null;
+      final id = await first.enqueueMedia(
+        'alice',
+        '!room',
+        MediaSelection(
+          bytes: Uint8List.fromList([1, 2, 3]),
+          name: 'video-note.mp4',
+          mimeType: 'video/mp4',
+          extraContent: metadata,
+        ),
+        hold: const Duration(seconds: 30),
+      );
+      metadata[videoNoteMarker] = false;
+      (nested.last as Map)['label'] = 'mutated';
+      nested.add('later');
+      first.releaseHeld();
+      await until(() => first.records.single.state == DeliveryState.failed);
+      expect(room.contents.single[videoNoteMarker], isTrue);
+      expect(
+        room.contents.single['net.example.metadata'],
+        (expected as Map)['net.example.metadata'],
+      );
+      expect(first.records.single.media!.extraContent, expected);
+      expect(
+        () =>
+            (first.records.single.media!.extraContent['net.example.metadata']
+                    as Map)['items'] =
+                [],
+        throwsUnsupportedError,
+      );
+      await first.dispose();
+      final second = makeBox();
+      await second.restore('alice');
+      expect(second.records.single.media!.extraContent, expected);
+      expect(room.ids, [id]); // Restore never sends automatically.
+      room.acknowledgement = r'$sent';
+      await second.retry(id);
+      await until(() => second.records.isEmpty);
+      expect(room.ids, [id, id]);
+      expect(room.contents.last[videoNoteMarker], isTrue);
+      expect(
+        room.contents.last['net.example.metadata'],
+        expected['net.example.metadata'],
+      );
+      expect(storage.values, isEmpty);
     },
   );
 

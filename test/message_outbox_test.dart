@@ -216,6 +216,109 @@ void main() {
     await transport.changes.close();
   });
 
+  test('restored media extra content reaches the retry transport', () async {
+    final first = makeBox();
+    final id = await first.enqueueMedia(
+      'alice',
+      '!room',
+      MediaSelection(
+        bytes: Uint8List.fromList([1, 2]),
+        name: 'note.mp4',
+        mimeType: 'video/mp4',
+      ),
+      hold: const Duration(seconds: 30),
+    );
+    await first.dispose();
+    final key = store.values.keys.single;
+    final snapshot = jsonDecode(store.values[key]!) as Map;
+    final attachment = (snapshot['records'] as List).single['media'] as Map;
+    const extra = {
+      'net.example.marker': true,
+      'data': [1, null, 'é'],
+    };
+    attachment['extraContent'] = extra;
+    store.values[key] = jsonEncode(snapshot);
+    final restored = makeBox();
+    await restored.restore('alice');
+    expect(restored.records.single.media!.extraContent, extra);
+    expect(transport.attempts, isEmpty);
+    await restored.retry(id);
+    final attempt = await transport.at(0);
+    expect(attempt.record.media!.extraContent, extra);
+    expect(attempt.record.id, id);
+    expect(
+      MessageOutbox.encodedSnapshotBytes('alice', restored.records),
+      utf8.encode(store.values[key]!).length,
+    );
+    attempt.succeed();
+    await retired(restored, id);
+  });
+
+  test('restore rejects malformed or oversized media extra content', () async {
+    final first = makeBox();
+    await first.enqueueMedia(
+      'alice',
+      '!room',
+      MediaSelection(
+        bytes: Uint8List.fromList([1]),
+        name: 'note.mp4',
+        mimeType: 'video/mp4',
+      ),
+      hold: const Duration(seconds: 30),
+    );
+    await first.dispose();
+    final key = store.values.keys.single;
+    final snapshot = jsonDecode(store.values[key]!) as Map;
+    final attachment = (snapshot['records'] as List).single['media'] as Map;
+    for (final invalid in <Object?>[
+      null,
+      [],
+      {'large': 'é' * (64 * 1024)},
+    ]) {
+      attachment['extraContent'] = invalid;
+      final raw = jsonEncode(snapshot);
+      store.values[key] = raw;
+      final restored = makeBox();
+      await expectLater(restored.restore('alice'), throwsFormatException);
+      expect(store.values[key], raw);
+      expect(restored.records, isEmpty);
+      await restored.dispose();
+    }
+    expect(transport.attempts, isEmpty);
+  });
+
+  test('media extra content rejects unsupported or unbounded JSON', () async {
+    final cycle = <Object?>[];
+    cycle.add(cycle);
+    for (final extra in <Map<String, Object?>>[
+      {'bad': Object()},
+      {'bad': double.nan},
+      {'bad': double.infinity},
+      {'bad': 'x' * (64 * 1024)},
+      {'bad': cycle},
+      {
+        'bad': {1: 'non-string key'},
+      },
+    ]) {
+      final box = makeBox();
+      await expectLater(
+        box.enqueueMedia(
+          'alice',
+          '!room',
+          MediaSelection(
+            bytes: Uint8List.fromList([1]),
+            name: 'note.mp4',
+            mimeType: 'video/mp4',
+            extraContent: extra,
+          ),
+        ),
+        throwsArgumentError,
+      );
+    }
+    expect(store.writes, isEmpty);
+    expect(transport.attempts, isEmpty);
+  });
+
   test(
     'durable acceptance precedes network; later failure is a record',
     () async {
