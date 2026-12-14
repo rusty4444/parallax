@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart' as matrix;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
@@ -49,6 +51,7 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: _onNavigationRequest,
           onPageFinished: (_) {
             _controller.runJavaScript(widgetBridgeScript);
             if (mounted) setState(() => _loading = false);
@@ -63,7 +66,38 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
           },
         ),
       );
+    final platform = _controller.platform;
+    if (platform is AndroidWebViewController) {
+      unawaited(platform.setAllowFileAccess(false));
+      unawaited(platform.setAllowContentAccess(false));
+      unawaited(platform.setGeolocationEnabled(false));
+    }
     unawaited(_controller.loadRequest(widget.widget.url));
+  }
+
+  NavigationDecision _onNavigationRequest(NavigationRequest request) {
+    final uri = Uri.tryParse(request.url);
+    if (uri == null) return NavigationDecision.prevent;
+    if (!request.isMainFrame) {
+      return uri.scheme == 'https'
+          ? NavigationDecision.navigate
+          : NavigationDecision.prevent;
+    }
+    if (widgetNavigationAllowed(uri, widget.widget.url)) {
+      return NavigationDecision.navigate;
+    }
+    // Leaving the widget's origin would hand its bridge (and any approved
+    // OpenID token) to another site, so open the link outside the app.
+    final safe = uri.scheme == 'https' && uri.host.isNotEmpty;
+    if (safe) {
+      unawaited(
+        launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        ).catchError((Object _) => false),
+      );
+    }
+    return NavigationDecision.prevent;
   }
 
   matrix.Client? get _client {

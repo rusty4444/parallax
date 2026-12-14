@@ -28,6 +28,17 @@ class MatrixWidget {
   static const personalAccountData = 'm.widgets';
 }
 
+/// Whether the widget web view may load [target] in its main frame.
+///
+/// The JavaScript bridge (and with it the OpenID token the user may approve)
+/// is offered to whatever page the view holds, so the main frame stays on the
+/// origin the user opened. Links elsewhere open outside the app instead.
+bool widgetNavigationAllowed(Uri target, Uri widgetUrl) =>
+    target.scheme == 'https' &&
+    target.userInfo.isEmpty &&
+    target.host.toLowerCase() == widgetUrl.host.toLowerCase() &&
+    target.port == widgetUrl.port;
+
 /// Only plain HTTPS widget URLs are ever loaded.
 Uri? parseWidgetUrl(String input) {
   final text = input.trim();
