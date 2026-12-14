@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.7
+
+### Dependency and security updates
+
+- Gradle 9.9.4 and the Android Gradle plugin 9.5.3; Kotlin 2.5.0.
+- path_provider_android 2.3.1, sqlite3_flutter_libs ^0.6.0, window_manager ^0.7.0 and shared_preferences_android 2.5.5.
+- A queued media-metadata event is retained across a settings apply failure instead of being dropped, and settings apply retries now land.
+
 ## 1.8.6
 
 ### Drag files onto the app (Windows and Mac)
