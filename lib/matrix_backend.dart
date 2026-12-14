@@ -234,6 +234,12 @@ class MatrixBackend extends ChatBackend
 
   /// Rooms whose shown people were checked with the server this session.
   final _freshRooms = <String>{};
+
+  /// Bridge invites this client has already tried to join. Mautrix marks
+  /// them `fi.mau.will_auto_accept` (the double puppet is supposed to join).
+  /// One attempt per room: a failure stays an invite with Accept.
+  final _preparedJoins = <String>{};
+  final _tombstoneFollows = <String>{};
   final _freshQueue = Queue<(matrix.Room, String)>();
   var _freshActive = 0;
   var _memberActive = 0;
@@ -2364,6 +2370,126 @@ class MatrixBackend extends ChatBackend
     _scheduleRoomUpdate();
   }
 
+  /// The bridge already decided this account belongs in the room.
+  bool _bridgeWillAutoAccept(matrix.Room room) {
+    final me = room.client.userID;
+    if (me == null) return false;
+    final invite = room.getState(matrix.EventTypes.RoomMember, me);
+    return invite?.content['fi.mau.will_auto_accept'] == true;
+  }
+
+  /// Joins [roomId] once. On success the local membership becomes join so
+  /// the inbox row is a chat, not an invite waiting on the double puppet.
+  void _queuePreparedJoin(String roomId) {
+    if (!_preparedJoins.add(roomId)) return;
+    final generation = _securityGeneration;
+    unawaited(() async {
+      final client = _client;
+      if (client == null || _disposed || generation != _securityGeneration) {
+        return;
+      }
+      final room = client.getRoomById(roomId);
+      if (room == null || room.membership != matrix.Membership.invite) return;
+      try {
+        await room
+            .join(waitForSync: false)
+            .timeout(const Duration(seconds: 20));
+      } catch (_) {
+        return;
+      }
+      if (_disposed ||
+          generation != _securityGeneration ||
+          !identical(_client, client)) {
+        return;
+      }
+      final current = client.getRoomById(roomId);
+      if (current != null && current.membership != matrix.Membership.join) {
+        current.membership = matrix.Membership.join;
+      }
+      _scheduleRoomUpdate(roomIds: {roomId});
+    }());
+  }
+
+  /// A portal re-ID tombstones the room the notification pointed at. Join
+  /// the replacement when this account is still in the old room and not yet
+  /// in the new one.
+  void _queueTombstoneSuccessor(matrix.Room room) {
+    final replacement = room
+        .getState(matrix.EventTypes.RoomTombstone)
+        ?.content['replacement_room'];
+    if (replacement is! String || !replacement.startsWith('!')) return;
+    if (!_tombstoneFollows.add(room.id)) return;
+    final client = _client;
+    if (client == null) return;
+    final existing = client.getRoomById(replacement);
+    if (existing != null &&
+        (existing.membership == matrix.Membership.join ||
+            existing.membership == matrix.Membership.invite)) {
+      return;
+    }
+    final generation = _securityGeneration;
+    unawaited(() async {
+      try {
+        await _installJoinedRoom(client, replacement, generation);
+      } catch (_) {
+        // The old room stays until the server removes it.
+      }
+    }());
+  }
+
+  /// Opens a notification whose room is not in the local list: the invite
+  /// may still be valid on the server, or this account is already joined
+  /// and the row was never stored. A failed join leaves the list unchanged.
+  Future<bool> ensureNotificationRoom(String roomId) async {
+    final client = _requireClient();
+    final generation = _securityGeneration;
+    final known = client.getRoomById(roomId);
+    if (known != null &&
+        (known.membership == matrix.Membership.join ||
+            known.membership == matrix.Membership.invite)) {
+      if (known.membership == matrix.Membership.invite &&
+          _bridgeWillAutoAccept(known)) {
+        _queuePreparedJoin(known.id);
+      }
+      _scheduleRoomUpdate(roomIds: {roomId});
+      return true;
+    }
+    try {
+      return await _installJoinedRoom(client, roomId, generation);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _installJoinedRoom(
+    matrix.Client client,
+    String roomId,
+    int generation,
+  ) async {
+    final joined = await client
+        .joinRoomById(roomId)
+        .timeout(const Duration(seconds: 20));
+    if (_disposed ||
+        generation != _securityGeneration ||
+        !identical(_client, client)) {
+      return false;
+    }
+    var room = client.getRoomById(joined);
+    if (room == null) {
+      room = matrix.Room(
+        id: joined,
+        membership: matrix.Membership.join,
+        client: client,
+      );
+      client.rooms.add(room);
+    } else if (room.membership != matrix.Membership.join) {
+      room.membership = matrix.Membership.join;
+    }
+    _allRoomsDirty = true;
+    _refreshRooms();
+    return _rooms.any((chat) => chat.id == joined);
+  }
+
   @override
   Future<void> declineInvite(String roomId) async {
     final room = _requireClient().getRoomById(roomId);
@@ -3351,6 +3477,8 @@ class MatrixBackend extends ChatBackend
     _memberPending.clear();
     _freshRooms.clear();
     _freshQueue.clear();
+    _preparedJoins.clear();
+    _tombstoneFollows.clear();
     _messages = const [];
     _directSendingRooms.clear();
     _queuedTransmitTails.clear();
@@ -3823,6 +3951,15 @@ class MatrixBackend extends ChatBackend
           room.membership != matrix.Membership.invite) {
         continue;
       }
+      // Google Messages (and other mautrix bridges) invite this account to
+      // a portal it already owns and set fi.mau.will_auto_accept. The
+      // notification still fires. Joining here is what puts the chat in
+      // the list when the double puppet's own join never lands.
+      if (room.membership == matrix.Membership.invite &&
+          _bridgeWillAutoAccept(room)) {
+        _queuePreparedJoin(room.id);
+      }
+      _queueTombstoneSuccessor(room);
       final previous = _projected[room.id];
       var chat = all || dirty.contains(room.id) ? null : previous;
       if (chat != null && retry.contains(room.id)) {

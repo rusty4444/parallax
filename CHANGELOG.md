@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.7
+
+### Google Messages invitations
+
+- An invitation from Google Messages that the bridge has already prepared now joins that chat, so it appears in the message list. Tapping the invitation notification opens the chat. Other invitations still wait for Accept or Decline.
+
 ## 1.8.6
 
 ### Drag files onto the app (Windows and Mac)

@@ -37,6 +37,9 @@ final serverNames = <String, String>{};
 /// Full /members responses for groups whose avatar heroes must be loaded.
 final serverMembers = <String, List<Map<String, Object?>>>{};
 
+/// Room ids this client POSTed a join for.
+final joinedRoomIds = <String>[];
+
 /// Rooms whose SDK participant request must fail so full state is exercised.
 final serverParticipantFailures = <String>{};
 
@@ -85,6 +88,20 @@ class _Client extends matrix.Client {
                 headers: {'content-type': 'application/json'},
               );
             }
+          }
+          if (request.method == 'POST' && path.endsWith('/join')) {
+            const prefix = '/rooms/';
+            final start = path.indexOf(prefix);
+            final end = path.lastIndexOf('/join');
+            final roomId = start < 0 || end <= start
+                ? ''
+                : path.substring(start + prefix.length, end);
+            if (roomId.isNotEmpty) joinedRoomIds.add(roomId);
+            return http.Response(
+              jsonEncode({'room_id': roomId}),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
           }
           final marker = '/state/m.room.member/';
           final at = path.indexOf(marker);
@@ -142,6 +159,7 @@ void main() {
   }
 
   setUp(() async {
+    joinedRoomIds.clear();
     client = _Client();
     client.rooms.addAll([
       room('!a:example.org', 'first'),
@@ -882,4 +900,87 @@ void main() {
       expect(projected.preview, '* not an edit, just a bullet');
     },
   );
+
+  test(
+    'a Google Messages will_auto_accept invite is joined and listed',
+    () async {
+      final invited = matrix.Room(
+        id: '!gm:example.org',
+        membership: matrix.Membership.invite,
+        client: client,
+      );
+      invited.setState(
+        matrix.Event(
+          type: matrix.EventTypes.RoomMember,
+          stateKey: '@me:example.org',
+          senderId: '@gmessagesbot:example.org',
+          content: const {
+            'membership': 'invite',
+            'displayname': 'gmessages',
+            'fi.mau.will_auto_accept': true,
+          },
+          room: invited,
+          eventId: r'$invite-gm',
+          originServerTs: DateTime(2026, 12, 14),
+        ),
+      );
+      final plain = matrix.Room(
+        id: '!plain:example.org',
+        membership: matrix.Membership.invite,
+        client: client,
+      );
+      plain.setState(
+        matrix.Event(
+          type: matrix.EventTypes.RoomMember,
+          stateKey: '@me:example.org',
+          senderId: '@alice:example.org',
+          content: const {'membership': 'invite', 'displayname': 'Alice'},
+          room: plain,
+          eventId: r'$invite-plain',
+          originServerTs: DateTime(2026, 12, 14),
+        ),
+      );
+      client.rooms.addAll([invited, plain]);
+      backend.debugRoomsSynced(
+        matrix.SyncUpdate(
+          nextBatch: 'gm',
+          rooms: matrix.RoomsUpdate(
+            invite: {
+              '!gm:example.org': matrix.InvitedRoomUpdate(),
+              '!plain:example.org': matrix.InvitedRoomUpdate(),
+            },
+          ),
+        ),
+      );
+      await settle();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(joinedRoomIds, ['!gm:example.org']);
+      expect(
+        backend.rooms.map((room) => room.id),
+        containsAll(['!gm:example.org', '!plain:example.org']),
+      );
+      expect(
+        backend.rooms
+            .firstWhere((room) => room.id == '!gm:example.org')
+            .invited,
+        isFalse,
+      );
+      expect(
+        backend.rooms
+            .firstWhere((room) => room.id == '!plain:example.org')
+            .invited,
+        isTrue,
+      );
+    },
+  );
+
+  test('a missing notification room is joined into the list', () async {
+    final joined = await backend.ensureNotificationRoom('!missing:example.org');
+    expect(joined, isTrue);
+    expect(joinedRoomIds, ['!missing:example.org']);
+    expect(
+      backend.rooms.map((room) => room.id),
+      contains('!missing:example.org'),
+    );
+  });
 }

@@ -8,6 +8,11 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.7': [
+    'A Google Messages invitation now joins the chat it belongs to, so the '
+        'conversation shows in your message list instead of only as a '
+        'notification.',
+  ],
   '1.8.6': [
     'On a computer you can now drag files from your file manager onto the '
         'Parallax window to attach them to the message box.',

@@ -574,6 +574,12 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
         await backend.refreshRooms().timeout(const Duration(seconds: 20));
         if (!current()) return;
       }
+      if (listed() == null && backend is MatrixBackend) {
+        await backend
+            .ensureNotificationRoom(request.roomId)
+            .timeout(const Duration(seconds: 20));
+        if (!current()) return;
+      }
       if (!current()) return;
       final room = listed();
       if (room == null) {
