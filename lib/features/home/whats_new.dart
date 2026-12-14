@@ -8,6 +8,10 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.7': [
+    'A queued media-metadata event is retained across a settings apply failure instead of being dropped.',
+    'Settings apply retries now land: a failure mid-apply is retried instead of silently lost.',
+  ],
   '1.8.6': [
     'On a computer you can now drag files from your file manager onto the '
         'Parallax window to attach them to the message box.',
