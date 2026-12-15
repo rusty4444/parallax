@@ -8,6 +8,11 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.8': [
+    'On Windows, the Edit and Refresh buttons on Room info and the other '
+        'room settings pages no longer sit under the window\'s minimise '
+        'and close buttons.',
+  ],
   '1.8.7': [
     'A Google Messages invitation now joins the chat it belongs to, so the '
         'conversation shows in your message list instead of only as a '

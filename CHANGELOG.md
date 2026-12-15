@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.8
+
+### Room info on Windows
+
+- The Edit and Refresh buttons at the top of Room info, and the buttons at the top of the other room and Space settings pages, now sit to the left of the window's minimise, maximise and close buttons instead of underneath them.
+
 ## 1.8.7
 
 ### Google Messages invitations

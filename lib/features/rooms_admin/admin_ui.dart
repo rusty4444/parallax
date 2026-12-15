@@ -1,4 +1,5 @@
 // Shared visual building blocks for the room administration screens.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
@@ -36,7 +37,17 @@ class AdminPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+              // On Windows the shell pins the minimise, maximise and close
+              // buttons at the top-right of the window; keep this header's
+              // actions to the left of them.
+              padding: EdgeInsets.fromLTRB(
+                4,
+                4,
+                (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows)
+                    ? 8 + 3 * kDesktopCaptionButtonWidth
+                    : 8,
+                4,
+              ),
               child: Row(
                 children: [
                   IconButton(
