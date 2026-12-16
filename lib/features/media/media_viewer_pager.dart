@@ -10,6 +10,7 @@ import '../../media_viewer.dart' show MediaViewer, shutdownMediaViewerPage;
 import '../file_preview/document_page.dart';
 import 'media_actions.dart';
 import 'media_content.dart';
+import 'phone_landscape.dart';
 
 /// One page of the media viewer. [loader] must be a stable instance: the
 /// viewer reloads when it changes.
@@ -151,6 +152,12 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
   bool _ended = false;
   bool _busy = false;
 
+  /// Whether the bars drawn over a full-screen video are showing.
+  bool _chrome = true;
+
+  /// Keeps the pages (and their players) when the layout changes on rotation.
+  final _pagesKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -267,6 +274,9 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
       playerFactory: widget.playerFactory,
       imageDecoder: widget.imageDecoder,
       embedded: true,
+      immersive: _immersive,
+      chromeVisible: _chrome,
+      onToggleChrome: () => setState(() => _chrome = !_chrome),
       onCleanup: _track,
       onZoomChanged: (zoomed) {
         if (mounted && zoomed != _zoomed) setState(() => _zoomed = zoomed);
@@ -274,105 +284,156 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
     );
   }
 
+  bool _immersive = false;
+
   @override
   Widget build(BuildContext context) {
     final item = _current;
     final entry = item.entry;
     final info = item.info;
     final enabled = !_busy && !_ended && _owner.isCurrent;
+    final isVideo =
+        entry?.kind == EntryKind.video ||
+        (info?.mimeType ?? '').startsWith('video/');
+    // A phone held sideways: the video gets the whole screen and the bars
+    // sit on top of it until it is tapped.
+    final immersive = !_ended && isVideo && isPhoneLandscape(context);
+    _immersive = immersive;
+    final showChrome = !immersive || _chrome;
+    final leading = IconButton(
+      tooltip: 'Close media',
+      icon: const Icon(Icons.close),
+      onPressed: _close,
+    );
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          info?.name ?? 'Media',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (entry != null)
+          Text(
+            _items.length > 1
+                ? '${entry.senderLabel} · ${_index + 1} of ${_items.length}'
+                : entry.senderLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: immersive
+                ? Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: Colors.white70)
+                : Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
+    );
+    final actions = <Widget>[
+      IconButton(
+        tooltip: 'Share',
+        icon: const Icon(Icons.share_outlined),
+        onPressed: enabled
+            ? () => _run(
+                (item) => shareMedia(
+                  context,
+                  backend: widget.backend,
+                  loader: item.loader,
+                ),
+              )
+            : null,
+      ),
+      IconButton(
+        tooltip: 'Save',
+        icon: const Icon(Icons.download_rounded),
+        onPressed: enabled
+            ? () => _run(
+                (item) => saveAttachment(
+                  context,
+                  widget.backend,
+                  widget.roomId,
+                  item.eventId,
+                  loader: item.loader,
+                ),
+              )
+            : null,
+      ),
+      if (entry != null)
+        IconButton(
+          tooltip: 'File info',
+          icon: const Icon(Icons.info_outline_rounded),
+          onPressed: enabled ? () => showMediaInfo(context, entry) : null,
+        ),
+      if (entry?.mine ?? false)
+        IconButton(
+          tooltip: 'Delete',
+          icon: const Icon(Icons.delete_outline_rounded),
+          onPressed: enabled ? () => _run(_delete) : null,
+        ),
+    ];
+    final pages = KeyedSubtree(
+      key: _pagesKey,
+      child: _ended
+          ? const Center(child: Text('This media session has ended.'))
+          : PageView.builder(
+              controller: _controller,
+              physics: _zoomed
+                  ? const NeverScrollableScrollPhysics()
+                  : const PageScrollPhysics(),
+              itemCount: _items.length,
+              onPageChanged: (index) => setState(() {
+                _index = index;
+                _zoomed = false;
+                _chrome = true;
+              }),
+              itemBuilder: (_, index) => _page(_items[index]),
+            ),
+    );
     return PopScope<void>(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _shutdown();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close media',
-            icon: const Icon(Icons.close),
-            onPressed: _close,
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                info?.name ?? 'Media',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (entry != null)
-                Text(
-                  _items.length > 1
-                      ? '${entry.senderLabel} · ${_index + 1} of ${_items.length}'
-                      : entry.senderLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Share',
-              icon: const Icon(Icons.share_outlined),
-              onPressed: enabled
-                  ? () => _run(
-                      (item) => shareMedia(
-                        context,
-                        backend: widget.backend,
-                        loader: item.loader,
+      child: ImmersiveSystemUi(
+        active: immersive,
+        child: immersive
+            ? Scaffold(
+                backgroundColor: Colors.black,
+                body: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    pages,
+                    if (showChrome)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: Theme(
+                          data: ThemeData.dark(),
+                          child: AppBar(
+                            backgroundColor: Colors.black54,
+                            foregroundColor: Colors.white,
+                            surfaceTintColor: Colors.transparent,
+                            elevation: 0,
+                            scrolledUnderElevation: 0,
+                            leading: leading,
+                            title: title,
+                            actions: actions,
+                          ),
+                        ),
                       ),
-                    )
-                  : null,
-            ),
-            IconButton(
-              tooltip: 'Save',
-              icon: const Icon(Icons.download_rounded),
-              onPressed: enabled
-                  ? () => _run(
-                      (item) => saveAttachment(
-                        context,
-                        widget.backend,
-                        widget.roomId,
-                        item.eventId,
-                        loader: item.loader,
-                      ),
-                    )
-                  : null,
-            ),
-            if (entry != null)
-              IconButton(
-                tooltip: 'File info',
-                icon: const Icon(Icons.info_outline_rounded),
-                onPressed: enabled ? () => showMediaInfo(context, entry) : null,
-              ),
-            if (entry?.mine ?? false)
-              IconButton(
-                tooltip: 'Delete',
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: enabled ? () => _run(_delete) : null,
-              ),
-          ],
-        ),
-        // Each page keeps its own controls clear of the system navigation
-        // bar; a zoomed picture is allowed underneath it.
-        body: SafeArea(
-          bottom: false,
-          child: _ended
-              ? const Center(child: Text('This media session has ended.'))
-              : PageView.builder(
-                  controller: _controller,
-                  physics: _zoomed
-                      ? const NeverScrollableScrollPhysics()
-                      : const PageScrollPhysics(),
-                  itemCount: _items.length,
-                  onPageChanged: (index) => setState(() {
-                    _index = index;
-                    _zoomed = false;
-                  }),
-                  itemBuilder: (_, index) => _page(_items[index]),
+                  ],
                 ),
-        ),
+              )
+            : Scaffold(
+                appBar: AppBar(
+                  leading: leading,
+                  title: title,
+                  actions: actions,
+                ),
+                // Each page keeps its own controls clear of the system
+                // navigation bar; a zoomed picture is allowed underneath it.
+                body: SafeArea(bottom: false, child: pages),
+              ),
       ),
     );
   }

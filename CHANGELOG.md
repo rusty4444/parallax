@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.9
+
+### Full-screen video on a phone held sideways
+
+- A video opened full screen now uses the whole screen in landscape on a phone. Before, the title bar and the playback controls took most of the height and the video played in a small strip. The Close, Share, Save and playback controls sit on top of the video; tap the video to hide or show them. The same applies to a video played full screen from a link preview.
+- Tablets, Windows and Mac keep the existing layout.
+
 ## 1.8.8
 
 ### Room info on Windows

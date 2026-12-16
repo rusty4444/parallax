@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../../chat_backend.dart';
 import '../../media_player_owner.dart';
 import '../media/media_content.dart';
+import '../media/phone_landscape.dart';
 import 'link_previews.dart';
 
 typedef LinkVideoControllerFactory = LinkVideoController Function(Uri url);
@@ -145,34 +146,103 @@ Future<void> showLinkVideoFullScreen(
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          tooltip: 'Close full screen video',
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close),
-        ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: LinkVideoPlayer(
-            video: video,
-            backend: backend,
-            poster: poster,
-            posterLoader: posterLoader,
-            initialAspectRatio: initialAspectRatio,
-            fullScreen: true,
-            autoPlay: true,
-            controllerFactory: controllerFactory,
-          ),
-        ),
-      ),
+    builder: (_) => _LinkVideoFullScreenPage(
+      video: video,
+      backend: backend,
+      poster: poster,
+      posterLoader: posterLoader,
+      initialAspectRatio: initialAspectRatio,
+      controllerFactory: controllerFactory,
     ),
   ),
 );
+
+class _LinkVideoFullScreenPage extends StatefulWidget {
+  const _LinkVideoFullScreenPage({
+    required this.video,
+    required this.backend,
+    required this.poster,
+    required this.posterLoader,
+    required this.initialAspectRatio,
+    required this.controllerFactory,
+  });
+
+  final LinkVideo video;
+  final ChatBackend backend;
+  final Uri? poster;
+  final Future<Uint8List?> Function(Uri)? posterLoader;
+  final double? initialAspectRatio;
+  final LinkVideoControllerFactory controllerFactory;
+
+  @override
+  State<_LinkVideoFullScreenPage> createState() =>
+      _LinkVideoFullScreenPageState();
+}
+
+class _LinkVideoFullScreenPageState extends State<_LinkVideoFullScreenPage> {
+  /// Keeps the player (and its position) when the phone is turned.
+  final _playerKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    // A phone held sideways has no height to spare for an app bar: the video
+    // takes the whole screen and Close sits on top of it.
+    final immersive = isPhoneLandscape(context);
+    final player = LinkVideoPlayer(
+      key: _playerKey,
+      video: widget.video,
+      backend: widget.backend,
+      poster: widget.poster,
+      posterLoader: widget.posterLoader,
+      initialAspectRatio: widget.initialAspectRatio,
+      fullScreen: true,
+      autoPlay: true,
+      controllerFactory: widget.controllerFactory,
+    );
+    void close() => Navigator.of(context).maybePop();
+    return ImmersiveSystemUi(
+      active: immersive,
+      child: immersive
+          ? Scaffold(
+              backgroundColor: Colors.black,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  SafeArea(
+                    top: false,
+                    bottom: false,
+                    child: Center(child: player),
+                  ),
+                  Positioned(
+                    top: 4,
+                    left: 4,
+                    child: SafeArea(
+                      child: IconButton.filledTonal(
+                        tooltip: 'Close full screen video',
+                        onPressed: close,
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : Scaffold(
+              backgroundColor: Colors.black,
+              appBar: AppBar(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                leading: IconButton(
+                  tooltip: 'Close full screen video',
+                  onPressed: close,
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+              body: SafeArea(child: Center(child: player)),
+            ),
+    );
+  }
+}
 
 class _LinkVideoPlayerState extends State<LinkVideoPlayer>
     with SingleTickerProviderStateMixin {

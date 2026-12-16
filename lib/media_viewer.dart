@@ -30,6 +30,9 @@ class MediaViewer extends StatefulWidget {
     this.embedded = false,
     this.onCleanup,
     this.onZoomChanged,
+    this.immersive = false,
+    this.chromeVisible = true,
+    this.onToggleChrome,
   });
   final ChatBackend backend;
   final String roomId;
@@ -51,6 +54,13 @@ class MediaViewer extends StatefulWidget {
   /// Reports whether the image is zoomed in (the pager locks swiping).
   final ValueChanged<bool>? onZoomChanged;
 
+  /// A phone held sideways: a video takes the whole page and its controls
+  /// are drawn over it while [chromeVisible]. Tapping the video calls
+  /// [onToggleChrome]. Pictures, audio and messages ignore this.
+  final bool immersive;
+  final bool chromeVisible;
+  final VoidCallback? onToggleChrome;
+
   @override
   State<MediaViewer> createState() => _MediaViewerState();
 }
@@ -63,6 +73,9 @@ Future<void>? shutdownMediaViewerPage(GlobalKey key) {
 
 class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
   final _transform = PictureTransformationController();
+
+  /// Keeps the native texture mounted when the page turns to landscape.
+  final _videoKey = GlobalKey();
   bool _zoomed = false;
   MediaPlayerOwner? _owner;
   MediaPlaybackController? _listeningPlayer;
@@ -298,9 +311,99 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
     final showsPicture =
         !_ended && !_loading && !_failed && _owner?.image != null;
     final content = _contentBody();
-    return showsPicture
+    return showsPicture || _showsImmersiveVideo
         ? content
         : SafeArea(top: false, left: false, right: false, child: content);
+  }
+
+  bool get _showsImmersiveVideo =>
+      widget.immersive &&
+      !_ended &&
+      !_loading &&
+      !_failed &&
+      _owner?.image == null &&
+      _owner?.player != null &&
+      (_owner?.mimeType?.startsWith('video/') ?? false);
+
+  /// The video over the whole page, with one row of controls on top of it.
+  Widget _immersiveVideo(
+    MediaPlayerOwner owner,
+    MediaPlaybackController player,
+    double position,
+    double duration,
+  ) {
+    final value = player.value;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Colors.black),
+        Center(
+          child: KeyedSubtree(
+            key: _videoKey,
+            child: player.buildVideo(context),
+          ),
+        ),
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onToggleChrome,
+          ),
+        ),
+        if (widget.chromeVisible)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Theme(
+              data: ThemeData.dark(),
+              child: Material(
+                color: Colors.black54,
+                child: SafeArea(
+                  top: false,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: value.playing ? 'Pause' : 'Play',
+                        iconSize: 32,
+                        onPressed: () {
+                          if (!value.playing && !_foreground) return;
+                          _runCommand(value.playing ? owner.pause : owner.play);
+                        },
+                        icon: Icon(
+                          value.playing
+                              ? Icons.pause_circle
+                              : Icons.play_circle,
+                        ),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: position,
+                          max: duration > 0 ? duration : 1,
+                          onChanged: duration > 0
+                              ? (value) => _runCommand(
+                                  () => owner.seek(
+                                    Duration(milliseconds: value.round()),
+                                  ),
+                                )
+                              : null,
+                          semanticFormatterCallback: (value) =>
+                              _time(Duration(milliseconds: value.round())),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: Text(
+                          '${_time(value.position)} / ${_time(value.duration)}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _contentBody() {
@@ -363,12 +466,18 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
       0.0,
       duration,
     );
+    if (_showsImmersiveVideo) {
+      return _immersiveVideo(owner, player, position, duration);
+    }
     return Column(
       children: [
         Expanded(
           child: Center(
             child: owner.mimeType!.startsWith('video/')
-                ? player.buildVideo(context)
+                ? KeyedSubtree(
+                    key: _videoKey,
+                    child: player.buildVideo(context),
+                  )
                 : const Icon(Icons.audio_file_outlined, size: 96),
           ),
         ),

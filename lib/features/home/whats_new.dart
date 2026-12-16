@@ -8,6 +8,10 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.9': [
+    'A video opened full screen now fills the screen when you turn your '
+        'phone sideways. Tap the video to hide or show the controls.',
+  ],
   '1.8.8': [
     'On Windows, the Edit and Refresh buttons on Room info and the other '
         'room settings pages no longer sit under the window\'s minimise '
