@@ -14,6 +14,7 @@ Replaces 1.8.9, which was never released: after a full-screen video, 1.8.9 could
 
 - A queued media-metadata event is kept when applying settings fails, instead of being dropped, and a failed settings apply is retried.
 - Gradle 9.9.4.
+- The App Store build (48) adds the location purpose text Apple asks for when a location library is present. Parallax still only asks for location while open, when you attach it to a message.
 
 ## 1.8.8
 

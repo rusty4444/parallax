@@ -74,6 +74,8 @@
 	<string>Parallax uses the camera for video calls, QR sign-in and sending photos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Parallax locks with Face ID when you enable app lock.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Parallax only uses your location when you attach it to a message.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Parallax shares your location only when you attach it to a message.</string>
 	<key>NSMicrophoneUsageDescription</key>
