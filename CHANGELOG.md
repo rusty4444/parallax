@@ -10,6 +10,11 @@ Replaces 1.8.9, which was never released: after a full-screen video, 1.8.9 could
 - Tablets, Windows and Mac keep the existing layout.
 - The status and navigation bars come back as soon as you leave the video, turn the phone upright or return to the app.
 
+### Reliability
+
+- A queued media-metadata event is kept when applying settings fails, instead of being dropped, and a failed settings apply is retried.
+- Gradle 9.9.4.
+
 ## 1.8.8
 
 ### Room info on Windows

@@ -243,11 +243,18 @@ class MessageOutbox {
     if (media.bytes.isEmpty || media.bytes.length > maxPayloadBytes) {
       throw ArgumentError('Media must contain 1 to $maxPayloadBytes bytes');
     }
+    late final Map<String, Object?> extraContent;
+    try {
+      extraContent = _copyExtraContent(media.extraContent);
+    } on FormatException catch (error) {
+      throw ArgumentError(error.message);
+    }
     final ownedMedia = MediaSelection(
       bytes: Uint8List.fromList(media.bytes).asUnmodifiableView(),
       name: media.name,
       mimeType: media.mimeType,
       durationMs: media.durationMs,
+      extraContent: extraContent,
     );
     return _enqueue(
       hold: hold,
@@ -869,6 +876,9 @@ class MessageOutbox {
             name: attachment['name'] as String,
             mimeType: attachment['mimeType'] as String,
             durationMs: attachment['durationMs'] as int?,
+            extraContent: attachment.containsKey('extraContent')
+                ? _copyExtraContent(attachment['extraContent'])
+                : const {},
           );
         }
         final record = OutboxRecord(
@@ -899,6 +909,61 @@ class MessageOutbox {
     } catch (_) {
       throw const FormatException('Invalid outbox snapshot');
     }
+  }
+
+  /// Own only JSON data: no custom encoders, mutable nested containers, cycles
+  /// or non-finite numbers. Bound traversal as well as the encoded byte size.
+  static Map<String, Object?> _copyExtraContent(Object? value) {
+    var remaining = _maxMetadataBytes;
+    void charge(int bytes) {
+      remaining -= bytes;
+      if (remaining < 0) {
+        throw const FormatException('Oversized outbox extra content');
+      }
+    }
+
+    Object? copy(Object? value, int depth) {
+      if (depth > 16) {
+        throw const FormatException(
+          'Outbox extra content is too deeply nested',
+        );
+      }
+      if (value is Map) {
+        charge(2 + max(0, value.length - 1));
+        final result = <String, Object?>{};
+        for (final entry in value.entries) {
+          if (entry.key is! String) {
+            throw const FormatException('Invalid outbox extra content key');
+          }
+          copy(entry.key, depth + 1);
+          charge(1); // Colon.
+          result[entry.key as String] = copy(entry.value, depth + 1);
+        }
+        return Map<String, Object?>.unmodifiable(result);
+      }
+      if (value is List) {
+        charge(2 + max(0, value.length - 1));
+        return List<Object?>.unmodifiable([
+          for (final item in value) copy(item, depth + 1),
+        ]);
+      }
+      if (value == null ||
+          value is bool ||
+          value is String ||
+          (value is num && value.isFinite)) {
+        if (value is String && value.length > remaining) {
+          throw const FormatException('Oversized outbox extra content');
+        }
+        charge(_utf8Length(jsonEncode(value)));
+        return value;
+      }
+      throw const FormatException('Invalid outbox extra content value');
+    }
+
+    if (value is! Map) {
+      throw const FormatException('Invalid outbox extra content');
+    }
+    return copy(value, 0) as Map<String, Object?>;
   }
 
   static void _validateRecord(OutboxRecord record, String accountKey) {
@@ -1041,6 +1106,7 @@ final class _RecordJson {
       'name': media.name,
       'mimeType': media.mimeType,
       if (media.durationMs != null) 'durationMs': media.durationMs,
+      if (media.extraContent.isNotEmpty) 'extraContent': media.extraContent,
     });
     return _RecordJson._(
       '${json.substring(0, json.length - 1)},"media":{"bytes":"',

@@ -11,6 +11,7 @@ const whatsNewNotes = <String, List<String>>{
   '1.8.10': [
     'A video opened full screen now fills the screen when you turn your '
         'phone sideways. Tap the video to hide or show the controls.',
+    'A failed settings change is now retried instead of being lost.',
   ],
   '1.8.8': [
     'On Windows, the Edit and Refresh buttons on Room info and the other '

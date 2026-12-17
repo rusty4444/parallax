@@ -285,7 +285,6 @@ class SettingsSync {
                   theirs.at > mine.at ||
                   (theirs.at == mine.at &&
                       !sameSettingValue(theirs.value, mine.value)))) {
-            state[id] = theirs;
             adopt[id] = theirs;
           } else if (mine != null && (theirs == null || mine.at > theirs.at)) {
             push = true;
@@ -293,15 +292,21 @@ class SettingsSync {
         }
         for (final MapEntry(key: id, value: chosen) in adopt.entries) {
           final setting = _byId[id];
-          if (setting == null) continue; // A newer version's setting.
-          if (sameSettingValue(observed[id], chosen.value)) continue;
-          try {
-            await setting.apply(chosen.value);
-          } catch (_) {
-            // Left as it is on this device.
+          // Unknown/unsupported values are acknowledged to preserve forward
+          // compatibility. Exceptions are different: leave the previous stamp
+          // and observation intact so resume retries, and an edit made while
+          // apply was suspended is still recognised as a local choice.
+          if (setting != null &&
+              !sameSettingValue(observed[id], chosen.value)) {
+            try {
+              await setting.apply(chosen.value);
+            } catch (_) {
+              continue;
+            }
+            if (!_current(client)) return;
+            observed[id] = await _read(setting);
           }
-          if (!_current(client)) return;
-          observed[id] = await _read(setting);
+          state[id] = chosen;
         }
         await _writeState(userId, state);
         if (push && _hasSynced(client) && _current(client)) {
