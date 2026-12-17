@@ -5,6 +5,7 @@ import 'package:parallax/chat_backend.dart';
 import 'package:parallax/features/link_previews/link_previews.dart';
 import 'package:parallax/features/link_previews/link_video_player.dart';
 import 'package:parallax/features/media/media_viewer_pager.dart';
+import 'package:parallax/features/media/phone_landscape.dart';
 
 import 'media_test_support.dart';
 
@@ -82,7 +83,12 @@ void _screen(WidgetTester tester, Size size) {
 }
 
 void main() {
-  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.android);
+  final bars = <bool>[];
+  setUp(() {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    bars.clear();
+    setSystemBarsHidden = (hidden) async => bars.add(hidden);
+  });
 
   Future<List<String>> openViewer(
     WidgetTester tester, {
@@ -241,5 +247,92 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     expect(find.text('open'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the system bars come back whenever the video is not '
+      'full screen', (tester) async {
+    addTearDown(tester.view.reset);
+    _screen(tester, _portrait);
+    final log = <String>[];
+    final backend = FakeMediaBackend()
+      ..original = (id) => DownloadedAttachment(
+        name: 'clip.mp4',
+        mimeType: 'video/mp4',
+        bytes: Uint8List.fromList([1, 2, 3]),
+      );
+    final entries = [mediaEntry('v', EntryKind.video, body: 'clip.mp4')];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => MediaViewerPager(
+                  backend: backend,
+                  roomId: roomId,
+                  items: mediaViewerItems(
+                    backend,
+                    roomId,
+                    'v',
+                    entries: entries,
+                  ),
+                  fileFactory: (_) async => FakeTempFile(log),
+                  playerFactory: (_, _) => _SizedPlayer(log),
+                ),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(bars, isEmpty, reason: 'portrait never hides the bars');
+
+    _screen(tester, _landscape);
+    await tester.pump();
+    expect(bars, [true]);
+    _screen(tester, _portrait);
+    await tester.pump();
+    expect(bars, [true, false]);
+
+    // Closing while still sideways gives the bars back.
+    _screen(tester, _landscape);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close media'));
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+    expect(find.text('open'), findsOneWidget);
+    expect(bars, [true, false, true, false]);
+  });
+
+  testWidgets('closing the link video sideways gives the bars back', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    _screen(tester, _landscape);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showLinkVideoFullScreen(
+              context,
+              LinkVideo(url: Uri.parse('https://cdn.example.com/video.mp4')),
+              FakeMediaBackend(),
+              controllerFactory: (_) => _LinkController(),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(bars, [true]);
+    await tester.tap(find.byTooltip('Close full screen video'));
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+    expect(bars, [true, false]);
   });
 }

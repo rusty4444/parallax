@@ -34,6 +34,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var intentChannel: MethodChannel? = null
     private var secureWindowChannel: MethodChannel? = null
     private var permissionsChannel: MethodChannel? = null
+    private var systemBarsChannel: MethodChannel? = null
 
     /**
      * Always the process-wide cached engine (see BackgroundConnection.kt), so
@@ -61,6 +62,9 @@ class MainActivity : FlutterFragmentActivity() {
         super.onPostResume()
         // The FlutterView exists once the fragment has resumed.
         ImeInsetRepair.install(this)
+        // After Flutter re-applies its own overlay flags: bars are shown
+        // unless a full-screen video asked for them to be hidden.
+        SystemBars.apply(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -70,6 +74,7 @@ class MainActivity : FlutterFragmentActivity() {
         if (hasFocus) {
             ImeInsetRepair.install(this)
             ImeInsetRepair.resync(this)
+            SystemBars.apply(this)
         }
     }
 
@@ -148,6 +153,7 @@ class MainActivity : FlutterFragmentActivity() {
         // Call integration (PiP, audio routing, incoming-call notification) is
         // activity-scoped because picture-in-picture needs the activity.
         CallIntegration.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        systemBarsChannel = SystemBars.register(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -159,6 +165,8 @@ class MainActivity : FlutterFragmentActivity() {
         secureWindowChannel = null
         permissionsChannel?.setMethodCallHandler(null)
         permissionsChannel = null
+        systemBarsChannel?.setMethodCallHandler(null)
+        systemBarsChannel = null
         for ((result, permissions) in permissionRequests.values) {
             result.success(grantedMap(permissions))
         }

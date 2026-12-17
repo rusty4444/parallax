@@ -1,11 +1,14 @@
 # Changelog
 
-## 1.8.9
+## 1.8.10
+
+Replaces 1.8.9, which was never released: after a full-screen video, 1.8.9 could leave the status and navigation bars hidden in the rest of the app, so the first swipe from the bottom edge only brought the bars back.
 
 ### Full-screen video on a phone held sideways
 
 - A video opened full screen now uses the whole screen in landscape on a phone. Before, the title bar and the playback controls took most of the height and the video played in a small strip. The Close, Share, Save and playback controls sit on top of the video; tap the video to hide or show them. The same applies to a video played full screen from a link preview.
 - Tablets, Windows and Mac keep the existing layout.
+- The status and navigation bars come back as soon as you leave the video, turn the phone upright or return to the app.
 
 ## 1.8.8
 
