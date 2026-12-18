@@ -22,6 +22,9 @@ jobs:
     runs-on: parallax-android
     timeout-minutes: 60
     env:
+      # Per-job opt-out; never change the shared runner's user preferences.
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
       APK: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
       REPO: ${{ gitea.repository }}
       SHA: ${{ gitea.sha }}
@@ -46,9 +49,10 @@ jobs:
       - name: Resolve and check Dart
         run: |
           set -euo pipefail
+          test "${FLUTTER_SUPPRESS_ANALYTICS:-}" = true
           flutter --version
           flutter pub get
-          dart format --output=none --set-exit-if-changed lib test
+          dart --suppress-analytics format --output=none --set-exit-if-changed lib test
           flutter analyze
           flutter test
 
