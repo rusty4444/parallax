@@ -122,7 +122,7 @@ dependencies {
     // Android Auto (AndroidAuto.kt, ParallaxCarApp.kt): car connection state
     // for every build, conversation templates where the car screen is built.
     // 1.8.0-rc01 carries a security fix missing from 1.7.0.
-    implementation("androidx.car.app:app:1.8.0-rc01")
+    implementation("androidx.car.app:app:1.8.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
