@@ -8,6 +8,15 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.11': [
+    'In bridged chats (WhatsApp, Messenger, Google Messages and others), tap '
+        'an edited message\u2019s \u201c(edited)\u201d marker to see its edit '
+        'history, or tap a deleted message to see what it said before it was '
+        'removed.',
+    'Earlier versions are kept on your device, so a deleted message can still '
+        'be read here even after it is removed elsewhere. Native Matrix chats '
+        'are unchanged.',
+  ],
   '1.8.10': [
     'A video opened full screen now fills the screen when you turn your '
         'phone sideways. Tap the video to hide or show the controls.',

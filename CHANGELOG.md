@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.11
+
+### See edited and deleted messages in bridged chats
+
+- In a chat bridged from another app (WhatsApp, Messenger, Google Messages, Signal, Telegram and others), an edited message's "(edited)" marker is now tappable: it opens the message's edit history, showing the original text and each edit with its sender and time.
+- A deleted message in a bridged chat can be tapped to see what it said before it was removed, and who removed it when known. The tap only appears when there is an earlier version to show.
+- Earlier versions are kept in a private on-device archive (the same storage as the existing on-device message search), captured as messages arrive and cleared when you sign out. A message deleted before this version was installed has no recoverable text, because the removal destroys it server-side; edits still reconstruct from the original and edit events.
+- Native Matrix chats are unchanged. Text messages are covered; media captions are not archived in this version.
+
 ## 1.8.10
 
 Replaces 1.8.9, which was never released: after a full-screen video, 1.8.9 could leave the status and navigation bars hidden in the rest of the app, so the first swipe from the bottom edge only brought the bars back.
