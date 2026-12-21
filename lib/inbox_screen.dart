@@ -16,6 +16,7 @@ import 'features/home/room_list_menu.dart';
 import 'features/home/room_list_tile.dart';
 import 'features/home/whats_new.dart';
 import 'features/chat_lock/chat_lock_gate.dart';
+import 'features/message_history/message_history.dart';
 import 'features/message_requests/message_requests.dart';
 import 'features/message_requests/message_requests_screen.dart';
 import 'features/stories/stories.dart';
@@ -138,6 +139,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     _messageIndex = localMessageSearchOf(widget.backend);
     try {
       _messageIndex?.ensureStarted();
+    } catch (_) {}
+    try {
+      messageHistoryOf(widget.backend)?.ensureStarted();
     } catch (_) {}
   }
 

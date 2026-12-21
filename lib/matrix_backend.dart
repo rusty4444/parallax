@@ -4679,6 +4679,7 @@ class MatrixBackend extends ChatBackend
       redactedBy: redaction?.senderId,
       redactedByMe: redactedByMe,
       redactedByName: redactedByName,
+      bridged: event.room.parallaxNetwork.isBridged,
     );
   }
 

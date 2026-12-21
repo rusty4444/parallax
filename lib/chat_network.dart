@@ -24,6 +24,9 @@ enum ChatNetwork {
 
   /// Whether a logo is drawn for this network.
   bool get hasLogo => this != otherBridge && this != unknown;
+
+  /// Whether this chat is bridged from another messaging network.
+  bool get isBridged => this != matrix && this != unknown;
 }
 
 /// `protocol.id` values bridges put in their `m.bridge` state (mautrix

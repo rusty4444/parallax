@@ -11,6 +11,7 @@ import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
 import '../../matrix_backend.dart';
 import '../../thread_screen.dart';
+import '../message_history/message_history.dart';
 import 'local_message_search.dart';
 import 'message_search_settings.dart';
 import 'thread_features.dart';
@@ -205,11 +206,15 @@ class _DeviceIndexStarterState extends State<_DeviceIndexStarter> {
 void _startDeviceIndex(ChatBackend backend) {
   if (backend is! MatrixBackend) return;
   final search = localMessageSearchOf(backend);
-  if (search == null) return;
+  final history = messageHistoryOf(backend);
+  if (search == null && history == null) return;
   // Never notify listeners synchronously from build.
   scheduleMicrotask(() {
     try {
-      search.ensureStarted();
+      search?.ensureStarted();
+    } catch (_) {}
+    try {
+      history?.ensureStarted();
     } catch (_) {}
   });
 }

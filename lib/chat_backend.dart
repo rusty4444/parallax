@@ -411,6 +411,7 @@ class ChatEntry {
     this.redactedBy,
     this.redactedByMe = false,
     this.redactedByName,
+    this.bridged = false,
     // Public name `kind`, private storage: the getter supplies a fallback.
     // ignore: prefer_initializing_formals
   }) : _kind = kind;
@@ -474,6 +475,9 @@ class ChatEntry {
 
   /// Display name of the redactor (when not the current user), if cached.
   final String? redactedByName;
+
+  /// Whether this entry belongs to a bridged chat room.
+  final bool bridged;
 
   EntryKind get kind =>
       _kind ??

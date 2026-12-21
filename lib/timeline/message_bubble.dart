@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,8 @@ import '../feature_settings_scope.dart';
 import '../features/rich_timeline/rich_timeline_features.dart';
 import '../features/rich_timeline/rich_timeline_hooks.dart';
 import '../features/media/media_hooks.dart';
+import '../features/message_history/message_history.dart';
+import '../features/message_history/message_history_dialog.dart';
 import '../features/packs/pack_image.dart';
 import '../features/reactions/reaction_hooks.dart';
 import '../features/rich_timeline/timeline_widgets.dart';
@@ -248,16 +251,33 @@ class MessageBubble extends StatelessWidget {
                                   roomId: roomId,
                                   palette: palette,
                                 )
-                              else if (entry.body.isNotEmpty)
-                                buildMessageText(
-                                  context,
-                                  hook,
-                                  style: TextStyle(
-                                    color: textColor,
-                                    fontSize: 15,
-                                    height: 1.35,
+                              else if (entry.body.isNotEmpty || entry.redacted)
+                                if (entry.redacted && entry.bridged)
+                                  _RedactedHistoryTap(
+                                    backend: backend,
+                                    roomId: roomId,
+                                    entry: entry,
+                                    palette: outer,
+                                    child: buildMessageText(
+                                      context,
+                                      hook,
+                                      style: TextStyle(
+                                        color: textColor,
+                                        fontSize: 15,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  buildMessageText(
+                                    context,
+                                    hook,
+                                    style: TextStyle(
+                                      color: textColor,
+                                      fontSize: 15,
+                                      height: 1.35,
+                                    ),
                                   ),
-                                ),
                             ],
                           ],
                         ),
@@ -270,27 +290,7 @@ class MessageBubble extends StatelessWidget {
                       BubbleEnd(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-                          child: Text(
-                            [
-                              if (entry.edited && !entry.redacted) '(edited)',
-                              TimeOfDay.fromDateTime(
-                                entry.time.toLocal(),
-                              ).format(context),
-                            ].join('  '),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: mine
-                                  ? legibleOn(
-                                      hook.bubbleFill,
-                                      palette.bubbleText.withValues(
-                                        alpha: 0.77,
-                                      ),
-                                      minRatio: 3,
-                                      toward: palette.bubbleText,
-                                    )
-                                  : palette.muted,
-                            ),
-                          ),
+                          child: _buildFooter(context, hook, palette, outer),
                         ),
                       ),
                     ],
@@ -431,6 +431,152 @@ class MessageBubble extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFooter(
+    BuildContext context,
+    EntryHookContext hook,
+    AppPalette palette,
+    AppPalette outer,
+  ) {
+    final mine = entry.mine;
+    final style = TextStyle(
+      fontSize: 10,
+      color: mine
+          ? legibleOn(
+              hook.bubbleFill,
+              palette.bubbleText.withValues(alpha: 0.77),
+              minRatio: 3,
+              toward: palette.bubbleText,
+            )
+          : palette.muted,
+    );
+    final time = TimeOfDay.fromDateTime(entry.time.toLocal()).format(context);
+    if (entry.edited && !entry.redacted && entry.bridged) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            key: ValueKey('edited-history-${entry.id}'),
+            borderRadius: BorderRadius.circular(4),
+            onTap: () async {
+              final versions = await loadMessageHistory(
+                backend,
+                roomId,
+                entry.id,
+              );
+              if (!context.mounted) return;
+              await showMessageHistory(
+                context,
+                versions: versions,
+                deleted: false,
+                palette: outer,
+              );
+            },
+            child: Text(
+              '(edited)',
+              style: style.copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: style.color,
+              ),
+            ),
+          ),
+          Text('  $time', style: style),
+        ],
+      );
+    }
+    return Text(
+      [if (entry.edited && !entry.redacted) '(edited)', time].join('  '),
+      style: style,
+    );
+  }
+}
+
+class _RedactedHistoryTap extends StatefulWidget {
+  const _RedactedHistoryTap({
+    required this.backend,
+    required this.roomId,
+    required this.entry,
+    required this.palette,
+    required this.child,
+  });
+
+  final ChatBackend backend;
+  final String roomId;
+  final ChatEntry entry;
+  final AppPalette palette;
+  final Widget child;
+
+  @override
+  State<_RedactedHistoryTap> createState() => _RedactedHistoryTapState();
+}
+
+class _RedactedHistoryTapState extends State<_RedactedHistoryTap> {
+  bool _hasHistory = false;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkHistory();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RedactedHistoryTap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.backend != widget.backend ||
+        oldWidget.roomId != widget.roomId ||
+        oldWidget.entry.id != widget.entry.id) {
+      _hasHistory = false;
+      _checkHistory();
+    }
+  }
+
+  void _checkHistory() {
+    final generation = ++_generation;
+    final history = messageHistoryOf(widget.backend);
+    if (history == null) return;
+    unawaited(() async {
+      var found = false;
+      try {
+        found = await history.hasHistory(widget.roomId, widget.entry.id);
+      } catch (_) {}
+      if (!mounted || generation != _generation || found == _hasHistory) {
+        return;
+      }
+      setState(() => _hasHistory = found);
+    }());
+  }
+
+  Future<void> _open(BuildContext context) async {
+    final versions = await loadMessageHistory(
+      widget.backend,
+      widget.roomId,
+      widget.entry.id,
+    );
+    if (!context.mounted || versions.isEmpty) return;
+    final removedBy = widget.entry.redactedByMe
+        ? 'You'
+        : widget.entry.redactedByName ?? widget.entry.redactedBy;
+    await showMessageHistory(
+      context,
+      versions: versions,
+      deleted: true,
+      removedBy: removedBy,
+      removedAt: null,
+      palette: widget.palette,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasHistory) return widget.child;
+    return InkWell(
+      key: ValueKey('deleted-history-${widget.entry.id}'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => _open(context),
+      child: widget.child,
     );
   }
 }
