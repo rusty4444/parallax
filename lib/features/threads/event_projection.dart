@@ -87,7 +87,7 @@ ChatEntry projectStandaloneEvent(matrix.Event event) {
 
 String _fallback(matrix.Event event) {
   try {
-    return event.calcLocalizedBodyFallback(
+    return event.calcLocalizedBody(
       const matrix.MatrixDefaultLocalizations(),
       hideReply: true,
     );

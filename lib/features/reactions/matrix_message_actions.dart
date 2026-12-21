@@ -338,7 +338,7 @@ ChatEntry entryFromSdkEvent(matrix.Event event, String? ownUserId) {
     body = visibleMessageBody(event.text, isReply: replyTo != null);
   } else {
     try {
-      body = event.calcLocalizedBodyFallback(
+      body = event.calcLocalizedBody(
         const matrix.MatrixDefaultLocalizations(),
         hideReply: true,
       );

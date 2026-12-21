@@ -4685,7 +4685,7 @@ class MatrixBackend extends ChatBackend
 
   String _fallbackBody(matrix.Event event) {
     try {
-      return event.calcLocalizedBodyFallback(
+      return event.calcLocalizedBody(
         const matrix.MatrixDefaultLocalizations(),
         hideReply: true,
       );
