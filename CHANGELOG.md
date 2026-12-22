@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.12
+
+### Dependency and security updates
+
+- vodozemac 0.10.0 and flutter_vodozemac 0.10.0, with the matrix SDK updated to 18.0.0 to match.
+- Gradle 9.9.4 and the Android Gradle plugin 9.5.3; Kotlin 2.5.0.
+- androidx.car.app 1.8.0, path_provider_android 2.3.1, sqlite3_flutter_libs ^0.6.0, window_manager ^0.7.0 and shared_preferences_android 2.5.5.
+
 ## 1.8.11
 
 ### See edited and deleted messages in bridged chats

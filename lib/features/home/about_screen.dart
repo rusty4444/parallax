@@ -5,8 +5,8 @@ import '../../widgets.dart';
 import 'settings_widgets.dart';
 
 /// Keep in step with `version:` in pubspec.yaml.
-const parallaxVersion = '1.8.11';
-const parallaxBuild = '49';
+const parallaxVersion = '1.8.12';
+const parallaxBuild = '50';
 
 /// Where problems are reported: an email to the developer.
 const reportProblemEmail = 'sam@samrusselltech.net';

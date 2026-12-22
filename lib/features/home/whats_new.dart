@@ -8,6 +8,12 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.12': [
+    'Dependency and security updates: vodozemac 0.10.0 and the matrix SDK '
+        '18.0.0 now keep encrypted message handling current.',
+    'Build tooling updates: Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0, with '
+        'androidx.car.app 1.8.0.',
+  ],
   '1.8.11': [
     'In bridged chats (WhatsApp, Messenger, Google Messages and others), tap '
         'an edited message\u2019s \u201c(edited)\u201d marker to see its edit '
