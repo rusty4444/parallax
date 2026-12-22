@@ -38,4 +38,44 @@ void main() {
     expect(groups.map((g) => g.entries.length).toList(), [2, 1, 1, 1, 1]);
     expect(groups[0].entries.first.id, 'image-0-@a:server');
   });
+
+  test('captioned photos stay single so their links can be tapped', () {
+    // The Messenger bridge sends a shared video as its picture captioned
+    // with the link (MSC2530: body differs from filename).
+    ChatEntry shared(int minutes, String link) => ChatEntry(
+      id: 'shared-$minutes',
+      sender: '@a:server',
+      body: link,
+      time: start.add(Duration(minutes: minutes)),
+      mine: false,
+      isImage: true,
+      content: {'filename': 'picture-$minutes.jpg', 'body': link},
+    );
+    ChatEntry named(int minutes) => ChatEntry(
+      id: 'named-$minutes',
+      sender: '@a:server',
+      body: 'photo.jpg',
+      time: start.add(Duration(minutes: minutes)),
+      mine: false,
+      isImage: true,
+      content: const {'filename': 'photo.jpg', 'body': 'photo.jpg'},
+    );
+    final groups = groupTimeline([
+      shared(0, 'https://example.org/share/v/one/'),
+      shared(2, 'https://example.org/share/v/two/'),
+      image(3),
+      image(4),
+      shared(5, 'https://example.org/share/v/three/'),
+      named(6),
+      named(7),
+    ]);
+    expect(groups.map((g) => g.entries.length).toList(), [1, 1, 2, 1, 2]);
+    expect(groups.map((g) => g.isGallery).toList(), [
+      false,
+      false,
+      true,
+      false,
+      true,
+    ]);
+  });
 }

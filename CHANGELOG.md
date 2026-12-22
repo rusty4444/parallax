@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Links sent in a row stay tappable
+
+- Photos with a caption are no longer folded into a photo grid. Several Facebook posts or videos shared one after another through the Messenger bridge each arrive as a picture captioned with the link, and the grid hid the links. Each now shows as its own picture with the link under it. Photos without captions still group as before.
+
 ## 1.8.12
 
 ### Dependency and security updates
