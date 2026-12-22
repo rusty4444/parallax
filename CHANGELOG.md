@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.13
 
 ### Links sent in a row stay tappable
 

@@ -8,6 +8,12 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.8.13': [
+    'Links shared one after another stay tappable. When someone sends '
+        'several posts or videos in a row through a bridge such as '
+        'Messenger, each now shows as its own picture with its link '
+        'underneath, instead of a photo grid with no links.',
+  ],
   '1.8.12': [
     'Dependency and security updates: vodozemac 0.10.0 and the matrix SDK '
         '18.0.0 now keep encrypted message handling current.',
