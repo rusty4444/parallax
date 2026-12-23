@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Server management for Synapse administrators (Settings → Server management): manage users (including bulk actions and CSV import), rooms, room directory, event and user reports, registration tokens, media tools, statistics, federation destinations, scheduled tasks, server notices and admin client configuration.
+
 ## 1.8.13
 
 ### Links sent in a row stay tappable

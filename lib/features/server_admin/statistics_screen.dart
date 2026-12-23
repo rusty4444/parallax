@@ -167,37 +167,44 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               ),
             ),
             const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _orderBy,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Sort by',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 'media_length',
+                  child: Text('Size', overflow: TextOverflow.ellipsis),
+                ),
+                DropdownMenuItem(
+                  value: 'media_count',
+                  child: Text('File count', overflow: TextOverflow.ellipsis),
+                ),
+                DropdownMenuItem(
+                  value: 'user_id',
+                  child: Text('User ID', overflow: TextOverflow.ellipsis),
+                ),
+                DropdownMenuItem(
+                  value: 'displayname',
+                  child: Text('Display name', overflow: TextOverflow.ellipsis),
+                ),
+              ],
+              onChanged: (v) {
+                if (v == null) return;
+                setState(() => _orderBy = v);
+                _loadUserMedia(reset: true);
+              },
+            ),
+            const SizedBox(height: 6),
             Wrap(
               spacing: 8,
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                DropdownButton<String>(
-                  value: _orderBy,
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'media_length',
-                      child: Text('Sort: Size'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'media_count',
-                      child: Text('Sort: Count'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'user_id',
-                      child: Text('Sort: User ID'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'displayname',
-                      child: Text('Sort: Display name'),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() => _orderBy = v);
-                    _loadUserMedia(reset: true);
-                  },
-                ),
                 ActionChip(
                   label: Text(_dir == 'b' ? 'Descending' : 'Ascending'),
                   onPressed: () {
@@ -372,6 +379,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         body: Column(
           children: [
             TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               labelColor: p.foreground,
               unselectedLabelColor: p.muted,
               indicatorColor: p.accent,

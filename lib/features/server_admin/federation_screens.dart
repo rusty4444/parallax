@@ -163,41 +163,60 @@ class _FederationDestinationsScreenState
                   ),
                 ),
                 const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _orderBy,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Sort by',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'destination',
+                      child: Text('Server', overflow: TextOverflow.ellipsis),
+                    ),
+                    DropdownMenuItem(
+                      value: 'failure_ts',
+                      child: Text(
+                        'Failure time',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'retry_last_ts',
+                      child: Text(
+                        'Last retry',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'retry_interval',
+                      child: Text(
+                        'Retry interval',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'last_successful_stream_ordering',
+                      child: Text(
+                        'Stream ordering',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _orderBy = v);
+                    _load(reset: true);
+                  },
+                ),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    DropdownButton<String>(
-                      value: _orderBy,
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'destination',
-                          child: Text('Sort: Server'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'failure_ts',
-                          child: Text('Sort: Failure time'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'retry_last_ts',
-                          child: Text('Sort: Last retry'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'retry_interval',
-                          child: Text('Sort: Retry interval'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'last_successful_stream_ordering',
-                          child: Text('Sort: Stream ordering'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v == null) return;
-                        setState(() => _orderBy = v);
-                        _load(reset: true);
-                      },
-                    ),
                     ActionChip(
                       label: Text(_dir == 'f' ? 'Ascending' : 'Descending'),
                       onPressed: () {

@@ -1517,6 +1517,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: DropdownButtonFormField<int?>(
           initialValue: _hierarchyMaxDepth,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Max depth',
             border: OutlineInputBorder(),

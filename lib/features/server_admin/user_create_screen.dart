@@ -79,6 +79,7 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
             children: [
               DropdownButtonFormField<String>(
                 initialValue: medium,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Medium',
                   border: OutlineInputBorder(),
@@ -326,7 +327,10 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
                             });
                           },
                           icon: const Icon(Icons.key_rounded, size: 16),
-                          label: const Text('Generate password'),
+                          label: const Text(
+                            'Generate password',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         if (_password.text.isNotEmpty)
                           TextButton.icon(
@@ -343,6 +347,7 @@ class _UserCreateScreenState extends State<UserCreateScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _userType,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'User type',
                         border: OutlineInputBorder(),

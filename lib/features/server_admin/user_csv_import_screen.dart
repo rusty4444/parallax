@@ -405,7 +405,10 @@ class _UserCsvImportScreenState extends State<UserCsvImportScreen> {
                         FilledButton.icon(
                           onPressed: _running ? null : _pickFile,
                           icon: const Icon(Icons.upload_file_rounded, size: 18),
-                          label: const Text('Choose CSV file'),
+                          label: const Text(
+                            'Choose CSV file',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         OutlinedButton.icon(
                           onPressed: _running ? null : _pasteCsv,
@@ -413,7 +416,10 @@ class _UserCsvImportScreenState extends State<UserCsvImportScreen> {
                             Icons.content_paste_rounded,
                             size: 18,
                           ),
-                          label: const Text('Paste CSV'),
+                          label: const Text(
+                            'Paste CSV',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -472,6 +478,7 @@ class _UserCsvImportScreenState extends State<UserCsvImportScreen> {
                     children: [
                       DropdownButtonFormField<CsvConflictMode>(
                         initialValue: _conflictMode,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'On existing user ID',
                           border: OutlineInputBorder(),
@@ -497,6 +504,7 @@ class _UserCsvImportScreenState extends State<UserCsvImportScreen> {
                       const SizedBox(height: 10),
                       DropdownButtonFormField<CsvUserIdMode>(
                         initialValue: _userIdMode,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'User IDs',
                           border: OutlineInputBorder(),
@@ -522,6 +530,7 @@ class _UserCsvImportScreenState extends State<UserCsvImportScreen> {
                       const SizedBox(height: 10),
                       DropdownButtonFormField<CsvPasswordMode>(
                         initialValue: _passwordMode,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Passwords',
                           border: OutlineInputBorder(),

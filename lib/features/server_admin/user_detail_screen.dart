@@ -1464,6 +1464,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
                       initialValue: _userType,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'User type',
                         border: OutlineInputBorder(),
