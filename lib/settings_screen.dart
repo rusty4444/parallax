@@ -61,16 +61,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late Future<CryptoStatus> _cryptoFuture;
   late final AccountFeatures? _account = accountFeaturesOf(widget.backend);
   Future<HomeProfile>? _profileFuture;
+  bool _isServerAdmin = false;
 
   @override
   void initState() {
     super.initState();
     _cryptoFuture = widget.backend.cryptoStatus();
     _refreshAccount();
+    _refreshServerAdmin();
   }
 
   void _refreshAccount() {
     _profileFuture = _account?.ownProfile();
+  }
+
+  Future<void> _refreshServerAdmin() async {
+    final isAdmin = await isServerAdminFor(widget.backend);
+    if (!mounted || !_owner.isCurrent) return;
+    if (isAdmin != _isServerAdmin) {
+      setState(() => _isServerAdmin = isAdmin);
+    }
   }
 
   /// Opens a category page in the current theme, then refreshes the profile
@@ -438,6 +448,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SettingsGroup(
                 palette: p,
                 children: [
+                  if (_isServerAdmin)
+                    serverAdminSettingsCategoryFor(
+                      context,
+                      hooks,
+                      setSecureWindow: widget.setSecureWindow,
+                      onReturned: () {
+                        if (!mounted || !_owner.isCurrent) return;
+                        _refreshServerAdmin();
+                      },
+                    ),
                   _category(
                     key: const ValueKey('settings.advanced'),
                     icon: Icons.tune_rounded,

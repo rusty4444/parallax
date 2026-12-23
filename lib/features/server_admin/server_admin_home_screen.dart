@@ -1,0 +1,152 @@
+// Server management home screen: shows server name, Synapse version, and
+// navigation tiles to every Synapse administration section.
+import 'package:flutter/material.dart';
+
+import '../../app_theme.dart';
+import '../../chat_backend.dart';
+import '../rooms_admin/admin_ui.dart';
+import 'server_admin_api.dart';
+import 'server_admin_models.dart';
+import 'server_admin_widgets.dart';
+import 'users_list_screen.dart';
+
+class ServerAdminHomeScreen extends StatefulWidget {
+  const ServerAdminHomeScreen({
+    super.key,
+    required this.backend,
+    required this.palette,
+    this.setSecureWindow,
+  });
+
+  final ChatBackend backend;
+  final AppPalette palette;
+  final Future<void> Function(bool enabled)? setSecureWindow;
+
+  @override
+  State<ServerAdminHomeScreen> createState() => _ServerAdminHomeScreenState();
+}
+
+class _ServerAdminHomeScreenState extends State<ServerAdminHomeScreen> {
+  ServerAdminApi? get _api => serverAdminFeaturesOf(widget.backend);
+
+  ServerVersion? _version;
+  Object? _versionError;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = _api;
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _versionError = const ServerAdminException(
+          error: 'Server management is unavailable for this account.',
+        );
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _versionError = null;
+    });
+    try {
+      final version = await api.getServerVersion();
+      if (!mounted) return;
+      setState(() {
+        _version = version;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _versionError = e;
+        _loading = false;
+      });
+    }
+  }
+
+  void _open(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final api = _api;
+    final p = widget.palette;
+    if (api == null) {
+      return AdminPage(
+        palette: p,
+        title: 'Server management',
+        body: AdminPlaceholder(
+          palette: p,
+          icon: Icons.dns_outlined,
+          title: 'Unavailable',
+          message: 'Server management requires a Synapse homeserver session.',
+        ),
+      );
+    }
+
+    final serverName = api.homeserverName ?? 'Homeserver';
+    return AdminPage(
+      palette: p,
+      title: 'Server management',
+      busy: _loading,
+      actions: [
+        IconButton(
+          tooltip: 'Refresh',
+          onPressed: _loading ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          AdminSection(
+            palette: p,
+            title: 'Homeserver',
+            children: [
+              AdminTile(
+                palette: p,
+                icon: Icons.dns_outlined,
+                title: serverName,
+                subtitle: _version != null
+                    ? 'Synapse ${_version!.serverVersion}'
+                          '${_version!.pythonVersion != null ? ' · Python ${_version!.pythonVersion}' : ''}'
+                    : _versionError != null
+                    ? errorMessageOf(_versionError!)
+                    : 'Loading server version…',
+              ),
+            ],
+          ),
+          AdminSection(
+            palette: p,
+            title: 'Accounts and rooms',
+            children: [
+              AdminTile(
+                key: const ValueKey('serverAdmin.users'),
+                palette: p,
+                icon: Icons.people_outline_rounded,
+                title: 'Users',
+                subtitle: 'Browse, create, edit, lookup and import accounts',
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _open(
+                  UsersListScreen(
+                    backend: widget.backend,
+                    api: api,
+                    palette: p,
+                    setSecureWindow: widget.setSecureWindow,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

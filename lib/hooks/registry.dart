@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../chat_backend.dart';
 import '../features/android_auto/android_auto_hooks.dart';
 import '../features/call/call_hooks.dart';
 import '../features/accounts/accounts_hooks.dart';
@@ -28,6 +29,7 @@ import '../features/rooms_admin/rooms_admin_hooks.dart';
 import '../features/saved/saved_hooks.dart';
 import '../features/scheduled/scheduled_hooks.dart';
 import '../features/security/security_hooks.dart';
+import '../features/server_admin/server_admin_hooks.dart';
 import '../features/spaces_admin/spaces_admin_hooks.dart';
 import '../features/stories/stories_hooks.dart';
 import '../features/threads/thread_hooks.dart';
@@ -215,6 +217,24 @@ List<Widget> advancedSettingsSectionsFor(
   ...platformSettingsSections(context, ctx),
   ...bugReportAdvancedSections(context, ctx),
 ];
+
+/// Checks whether the signed-in account is a Synapse server administrator.
+Future<bool> isServerAdminFor(ChatBackend backend) =>
+    serverAdminIsAdmin(backend, forceRefresh: true);
+
+/// Top-level Settings category for Synapse Server management (shown only for
+/// verified server administrators).
+Widget serverAdminSettingsCategoryFor(
+  BuildContext context,
+  SettingsHookContext ctx, {
+  Future<void> Function(bool enabled)? setSecureWindow,
+  VoidCallback? onReturned,
+}) => serverAdminSettingsCategoryTile(
+  context,
+  ctx,
+  setSecureWindow: setSecureWindow,
+  onReturned: onReturned,
+);
 
 /// Wraps the signed-in app (inside the verification overlay). The app lock
 /// is applied separately by [wrapSignedInAppLock], outside the overlay, so
