@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../rooms_admin/admin_ui.dart';
+import 'fetch_event_screen.dart';
+import 'room_detail_screen.dart';
+import 'room_directory_screen.dart';
+import 'rooms_list_screen.dart';
 import 'server_admin_api.dart';
 import 'server_admin_models.dart';
 import 'server_admin_widgets.dart';
@@ -136,6 +140,65 @@ class _ServerAdminHomeScreenState extends State<ServerAdminHomeScreen> {
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _open(
                   UsersListScreen(
+                    backend: widget.backend,
+                    api: api,
+                    palette: p,
+                    setSecureWindow: widget.setSecureWindow,
+                    onOpenRoom: (ctx, roomId) => Navigator.of(ctx).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RoomDetailScreen(
+                          backend: widget.backend,
+                          api: api,
+                          palette: p,
+                          roomId: roomId,
+                          setSecureWindow: widget.setSecureWindow,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              AdminTile(
+                key: const ValueKey('serverAdmin.rooms'),
+                palette: p,
+                icon: Icons.forum_outlined,
+                title: 'Rooms',
+                subtitle: 'Inspect, moderate, purge history and delete rooms',
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _open(
+                  RoomsListScreen(
+                    backend: widget.backend,
+                    api: api,
+                    palette: p,
+                    setSecureWindow: widget.setSecureWindow,
+                  ),
+                ),
+              ),
+              AdminTile(
+                key: const ValueKey('serverAdmin.roomDirectory'),
+                palette: p,
+                icon: Icons.public_outlined,
+                title: 'Room directory',
+                subtitle: 'Published rooms on this server',
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _open(
+                  RoomDirectoryScreen(
+                    backend: widget.backend,
+                    api: api,
+                    palette: p,
+                    setSecureWindow: widget.setSecureWindow,
+                  ),
+                ),
+              ),
+              AdminTile(
+                key: const ValueKey('serverAdmin.fetchEvent'),
+                palette: p,
+                icon: Icons.find_in_page_outlined,
+                title: 'Fetch event',
+                subtitle: 'Look up any event by ID',
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _open(
+                  FetchEventScreen(
                     backend: widget.backend,
                     api: api,
                     palette: p,
