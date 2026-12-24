@@ -108,9 +108,45 @@ class MatrixRichTimeline implements RichTimelineFeatures {
       _cacheOwner = client;
       _previous.clear();
       _loading.clear();
+      _memberLoads.clear();
     }
     return client;
   }
+
+  /// Rooms above this size are not fetched whole for mention suggestions.
+  static const _maxMemberListRoomSize = 2000;
+  final _memberLoads = <String, Future<void>>{};
+
+  /// Fetches the room's whole member list once per session. Sync is lazy
+  /// loaded, so memory only holds members who spoke recently; mention
+  /// suggestions and receipt names read member state from memory. The SDK
+  /// keeps a fetched list in memory only when asked to cache it, and by
+  /// default asks only for encrypted rooms, which left bridged (unencrypted)
+  /// groups offering just some of their people.
+  void _loadAllMembers(matrix.Room room) {
+    if (_memberLoads.containsKey(room.id)) return;
+    if (room.membership != matrix.Membership.join) return;
+    final joined = room.summary.mJoinedMemberCount;
+    if (joined != null && joined > _maxMemberListRoomSize) return;
+    if (room.participantListComplete) return;
+    _memberLoads[room.id] = room
+        .requestParticipants(
+          const [matrix.Membership.join, matrix.Membership.invite],
+          true,
+          true,
+        )
+        .then<void>(
+          (_) {},
+          onError: (Object _) {
+            // Offline or refused: try again the next time it is needed.
+            _memberLoads.remove(room.id);
+          },
+        );
+  }
+
+  /// Completes when a member list fetch started for [roomId] has finished.
+  Future<void> membersLoaded(String roomId) =>
+      _memberLoads[roomId] ?? Future<void>.value();
 
   matrix.Room? _room(String roomId) => _client?.getRoomById(roomId);
 
@@ -137,6 +173,9 @@ class MatrixRichTimeline implements RichTimelineFeatures {
   }) {
     final room = _room(roomId);
     if (room == null) return const {};
+    // The timeline asks for receipts as a room opens: start the member list
+    // now so the first `@` already offers everyone.
+    _loadAllMembers(room);
     final own = room.client.userID;
     final state = room.receiptState;
     final latest = <String, matrix.LatestReceiptStateData>{};
@@ -188,6 +227,7 @@ class MatrixRichTimeline implements RichTimelineFeatures {
   }) {
     final room = _room(roomId);
     if (room == null) return const [];
+    _loadAllMembers(room);
     final own = room.client.userID;
     final members = room.states[matrix.EventTypes.RoomMember]?.keys ?? [];
     final profiles = [
