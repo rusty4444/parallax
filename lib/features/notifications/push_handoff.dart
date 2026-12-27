@@ -54,6 +54,7 @@ const handoffKindPush = 'push';
 const handoffKindReply = 'reply';
 const handoffKindMarkRead = 'mark_read';
 const handoffKindInvite = 'invite';
+const handoffKindDeclineCall = 'decline_call';
 
 /// Sends [payload] (plain JSON-like data only) to the main isolate.
 Future<HandoffResult> handOffToMainIsolate(

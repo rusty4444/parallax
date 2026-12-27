@@ -243,6 +243,9 @@ class ResolvedPushEvent {
     required this.line,
     this.roomAvatarPath,
     this.ringing = false,
+    this.audioOnly = false,
+    this.ringExpiresAt,
+    this.isLocked = false,
   });
 
   final String roomId;
@@ -255,6 +258,15 @@ class ResolvedPushEvent {
 
   /// A call that should ring (call category, high priority).
   final bool ringing;
+
+  /// True for voice-only calls.
+  final bool audioOnly;
+
+  /// When a ringing call times out.
+  final DateTime? ringExpiresAt;
+
+  /// True when the room is protected by Chat Lock.
+  final bool isLocked;
 }
 
 /// A quick reply typed while no main isolate was running. It is sent through

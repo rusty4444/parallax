@@ -8,6 +8,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../push_notifications.dart';
+import '../call/active_call.dart';
+import '../call/call_integration.dart';
+import '../call/call_strings.dart';
+import '../chat_lock/chat_lock_store.dart';
 import 'notification_content.dart';
 import 'notification_model.dart';
 import 'notification_renderer.dart';
@@ -36,6 +40,44 @@ enum RichPushOutcome {
   skipped,
 }
 
+/// Presents a ringing call through the native Android call surface
+/// (CallStyle notification, lock-screen UI, ringtone/DND, Telecom). Returns
+/// true when handled natively, false to fall back to [NotificationSurface].
+typedef NativeCallPresenter =
+    Future<bool> Function(
+      ResolvedPushEvent event, {
+      required bool showContent,
+      required DateTime now,
+    });
+
+Future<bool> _defaultNativeCallPresenter(
+  ResolvedPushEvent event, {
+  required bool showContent,
+  required DateTime now,
+}) {
+  final remaining = event.ringExpiresAt == null
+      ? const Duration(seconds: 30)
+      : Duration(
+          milliseconds: event.ringExpiresAt!
+              .difference(now)
+              .inMilliseconds
+              .clamp(5 * 1000, 120 * 1000),
+        );
+  final locked = event.isLocked || ChatLockStore.shared.isLocked(event.roomId);
+  return CallIntegration.showIncomingCall(
+    event.isDirect ? event.line.senderName : event.roomName,
+    roomId: event.roomId,
+    eventId: event.eventId,
+    audioOnly: event.audioOnly,
+    timeout: remaining,
+    isLocked: locked,
+    hideDetails: !showContent,
+    playRingtone: true,
+    showNotification: true,
+    labels: nativeCallLabels(),
+  );
+}
+
 class RichPushHandler {
   RichPushHandler({
     required this.store,
@@ -49,6 +91,7 @@ class RichPushHandler {
     this.confirm,
     this.suppressRoom,
     this.carProjecting,
+    this.presentNativeCall = _defaultNativeCallPresenter,
     DateTime Function()? clock,
     bool? showSummary,
     bool? clearAllWhenRead,
@@ -108,6 +151,9 @@ class RichPushHandler {
   /// MessagingStyle notifications (null: never).
   final Future<bool> Function()? carProjecting;
 
+  /// Native Android CallStyle/Telecom presenter for ringing calls.
+  final NativeCallPresenter presentNativeCall;
+
   Future<bool> _carProjecting() async {
     final projecting = carProjecting;
     if (projecting == null) return false;
@@ -150,7 +196,25 @@ class RichPushHandler {
       }
       final registration = envelope.registrationId;
       if (resolved.kind == NotifiableEventKind.call && resolved.ringing) {
-        await surface.show(renderCall(resolved, registrationId: registration));
+        if (ActiveCall.inCall || ActiveCall.isRinging(resolved.roomId)) {
+          return RichPushOutcome.skipped;
+        }
+        final now = _clock();
+        final handledNatively = await presentNativeCall(
+          resolved,
+          showContent: preferences.showContent,
+          now: now,
+        );
+        if (!handledNatively) {
+          await surface.show(
+            renderCall(
+              resolved,
+              registrationId: registration,
+              showContent: preferences.showContent,
+              now: now,
+            ),
+          );
+        }
         return RichPushOutcome.rich;
       }
       if (resolved.kind == NotifiableEventKind.invite) {
@@ -241,6 +305,7 @@ class RichPushHandler {
         await surface.cancel(roomNotificationId(roomId));
         await surface.cancel(callNotificationId(roomId));
         await surface.cancel(inviteNotificationId(roomId));
+        unawaited(CallIntegration.dismissIncomingCall(roomId: roomId));
       } catch (_) {
         // Best effort.
       }

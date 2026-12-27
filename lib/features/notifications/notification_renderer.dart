@@ -13,6 +13,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../message_copy_targets.dart';
 import '../../push_notifications.dart';
+import '../call/call_strings.dart';
 import '../chat_lock/chat_lock_store.dart';
 import 'notification_model.dart';
 
@@ -30,6 +31,10 @@ const messageChannelName = 'Messages';
 /// High-importance channel for ringing calls.
 const callChannelId = 'parallax_calls_v1';
 const callChannelName = 'Calls';
+
+/// Notification action IDs for ringing calls.
+const pushDeclineCallActionId = 'parallax.call.decline';
+const pushAnswerCallActionId = 'parallax.call.answer';
 
 const _accent = Color(0xFFFF5A36);
 
@@ -66,6 +71,11 @@ final _darwinRejectInviteAction = DarwinNotificationAction.plain(
   'Reject',
 );
 
+final _darwinDeclineCallAction = DarwinNotificationAction.plain(
+  pushDeclineCallActionId,
+  'Decline',
+);
+
 /// Register in [DarwinInitializationSettings.notificationCategories].
 final darwinNotificationCategories = <DarwinNotificationCategory>[
   DarwinNotificationCategory(
@@ -91,7 +101,10 @@ final darwinNotificationCategories = <DarwinNotificationCategory>[
     ],
     options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
   ),
-  DarwinNotificationCategory(darwinCallCategory),
+  DarwinNotificationCategory(
+    darwinCallCategory,
+    actions: [_darwinDeclineCallAction],
+  ),
   DarwinNotificationCategory(
     darwinInviteCategory,
     actions: [_darwinAcceptInviteAction, _darwinRejectInviteAction],
@@ -639,46 +652,99 @@ RenderedNotification renderSummary(
   );
 }
 
-/// A ringing call: high priority, call category, opens the room on tap.
+/// A ringing call: high priority, call category, full-screen intent, timeout
+/// matching the ring's remaining lifetime (default 30 s), and Answer / Decline
+/// actions. Respects Chat Lock and the "Show message content" privacy setting.
 RenderedNotification renderCall(
   ResolvedPushEvent event, {
   required String registrationId,
-}) => RenderedNotification(
-  id: callNotificationId(event.roomId),
-  title: event.isDirect ? event.line.senderName : event.roomName,
-  body: event.isDirect
-      ? event.line.text
-      : '${event.line.senderName}: ${event.line.text}',
-  details: NotificationDetails(
-    windows: const WindowsNotificationDetails(
-      duration: WindowsNotificationDuration.long,
+  bool showContent = true,
+  DateTime? now,
+}) {
+  final locked = event.isLocked || ChatLockStore.shared.isLocked(event.roomId);
+  final hidden = locked || !showContent;
+  final title = locked
+      ? callStringForCode(null, 'locked_chat_caller')
+      : !showContent
+      ? 'Parallax'
+      : (event.isDirect ? event.line.senderName : event.roomName);
+  final body = locked
+      ? callStringForCode(
+          null,
+          event.audioOnly ? 'incoming_voice_call' : 'incoming_video_call',
+        )
+      : !showContent
+      ? callStringForCode(null, 'incoming_call')
+      : (event.isDirect
+            ? event.line.text
+            : '${event.line.senderName}: ${event.line.text}');
+  final remainingMs = event.ringExpiresAt == null
+      ? 30 * 1000
+      : event.ringExpiresAt!
+            .difference(now ?? DateTime.now())
+            .inMilliseconds
+            .clamp(5 * 1000, 120 * 1000);
+  final payload = jsonEncode(
+    notificationPayload(
+      registrationId: registrationId,
+      roomId: event.roomId,
+      eventId: event.eventId,
     ),
-    android: AndroidNotificationDetails(
-      callChannelId,
-      callChannelName,
-      channelDescription: 'Incoming calls',
-      importance: Importance.max,
-      priority: Priority.max,
-      visibility: NotificationVisibility.private,
-      category: AndroidNotificationCategory.call,
-      color: _accent,
-      timeoutAfter: 90 * 1000,
-      largeIcon: _bitmap(event.line.senderAvatarPath),
-      audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+  );
+  return RenderedNotification(
+    id: callNotificationId(event.roomId),
+    title: title,
+    body: body,
+    details: NotificationDetails(
+      windows: const WindowsNotificationDetails(
+        duration: WindowsNotificationDuration.long,
+      ),
+      android: AndroidNotificationDetails(
+        callChannelId,
+        callChannelName,
+        channelDescription: 'Incoming calls',
+        importance: Importance.max,
+        priority: Priority.max,
+        visibility: hidden
+            ? NotificationVisibility.secret
+            : NotificationVisibility.private,
+        category: AndroidNotificationCategory.call,
+        color: _accent,
+        ongoing: true,
+        autoCancel: false,
+        fullScreenIntent: true,
+        timeoutAfter: remainingMs,
+        largeIcon: hidden ? null : _bitmap(event.line.senderAvatarPath),
+        audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+        actions: [
+          AndroidNotificationAction(
+            pushDeclineCallActionId,
+            callStringForCode(null, 'decline'),
+            showsUserInterface: false,
+            cancelNotification: true,
+          ),
+          AndroidNotificationAction(
+            pushAnswerCallActionId,
+            callStringForCode(null, 'answer'),
+            showsUserInterface: true,
+            cancelNotification: true,
+          ),
+        ],
+      ),
+      iOS: DarwinNotificationDetails(
+        threadIdentifier: event.roomId,
+        categoryIdentifier: darwinCallCategory,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      ),
+      macOS: DarwinNotificationDetails(
+        threadIdentifier: event.roomId,
+        categoryIdentifier: darwinCallCategory,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      ),
     ),
-    iOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinCallCategory,
-      interruptionLevel: InterruptionLevel.timeSensitive,
-    ),
-    macOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinCallCategory,
-      interruptionLevel: InterruptionLevel.timeSensitive,
-    ),
-  ),
-  payload: jsonEncode(
-    notificationPayload(registrationId: registrationId, roomId: event.roomId),
-  ),
-);
+    payload: payload,
+  );
+}
 
 /// "Name invited you to Room": opens the invitation on tap. Accept and
 /// Reject run in the action isolate and do not open the app.

@@ -83,6 +83,9 @@ class NotificationEventText {
     this.kind = NotifiableEventKind.message,
     this.media,
     this.ringing = false,
+    this.audioOnly = false,
+    this.ringExpiresAt,
+    this.mentionsMe = false,
   });
   final String text;
   final NotifiableEventKind kind;
@@ -90,6 +93,15 @@ class NotificationEventText {
 
   /// A call that is still ringing (shown as a call-category alert).
   final bool ringing;
+
+  /// True for voice-only calls (`m.call.intent == 'audio'`).
+  final bool audioOnly;
+
+  /// When a ringing call stops ringing (derived from `lifetime`, default 30 s).
+  final DateTime? ringExpiresAt;
+
+  /// True when the event explicitly mentions the local user or the whole room.
+  final bool mentionsMe;
 }
 
 /// Event types that describe calls (legacy VoIP, MSC4075 ring notifications
@@ -107,7 +119,7 @@ const _pollEndTypes = {'m.poll.end', 'org.matrix.msc3381.poll.end'};
 const _beaconInfoTypes = {'m.beacon_info', 'org.matrix.msc3672.beacon_info'};
 
 /// Default ring lifetime when a call event does not carry one.
-const defaultRingLifetime = Duration(seconds: 90);
+const defaultRingLifetime = Duration(seconds: 30);
 
 /// Describes a decrypted event for a notification, or returns null when the
 /// event cannot be described (still encrypted, unknown type …) so the caller
@@ -143,7 +155,13 @@ NotificationEventText? describeNotificationEvent({
   if (redacted) return const NotificationEventText('Message removed');
   if (type == 'm.room.encrypted') return null;
   if (callNotificationEventTypes.contains(type)) {
-    return _describeCall(type, content, originServerTs, now ?? DateTime.now());
+    return _describeCall(
+      type,
+      content,
+      originServerTs,
+      now ?? DateTime.now(),
+      myUserId: myUserId,
+    );
   }
   if (type == 'm.sticker') {
     return NotificationEventText(
@@ -221,33 +239,64 @@ NotificationEventText _describeCall(
   String type,
   Map<String, Object?> content,
   DateTime? sentAt,
-  DateTime now,
-) {
+  DateTime now, {
+  String? myUserId,
+}) {
   final ring = switch (type) {
     'm.call.invite' => true,
     'm.rtc.notification' || 'org.matrix.msc4075.rtc.notification' =>
       content['notification_type'] == 'ring',
-    _ => content['notify_type'] == 'ring',
+    _ =>
+      content['notify_type'] == 'ring' ||
+          content['notification_type'] == 'ring',
   };
   if (!ring) return const NotificationEventText('Call started');
-  final lifetimeMs = content['lifetime'];
-  final lifetime = lifetimeMs is int && lifetimeMs > 0 && lifetimeMs < 600000
-      ? Duration(milliseconds: lifetimeMs)
+  final rawLifetime = content['lifetime'];
+  final lifetimeMs = rawLifetime is int
+      ? rawLifetime
+      : rawLifetime is double && rawLifetime.isFinite
+      ? rawLifetime.round()
+      : null;
+  final lifetime = lifetimeMs != null && lifetimeMs > 0
+      ? Duration(milliseconds: lifetimeMs.clamp(0, 120000))
       : defaultRingLifetime;
-  final senderTs = content['sender_ts'];
-  final started = senderTs is int
-      ? DateTime.fromMillisecondsSinceEpoch(senderTs)
-      : sentAt;
-  final expired = started != null && now.difference(started) > lifetime;
+  final rawSenderTs = content['sender_ts'];
+  final senderTs = rawSenderTs is int
+      ? rawSenderTs
+      : rawSenderTs is double && rawSenderTs.isFinite
+      ? rawSenderTs.round()
+      : null;
+  DateTime? started = sentAt;
+  if (senderTs != null) {
+    final senderTime = DateTime.fromMillisecondsSinceEpoch(senderTs);
+    if (sentAt == null ||
+        senderTime.difference(sentAt).abs() <= const Duration(seconds: 20)) {
+      started = senderTime;
+    }
+  }
+  final expiresAt = (started ?? now).add(lifetime);
+  final expired = started != null && !now.isBefore(expiresAt);
+  final audioOnly =
+      content['m.call.intent'] == 'audio' || content['call_intent'] == 'audio';
+  final mentions = content['m.mentions'];
+  final mentionsMe =
+      mentions is Map &&
+      (mentions['room'] == true ||
+          (myUserId != null &&
+              mentions['user_ids'] is List &&
+              (mentions['user_ids'] as List).contains(myUserId)));
   return expired
       ? const NotificationEventText(
           'Missed call',
           kind: NotifiableEventKind.call,
         )
-      : const NotificationEventText(
+      : NotificationEventText(
           'Incoming call',
           kind: NotifiableEventKind.call,
           ringing: true,
+          audioOnly: audioOnly,
+          ringExpiresAt: expiresAt,
+          mentionsMe: mentionsMe,
         );
 }
 
