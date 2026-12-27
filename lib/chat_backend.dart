@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'chat_network.dart';
 import 'crypto_setup_policy.dart';
+import 'l10n/app_localizations.dart';
 import 'room_details.dart';
 
 enum SessionStatus { loading, signedOut, ready, offline }
@@ -16,17 +17,20 @@ enum RoomCreationFailureKind { notSubmitted, rejected }
 /// do not prove non-delivery and must not release non-idempotent admission.
 @immutable
 class RoomCreationFailure implements Exception {
-  const RoomCreationFailure.notSubmitted(this.message)
-    : kind = RoomCreationFailureKind.notSubmitted;
+  const RoomCreationFailure.notSubmitted(String message)
+    : kind = RoomCreationFailureKind.notSubmitted,
+      _message = message;
 
   const RoomCreationFailure.rejected()
     : kind = RoomCreationFailureKind.rejected,
-      message =
-          'The server rejected this room request. '
-          'Check your settings or permissions, then try again.';
+      _message = null;
 
   final RoomCreationFailureKind kind;
-  final String message;
+  final String? _message;
+
+  String get message =>
+      _message ??
+      ParallaxLocalizations.current.t('backend_room_creation_rejected');
 }
 
 enum VerificationStage { accept, waiting, choose, compare, secret, done, error }

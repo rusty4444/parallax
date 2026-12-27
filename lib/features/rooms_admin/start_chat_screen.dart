@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../directory_screen.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import '../../room_avatar.dart';
 import '../../space_browser_screen.dart';
@@ -64,11 +65,12 @@ class _StartChatScreenState extends State<StartChatScreen>
     final existing = admin?.existingDirectChat(user.id);
     if (existing != null) return _finish(existing);
     final name = user.name?.trim().isNotEmpty == true ? user.name! : user.id;
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Start chat',
-      message: 'Start a chat with $name?',
-      confirm: 'Start chat',
+      title: l10n.t('rooms_admin_start_chat'),
+      message: l10n.t('rooms_admin_start_chat_confirm', {'name': name}),
+      confirm: l10n.t('rooms_admin_start_chat'),
     );
     if (!confirmed || !mounted || !searchOwner.isCurrent) return;
     setState(() => _starting = true);
@@ -85,7 +87,7 @@ class _StartChatScreenState extends State<StartChatScreen>
       if (mounted && searchOwner.isCurrent) {
         showAdminMessage(
           context,
-          'An error occurred when trying to start a chat.',
+          ParallaxLocalizations.of(context).t('rooms_admin_start_chat_error'),
         );
       }
     } finally {
@@ -125,20 +127,27 @@ class _StartChatScreenState extends State<StartChatScreen>
   Future<void> _invitePeople() async {
     final userId = widget.backend.userId;
     if (userId == null) return;
+    final l10n = ParallaxLocalizations.of(context);
     try {
       await shareText(
-        'Hey, talk to me on Parallax: ${matrixToLink(userId)}',
-        subject: 'Chat with me on Parallax',
+        l10n.t('rooms_admin_invite_share_text', {'link': matrixToLink(userId)}),
+        subject: l10n.t('rooms_admin_invite_share_subject'),
       );
     } catch (_) {
       if (mounted && searchOwner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t open sharing.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_open_sharing'),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final term = searchController.text.trim();
     final candidates = searchCandidates;
@@ -148,7 +157,7 @@ class _StartChatScreenState extends State<StartChatScreen>
     ].take(5).toList();
     return AdminPage(
       palette: p,
-      title: 'Start chat',
+      title: l10n.t('rooms_admin_start_chat'),
       busy: _starting || searching,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,7 +179,7 @@ class _StartChatScreenState extends State<StartChatScreen>
                           AdminTile(
                             palette: p,
                             icon: Icons.add_comment_outlined,
-                            title: 'New room',
+                            title: l10n.t('rooms_admin_new_room'),
                             onTap: _starting
                                 ? null
                                 : () => _push(
@@ -184,14 +193,14 @@ class _StartChatScreenState extends State<StartChatScreen>
                             AdminTile(
                               palette: p,
                               icon: Icons.workspaces_outline,
-                              title: 'New space',
+                              title: l10n.t('rooms_admin_new_space'),
                               onTap: _starting ? null : _newSpace,
                             ),
                           if (_admin != null)
                             AdminTile(
                               palette: p,
                               icon: Icons.tag_rounded,
-                              title: 'Join room by address',
+                              title: l10n.t('rooms_admin_join_room_by_address'),
                               onTap: _starting
                                   ? null
                                   : () => _push(
@@ -204,7 +213,7 @@ class _StartChatScreenState extends State<StartChatScreen>
                           AdminTile(
                             palette: p,
                             icon: Icons.travel_explore_rounded,
-                            title: 'Room directory',
+                            title: l10n.t('rooms_admin_room_directory'),
                             onTap: _starting
                                 ? null
                                 : () => _push(
@@ -217,7 +226,9 @@ class _StartChatScreenState extends State<StartChatScreen>
                           AdminTile(
                             palette: p,
                             icon: Icons.share_outlined,
-                            title: 'Invite people to Parallax',
+                            title: l10n.t(
+                              'rooms_admin_invite_people_to_parallax',
+                            ),
                             onTap: _invitePeople,
                           ),
                         ],
@@ -225,7 +236,7 @@ class _StartChatScreenState extends State<StartChatScreen>
                       if (recent.isNotEmpty)
                         AdminSection(
                           palette: p,
-                          title: 'Recent',
+                          title: l10n.t('rooms_admin_recent'),
                           children: [
                             for (final room in recent)
                               ListTile(
@@ -256,10 +267,12 @@ class _StartChatScreenState extends State<StartChatScreen>
                     icon: Icons.person_search_outlined,
                     title:
                         searchError ??
-                        (searching ? 'Searching…' : 'No people found'),
+                        (searching
+                            ? l10n.t('rooms_admin_searching')
+                            : l10n.t('rooms_admin_no_people_found')),
                     message: searching
                         ? null
-                        : 'Try a full Matrix ID, like @alex:example.org.',
+                        : l10n.t('rooms_admin_try_full_matrix_id'),
                     onRetry: searchError == null
                         ? null
                         : () => queueSearch(term, immediate: true),

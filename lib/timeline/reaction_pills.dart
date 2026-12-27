@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../chat_backend.dart';
+import '../l10n/app_localizations.dart';
 import 'overlap_up.dart';
 
 /// Hover text for a reaction pill: who reacted, as in Element
@@ -15,27 +16,39 @@ String reactionSendersTooltip(
   String? ownUserId,
   String suffix = '',
   int maxNames = 6,
+  ParallaxLocalizations? l10n,
 }) {
+  final t = l10n ?? ParallaxLocalizations.current;
   final names = <String>[
-    if (reaction.mine) 'You',
+    if (reaction.mine) t.t('timeline_you'),
     for (final sender in reaction.senders)
       if (!(reaction.mine && sender.userId == ownUserId)) sender.label,
   ];
   final total = names.length > reaction.count ? names.length : reaction.count;
   final shown = names.take(maxNames).toList();
   final others = total - shown.length;
-  final what = 'reacted with $keyLabel$suffix';
   if (shown.isEmpty) {
-    return '$total ${total == 1 ? 'person' : 'people'} $what';
+    return t.t('timeline_reacted_count', {
+      'count': total,
+      'emoji': keyLabel,
+      'suffix': suffix,
+    });
   }
   final parts = [
     ...shown,
-    if (others > 0) '$others ${others == 1 ? 'other' : 'others'}',
+    if (others > 0) t.t('timeline_reaction_others', {'count': others}),
   ];
   final who = parts.length == 1
       ? parts.single
-      : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
-  return '$who $what';
+      : t.t('timeline_list_and', {
+          'first': parts.sublist(0, parts.length - 1).join(', '),
+          'last': parts.last,
+        });
+  return t.t('timeline_reacted_with', {
+    'who': who,
+    'emoji': keyLabel,
+    'suffix': suffix,
+  });
 }
 
 /// One reaction as a small pill (emoji and count). Mine are outlined in the

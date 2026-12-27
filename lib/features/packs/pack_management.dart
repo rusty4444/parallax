@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../rooms_admin/admin_ui.dart';
 import 'pack_features.dart';
@@ -17,23 +18,23 @@ typedef PackImagePicker = Future<XFile?> Function();
 Future<XFile?> _pickFromGallery() =>
     ImagePicker().pickImage(source: ImageSource.gallery);
 
-String _usageLabel(Set<PackUsage> usage) => switch ((
-  usage.contains(PackUsage.emoticon),
-  usage.contains(PackUsage.sticker),
-)) {
-  (true, true) => 'Emoji and sticker',
-  (true, false) => 'Emoji',
-  (false, true) => 'Sticker',
-  (false, false) => 'Not shown',
-};
+String _usageLabel(ParallaxLocalizations l10n, Set<PackUsage> usage) =>
+    switch ((
+      usage.contains(PackUsage.emoticon),
+      usage.contains(PackUsage.sticker),
+    )) {
+      (true, true) => l10n.t('packs_usage_both'),
+      (true, false) => l10n.t('common_emoji'),
+      (false, true) => l10n.t('packs_usage_sticker'),
+      (false, false) => l10n.t('packs_usage_not_shown'),
+    };
 
-String _explainWrite(Object error) {
+String _explainWrite(ParallaxLocalizations l10n, Object error) {
   if (error is FormatException) return error.message;
   if (error is ArgumentError && error.message == 'Already used') {
-    return 'That shortcode is already used in this pack.';
+    return l10n.t('packs_error_shortcode_used');
   }
-  return 'Couldn’t save the pack. Check your connection and permissions, '
-      'then try again.';
+  return l10n.t('packs_error_save_pack');
 }
 
 void _snack(ScaffoldMessengerState? messenger, String message) => messenger
@@ -78,10 +79,8 @@ Widget _packAvatar(PacksFeatures features, ImagePack pack, AppPalette p) {
   );
 }
 
-String _countLabel(ImagePack pack) {
-  final n = pack.images.length;
-  return n == 1 ? '1 image' : '$n images';
-}
+String _countLabel(ParallaxLocalizations l10n, ImagePack pack) =>
+    l10n.t('packs_image_count', {'count': pack.images.length});
 
 /// Room details › Emoji & stickers: the room's MSC2545 packs.
 class RoomPacksScreen extends StatefulWidget {
@@ -125,15 +124,16 @@ class _RoomPacksScreenState extends State<RoomPacksScreen> with _PackListener {
   );
 
   Future<void> _create() async {
+    final l10n = ParallaxLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final name = await askPackName(context, title: 'Create pack');
+    final name = await askPackName(context, title: l10n.t('packs_create_pack'));
     if (name == null || !mounted) return;
     setState(() => _busy = true);
     try {
       final ref = await widget.features.createRoomPack(widget.roomId, name);
       if (mounted) unawaited(_open(ref));
     } catch (error) {
-      _snack(messenger, _explainWrite(error));
+      _snack(messenger, _explainWrite(l10n, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -141,33 +141,30 @@ class _RoomPacksScreenState extends State<RoomPacksScreen> with _PackListener {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final packs = widget.features.roomPacks(widget.roomId);
     final canEdit = widget.features.canEditRoomPacks(widget.roomId);
     return AdminPage(
       palette: p,
-      title: 'Emoji & stickers',
+      title: l10n.t('packs_title'),
       busy: _busy,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
         children: [
           AdminSection(
             palette: p,
-            title: 'Packs in this room',
-            footer:
-                'Everyone in this room can use these custom emoji and '
-                'stickers. Pack images are uploaded unencrypted so every '
-                'member’s app can show them.',
+            title: l10n.t('packs_room_section_title'),
+            footer: l10n.t('packs_room_section_footer'),
             children: [
               if (packs.isEmpty)
                 AdminTile(
                   palette: p,
                   icon: Icons.collections_outlined,
-                  title: 'No packs yet',
+                  title: l10n.t('packs_no_packs_yet'),
                   subtitle: canEdit
-                      ? 'Create a pack to add custom emoji and stickers.'
-                      : 'Only people allowed to change room settings can '
-                            'add packs.',
+                      ? l10n.t('packs_no_packs_can_edit')
+                      : l10n.t('packs_no_packs_cannot_edit'),
                 ),
               for (final state in packs)
                 AdminTile(
@@ -176,9 +173,9 @@ class _RoomPacksScreenState extends State<RoomPacksScreen> with _PackListener {
                   leading: _packAvatar(widget.features, state.pack, p),
                   title: state.name,
                   subtitle: [
-                    _countLabel(state.pack),
+                    _countLabel(l10n, state.pack),
                     if (widget.features.isEnabledEverywhere(state.ref))
-                      'In all your rooms',
+                      l10n.t('packs_in_all_your_rooms'),
                   ].join(' · '),
                   trailing: Icon(Icons.chevron_right_rounded, color: p.muted),
                   onTap: () => _open(state.ref),
@@ -190,7 +187,7 @@ class _RoomPacksScreenState extends State<RoomPacksScreen> with _PackListener {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: AccentButton(
                 palette: p,
-                label: 'Create pack',
+                label: l10n.t('packs_create_pack'),
                 icon: Icons.add_rounded,
                 onPressed: _busy ? null : _create,
               ),
@@ -232,13 +229,14 @@ class _PackSettingsScreenState extends State<PackSettingsScreen>
   }
 
   Future<void> _disable(PackRef ref) async {
+    final l10n = ParallaxLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (!_pending.add(ref)) return;
     setState(() {});
     try {
       await widget.features.setEnabledEverywhere(ref, enabled: false);
     } catch (error) {
-      _snack(messenger, _explainWrite(error));
+      _snack(messenger, _explainWrite(l10n, error));
     } finally {
       _pending.remove(ref);
       if (mounted) setState(() {});
@@ -247,30 +245,28 @@ class _PackSettingsScreenState extends State<PackSettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final personal = widget.features.personalPack();
     final global = widget.features.globalPacks();
     return AdminPage(
       palette: p,
-      title: 'Emoji & stickers',
+      title: l10n.t('packs_title'),
       busy: _pending.isNotEmpty,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
         children: [
           AdminSection(
             palette: p,
-            title: 'Your pack',
-            footer:
-                'Your own custom emoji and stickers, available in every '
-                'room. Saved to your account, so your other Matrix apps '
-                'that support packs can use them too.',
+            title: l10n.t('packs_your_pack_section'),
+            footer: l10n.t('packs_your_pack_footer'),
             children: [
               AdminTile(
                 key: const ValueKey('personal-pack-tile'),
                 palette: p,
                 leading: _packAvatar(widget.features, personal, p),
-                title: personal.displayName ?? 'Your emoji',
-                subtitle: _countLabel(personal),
+                title: personal.displayName ?? l10n.t('packs_your_emoji'),
+                subtitle: _countLabel(l10n, personal),
                 trailing: Icon(Icons.chevron_right_rounded, color: p.muted),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -287,17 +283,15 @@ class _PackSettingsScreenState extends State<PackSettingsScreen>
           ),
           AdminSection(
             palette: p,
-            title: 'Room packs in all rooms',
-            footer:
-                'Turn on “Use in all rooms” in a room’s pack to add it '
-                'here.',
+            title: l10n.t('packs_global_section_title'),
+            footer: l10n.t('packs_global_section_footer'),
             children: [
               if (global.isEmpty)
                 AdminTile(
                   palette: p,
                   icon: Icons.public_rounded,
-                  title: 'None yet',
-                  subtitle: 'Room packs you use everywhere appear here.',
+                  title: l10n.t('packs_none_yet'),
+                  subtitle: l10n.t('packs_none_yet_subtitle'),
                 ),
               for (final state in global)
                 SwitchListTile(
@@ -311,7 +305,7 @@ class _PackSettingsScreenState extends State<PackSettingsScreen>
                     ),
                   ),
                   subtitle: Text(
-                    '${_countLabel(state.pack)} · ${state.roomName}',
+                    '${_countLabel(l10n, state.pack)} · ${state.roomName}',
                     style: TextStyle(color: p.muted),
                   ),
                   value: true,
@@ -385,9 +379,11 @@ class _PackEditorScreenState extends State<PackEditorScreen>
     return synced;
   }
 
-  String get _title {
-    if (_ref.personal) return _pack.displayName ?? 'Your emoji';
-    return _roomState?.name ?? _pack.displayName ?? 'Pack';
+  String _title(ParallaxLocalizations l10n) {
+    if (_ref.personal) return _pack.displayName ?? l10n.t('packs_your_emoji');
+    return _roomState?.name ??
+        _pack.displayName ??
+        l10n.t('packs_default_title');
   }
 
   Future<void> _run(
@@ -395,6 +391,7 @@ class _PackEditorScreenState extends State<PackEditorScreen>
     String? success,
   }) async {
     if (_busy) return;
+    final l10n = ParallaxLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _busy = true);
     try {
@@ -407,7 +404,7 @@ class _PackEditorScreenState extends State<PackEditorScreen>
       }
       if (success != null) _snack(messenger, success);
     } catch (error) {
-      _snack(messenger, _explainWrite(error));
+      _snack(messenger, _explainWrite(l10n, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -420,9 +417,10 @@ class _PackEditorScreenState extends State<PackEditorScreen>
   }
 
   Future<void> _rename() async {
+    final l10n = ParallaxLocalizations.of(context);
     final name = await askPackName(
       context,
-      title: 'Pack name',
+      title: l10n.t('packs_pack_name'),
       initial: _pack.displayName ?? '',
     );
     if (name == null || !mounted) return;
@@ -450,19 +448,20 @@ class _PackEditorScreenState extends State<PackEditorScreen>
 
   Future<void> _addImage() async {
     if (_busy) return;
+    final l10n = ParallaxLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final PreparedPackImage? image;
     try {
       image = await _pick();
     } catch (error) {
-      _snack(messenger, _explainWrite(error));
+      _snack(messenger, _explainWrite(l10n, error));
       return;
     }
     if (image == null || !mounted) return;
     final draft = await showPackImageDialog(
       context,
       palette: widget.palette,
-      title: 'Add image',
+      title: l10n.t('packs_add_image'),
       preview: Image.memory(
         image.bytes,
         height: 72,
@@ -497,15 +496,16 @@ class _PackEditorScreenState extends State<PackEditorScreen>
           ),
         ),
       );
-    }, success: 'Added :${draft.shortcode}:');
+    }, success: l10n.t('packs_added_image', {'shortcode': draft.shortcode}));
   }
 
   Future<void> _editImage(PackImage image) async {
+    final l10n = ParallaxLocalizations.of(context);
     final pack = _pack;
     final result = await showPackImageDialog(
       context,
       palette: widget.palette,
-      title: 'Edit :${image.shortcode}:',
+      title: l10n.t('packs_edit_image', {'shortcode': image.shortcode}),
       preview: PackImageView(
         features: widget.features,
         url: image.url,
@@ -523,9 +523,11 @@ class _PackEditorScreenState extends State<PackEditorScreen>
     if (result.delete) {
       final confirmed = await confirmAction(
         context,
-        title: 'Delete :${image.shortcode}:?',
-        message: 'It will no longer be available in this pack.',
-        confirm: 'Delete',
+        title: l10n.t('packs_delete_image_title', {
+          'shortcode': image.shortcode,
+        }),
+        message: l10n.t('packs_delete_image_message'),
+        confirm: l10n.t('common_delete'),
         destructive: true,
       );
       if (!confirmed || !mounted) return;
@@ -562,14 +564,12 @@ class _PackEditorScreenState extends State<PackEditorScreen>
   });
 
   Future<void> _delete() async {
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Delete this pack?',
-      message:
-          'Its custom emoji and stickers will no longer be available to '
-          'anyone in this room. Messages that already use them still show '
-          'them.',
-      confirm: 'Delete pack',
+      title: l10n.t('packs_delete_pack_title'),
+      message: l10n.t('packs_delete_pack_message'),
+      confirm: l10n.t('packs_delete_pack'),
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -583,31 +583,30 @@ class _PackEditorScreenState extends State<PackEditorScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final pack = _pack;
     final editable = _editable;
     final idle = !_busy;
+    final title = _title(l10n);
     return AdminPage(
       palette: p,
-      title: _title,
+      title: title,
       busy: _busy,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
         children: [
           AdminSection(
             palette: p,
-            title: 'Pack',
-            footer: editable
-                ? null
-                : 'Only people allowed to change room settings can edit '
-                      'this pack.',
+            title: l10n.t('packs_default_title'),
+            footer: editable ? null : l10n.t('packs_cannot_edit_pack'),
             children: [
               AdminTile(
                 key: const ValueKey('pack-name-tile'),
                 palette: p,
                 leading: _packAvatar(widget.features, pack, p),
-                title: pack.displayName ?? _title,
-                subtitle: _countLabel(pack),
+                title: pack.displayName ?? title,
+                subtitle: _countLabel(l10n, pack),
                 trailing: editable
                     ? Icon(Icons.edit_outlined, color: p.muted)
                     : null,
@@ -618,7 +617,7 @@ class _PackEditorScreenState extends State<PackEditorScreen>
                   key: const ValueKey('pack-avatar-tile'),
                   palette: p,
                   icon: Icons.image_outlined,
-                  title: 'Change pack avatar',
+                  title: l10n.t('packs_change_avatar'),
                   onTap: idle ? _changeAvatar : null,
                 ),
               if (!_ref.personal)
@@ -626,14 +625,14 @@ class _PackEditorScreenState extends State<PackEditorScreen>
                   key: const ValueKey('pack-everywhere-switch'),
                   secondary: Icon(Icons.public_rounded, color: p.secondary),
                   title: Text(
-                    'Use in all rooms',
+                    l10n.t('packs_use_in_all_rooms'),
                     style: TextStyle(
                       color: p.foreground,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
-                    'Make this pack available to you in every room.',
+                    l10n.t('packs_use_in_all_rooms_subtitle'),
                     style: TextStyle(color: p.muted),
                   ),
                   value: widget.features.isEnabledEverywhere(_ref),
@@ -643,19 +642,16 @@ class _PackEditorScreenState extends State<PackEditorScreen>
           ),
           AdminSection(
             palette: p,
-            title: 'Images',
-            footer: editable
-                ? 'Type :shortcode: in a message to use an emoji. Stickers '
-                      'are sent from the attachment menu.'
-                : null,
+            title: l10n.t('packs_images_section'),
+            footer: editable ? l10n.t('packs_images_footer') : null,
             children: [
               if (pack.images.isEmpty)
                 AdminTile(
                   palette: p,
                   icon: Icons.emoji_emotions_outlined,
-                  title: 'No images yet',
+                  title: l10n.t('packs_no_images_yet'),
                   subtitle: editable
-                      ? 'Add PNG, GIF, WebP or JPEG images up to 2 MB.'
+                      ? l10n.t('packs_no_images_subtitle')
                       : null,
                 ),
               for (final image in pack.images.values)
@@ -676,7 +672,7 @@ class _PackEditorScreenState extends State<PackEditorScreen>
                   ),
                   title: ':${image.shortcode}:',
                   subtitle: [
-                    _usageLabel(pack.usageOf(image)),
+                    _usageLabel(l10n, pack.usageOf(image)),
                     if (image.body != null) image.body!,
                   ].join(' · '),
                   trailing: editable
@@ -692,7 +688,7 @@ class _PackEditorScreenState extends State<PackEditorScreen>
               child: AccentButton(
                 key: const ValueKey('pack-add-image'),
                 palette: p,
-                label: 'Add image',
+                label: l10n.t('packs_add_image'),
                 icon: Icons.add_photo_alternate_outlined,
                 onPressed: idle ? _addImage : null,
               ),
@@ -705,7 +701,7 @@ class _PackEditorScreenState extends State<PackEditorScreen>
                   key: const ValueKey('pack-delete-tile'),
                   palette: p,
                   icon: Icons.delete_outline_rounded,
-                  title: 'Delete pack',
+                  title: l10n.t('packs_delete_pack'),
                   destructive: true,
                   onTap: idle ? _delete : null,
                 ),
@@ -767,29 +763,32 @@ class _PackNameDialogState extends State<_PackNameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      key: const ValueKey('pack-name-field'),
-      controller: _controller,
-      autofocus: true,
-      maxLength: 100,
-      textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(labelText: 'Name'),
-      onChanged: (_) => setState(() {}),
-      onSubmitted: (_) => _save(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: const ValueKey('pack-name-field'),
+        controller: _controller,
+        autofocus: true,
+        maxLength: 100,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(labelText: l10n.t('packs_name_label')),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _save(),
       ),
-      FilledButton(
-        onPressed: _controller.text.trim().isEmpty ? null : _save,
-        child: const Text('Save'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: _controller.text.trim().isEmpty ? null : _save,
+          child: Text(l10n.t('common_save')),
+        ),
+      ],
+    );
+  }
 }
 
 /// Shortcode, description and usage for a new or existing image.
@@ -851,22 +850,25 @@ class _PackImageDialogState extends State<_PackImageDialog> {
 
   String get _shortcode => normaliseShortcode(_code.text);
 
-  String? get _error {
+  String? _error(ParallaxLocalizations l10n) {
     final raw = _code.text.trim();
     if (raw.isEmpty) return null;
     final code = _shortcode;
     if (!isCreatableShortcode(code) || code != raw.replaceAll(':', '')) {
-      return 'Use letters, numbers, _ - + or .';
+      return l10n.t('packs_shortcode_invalid');
     }
-    if (widget.taken.contains(code)) return 'Already used in this pack';
+    if (widget.taken.contains(code)) {
+      return l10n.t('packs_shortcode_already_used');
+    }
     return null;
   }
 
-  bool get _valid =>
-      _code.text.trim().isNotEmpty && _error == null && _usage.isNotEmpty;
+  bool _valid(ParallaxLocalizations l10n) =>
+      _code.text.trim().isNotEmpty && _error(l10n) == null && _usage.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return AlertDialog(
       title: Text(widget.title),
@@ -883,10 +885,10 @@ class _PackImageDialogState extends State<_PackImageDialog> {
             autofocus: true,
             maxLength: maxCreatedShortcodeLength,
             decoration: InputDecoration(
-              labelText: 'Shortcode',
+              labelText: l10n.t('packs_shortcode_label'),
               prefixText: ':',
               suffixText: ':',
-              errorText: _error,
+              errorText: _error(l10n),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -894,19 +896,25 @@ class _PackImageDialogState extends State<_PackImageDialog> {
             key: const ValueKey('pack-description-field'),
             controller: _description,
             maxLength: 200,
-            decoration: const InputDecoration(
-              labelText: 'Description (optional)',
+            decoration: InputDecoration(
+              labelText: l10n.t('packs_description_label'),
             ),
           ),
           const SizedBox(height: 4),
-          Eyebrow('Use as', palette: p),
+          Eyebrow(l10n.t('packs_use_as'), palette: p),
           const SizedBox(height: 8),
           SegmentedButton<int>(
             key: const ValueKey('pack-usage'),
-            segments: const [
-              ButtonSegment(value: 0, label: Text('Emoji')),
-              ButtonSegment(value: 1, label: Text('Sticker')),
-              ButtonSegment(value: 2, label: Text('Both')),
+            segments: [
+              ButtonSegment(value: 0, label: Text(l10n.t('common_emoji'))),
+              ButtonSegment(
+                value: 1,
+                label: Text(l10n.t('packs_usage_sticker')),
+              ),
+              ButtonSegment(
+                value: 2,
+                label: Text(l10n.t('packs_usage_both_short')),
+              ),
             ],
             selected: {
               _usage.length == 2
@@ -938,18 +946,18 @@ class _PackImageDialogState extends State<_PackImageDialog> {
                 delete: true,
               ),
             ),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Color(0xFFFF6B5E)),
+            child: Text(
+              l10n.t('common_delete'),
+              style: const TextStyle(color: Color(0xFFFF6B5E)),
             ),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('common_cancel')),
         ),
         FilledButton(
           key: const ValueKey('pack-image-save'),
-          onPressed: _valid
+          onPressed: _valid(l10n)
               ? () => Navigator.pop(
                   context,
                   PackImageDraft(
@@ -959,7 +967,7 @@ class _PackImageDialogState extends State<_PackImageDialog> {
                   ),
                 )
               : null,
-          child: const Text('Save'),
+          child: Text(l10n.t('common_save')),
         ),
       ],
     );

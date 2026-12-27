@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'emoji_picker_sheet.dart';
 import 'forward_content.dart';
 import 'forward_screen.dart';
@@ -88,12 +89,13 @@ List<MessageActionItem> reactionMessageActions(
   final permissions = features.permissions(ctx.roomId);
   final pinned =
       entry.pinned || features.pinnedEventIds(ctx.roomId).contains(entry.id);
+  final l10n = ParallaxLocalizations.of(context);
   return [
     if (entry.reactions.isNotEmpty)
       MessageActionItem(
         id: 'reactions.summary',
         icon: Icons.emoji_emotions_outlined,
-        label: 'Reactions',
+        label: l10n.t('reactions_title'),
         onSelected: (context) => showReactionSummary(
           context,
           backend: ctx.backend,
@@ -107,7 +109,7 @@ List<MessageActionItem> reactionMessageActions(
       MessageActionItem(
         id: 'reactions.forward',
         icon: Icons.forward_rounded,
-        label: 'Forward',
+        label: l10n.t('common_forward'),
         onSelected: (context) => openForwardScreen(
           context,
           backend: ctx.backend,
@@ -121,7 +123,7 @@ List<MessageActionItem> reactionMessageActions(
       MessageActionItem(
         id: pinned ? 'reactions.unpin' : 'reactions.pin',
         icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-        label: pinned ? 'Unpin' : 'Pin',
+        label: l10n.t(pinned ? 'reactions_unpin' : 'reactions_pin'),
         onSelected: (context) => setMessagePinned(
           context,
           features: features,
@@ -134,7 +136,7 @@ List<MessageActionItem> reactionMessageActions(
       MessageActionItem(
         id: 'reactions.report',
         icon: Icons.flag_outlined,
-        label: 'Report content',
+        label: l10n.t('reactions_report_content'),
         destructive: true,
         onSelected: (context) => _report(context, ctx, features),
       ),
@@ -142,7 +144,7 @@ List<MessageActionItem> reactionMessageActions(
       MessageActionItem(
         id: 'reactions.remove',
         icon: Icons.delete_sweep_outlined,
-        label: 'Remove',
+        label: l10n.t('common_remove'),
         destructive: true,
         onSelected: (context) => _remove(context, ctx, features),
       ),
@@ -154,6 +156,7 @@ Future<void> _report(
   EntryHookContext ctx,
   MessageActionFeatures features,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final outcome = await Navigator.of(context).push<ReportOutcome>(
     MaterialPageRoute(
@@ -171,12 +174,15 @@ Future<void> _report(
     ?..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(switch (outcome) {
-          ReportOutcome.reported => 'Report submitted',
-          ReportOutcome.reportedAndBlocked => 'Report submitted. User blocked.',
-          ReportOutcome.reportedBlockFailed =>
-            'Report submitted, but couldn’t block this user.',
-        }),
+        content: Text(
+          l10n.t(switch (outcome) {
+            ReportOutcome.reported => 'reactions_report_submitted',
+            ReportOutcome.reportedAndBlocked =>
+              'reactions_report_submitted_blocked',
+            ReportOutcome.reportedBlockFailed =>
+              'reactions_report_submitted_block_failed',
+          }),
+        ),
       ),
     );
 }
@@ -186,6 +192,7 @@ Future<void> _remove(
   EntryHookContext ctx,
   MessageActionFeatures features,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final reason = await confirmMessageRemoval(context, palette: ctx.palette);
   if (reason == null) return;
@@ -199,7 +206,7 @@ Future<void> _remove(
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('Couldn’t remove this message.')),
+        SnackBar(content: Text(l10n.t('reactions_could_not_remove_message'))),
       );
   }
 }

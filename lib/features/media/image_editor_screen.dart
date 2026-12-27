@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 
 /// One freehand markup stroke in rotated, full-image coordinates (0…1).
@@ -312,187 +313,198 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
       if (mounted) {
         setState(() => _busy = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t edit this image.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('media_editor_edit_failed'),
+            ),
+          ),
         );
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_busy,
-    child: Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
         backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          tooltip: 'Cancel image edit',
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          icon: const Icon(Icons.close),
-        ),
-        title: const Text('Edit image'),
-        actions: [
-          TextButton(
-            onPressed: _busy || _imageSize == null ? null : _done,
-            child: Text(
-              _busy ? 'Saving…' : 'Done',
-              style: const TextStyle(color: Colors.white),
-            ),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          leading: IconButton(
+            tooltip: l10n.t('media_editor_cancel_tooltip'),
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            icon: const Icon(Icons.close),
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: _imageSize == null
-                  ? const Center(
-                      child: Text(
-                        'This image format can’t be edited.',
-                        style: TextStyle(color: Colors.white),
+          title: Text(l10n.t('media_editor_title')),
+          actions: [
+            TextButton(
+              onPressed: _busy || _imageSize == null ? null : _done,
+              child: Text(
+                _busy ? l10n.t('common_saving') : l10n.t('common_done'),
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: _imageSize == null
+                    ? Center(
+                        child: Text(
+                          l10n.t('media_editor_unsupported_format'),
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      )
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final scale = math.min(
+                            constraints.maxWidth / _aspect,
+                            constraints.maxHeight,
+                          );
+                          final width = _aspect * scale;
+                          final size = Size(width, scale);
+                          return Center(
+                            child: SizedBox(
+                              key: const ValueKey('image-editor-canvas'),
+                              width: width,
+                              height: scale,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onPanStart: (details) =>
+                                    _start(details.localPosition, size),
+                                onPanUpdate: (details) =>
+                                    _update(details.localPosition, size),
+                                onPanEnd: (_) => _end(),
+                                onPanCancel: _end,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    RotatedBox(
+                                      quarterTurns: _rotation,
+                                      child: Image.memory(
+                                        widget.source.bytes,
+                                        fit: BoxFit.fill,
+                                      ),
+                                    ),
+                                    CustomPaint(
+                                      painter: _EditorPainter(
+                                        crop: _crop,
+                                        strokes: _strokes,
+                                        current: _current,
+                                        currentColor: _color,
+                                        cropping: _mode == _EditorMode.crop,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final scale = math.min(
-                          constraints.maxWidth / _aspect,
-                          constraints.maxHeight,
-                        );
-                        final width = _aspect * scale;
-                        final size = Size(width, scale);
-                        return Center(
-                          child: SizedBox(
-                            key: const ValueKey('image-editor-canvas'),
-                            width: width,
-                            height: scale,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onPanStart: (details) =>
-                                  _start(details.localPosition, size),
-                              onPanUpdate: (details) =>
-                                  _update(details.localPosition, size),
-                              onPanEnd: (_) => _end(),
-                              onPanCancel: _end,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  RotatedBox(
-                                    quarterTurns: _rotation,
-                                    child: Image.memory(
-                                      widget.source.bytes,
-                                      fit: BoxFit.fill,
-                                    ),
-                                  ),
-                                  CustomPaint(
-                                    painter: _EditorPainter(
-                                      crop: _crop,
-                                      strokes: _strokes,
-                                      current: _current,
-                                      currentColor: _color,
-                                      cropping: _mode == _EditorMode.crop,
-                                    ),
-                                  ),
-                                ],
+              ),
+              if (_mode == _EditorMode.markup)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final color in _colors)
+                        IconButton(
+                          tooltip: l10n.t(
+                            'media_editor_markup_colour_tooltip',
+                            {'colour': color.toARGB32().toRadixString(16)},
+                          ),
+                          onPressed: () =>
+                              setState(() => _color = color.toARGB32()),
+                          icon: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _color == color.toARGB32()
+                                    ? Colors.white
+                                    : Colors.white54,
+                                width: _color == color.toARGB32() ? 3 : 1,
                               ),
                             ),
                           ),
-                        );
-                      },
-                    ),
-            ),
-            if (_mode == _EditorMode.markup)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (final color in _colors)
-                      IconButton(
-                        tooltip:
-                            'Markup colour ${color.toARGB32().toRadixString(16)}',
-                        onPressed: () =>
-                            setState(() => _color = color.toARGB32()),
-                        icon: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _color == color.toARGB32()
-                                  ? Colors.white
-                                  : Colors.white54,
-                              width: _color == color.toARGB32() ? 3 : 1,
-                            ),
-                          ),
                         ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.t('media_editor_crop_tooltip'),
+                      onPressed: () => setState(() => _mode = _EditorMode.crop),
+                      icon: Icon(
+                        Icons.crop,
+                        color: _mode == _EditorMode.crop
+                            ? Colors.orange
+                            : Colors.white,
                       ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.t('media_editor_draw_tooltip'),
+                      onPressed: () =>
+                          setState(() => _mode = _EditorMode.markup),
+                      icon: Icon(
+                        Icons.draw_outlined,
+                        color: _mode == _EditorMode.markup
+                            ? Colors.orange
+                            : Colors.white,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.t('media_editor_rotate_tooltip'),
+                      onPressed: _rotate,
+                      icon: const Icon(
+                        Icons.rotate_90_degrees_cw,
+                        color: Colors.white,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.t('media_editor_undo_tooltip'),
+                      onPressed: _strokes.isEmpty
+                          ? null
+                          : () => setState(() => _strokes.removeLast()),
+                      icon: const Icon(Icons.undo, color: Colors.white),
+                    ),
+                    IconButton(
+                      tooltip: l10n.t('media_editor_reset_crop_tooltip'),
+                      onPressed: () => setState(
+                        () => _crop = const Rect.fromLTWH(0, 0, 1, 1),
+                      ),
+                      icon: const Icon(Icons.crop_free, color: Colors.white),
+                    ),
                   ],
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  IconButton(
-                    tooltip: 'Crop image',
-                    onPressed: () => setState(() => _mode = _EditorMode.crop),
-                    icon: Icon(
-                      Icons.crop,
-                      color: _mode == _EditorMode.crop
-                          ? Colors.orange
-                          : Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Draw on image',
-                    onPressed: () => setState(() => _mode = _EditorMode.markup),
-                    icon: Icon(
-                      Icons.draw_outlined,
-                      color: _mode == _EditorMode.markup
-                          ? Colors.orange
-                          : Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Rotate image',
-                    onPressed: _rotate,
-                    icon: const Icon(
-                      Icons.rotate_90_degrees_cw,
-                      color: Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Undo markup',
-                    onPressed: _strokes.isEmpty
-                        ? null
-                        : () => setState(() => _strokes.removeLast()),
-                    icon: const Icon(Icons.undo, color: Colors.white),
-                  ),
-                  IconButton(
-                    tooltip: 'Reset crop',
-                    onPressed: () =>
-                        setState(() => _crop = const Rect.fromLTWH(0, 0, 1, 1)),
-                    icon: const Icon(Icons.crop_free, color: Colors.white),
-                  ),
-                ],
+              Text(
+                _mode == _EditorMode.crop
+                    ? l10n.t('media_editor_crop_hint')
+                    : l10n.t('media_editor_draw_hint'),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
-            ),
-            Text(
-              _mode == _EditorMode.crop
-                  ? 'Drag the crop corners or move the selection'
-                  : 'Draw inside the selected crop',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Offset _normal(Offset local, Size size) => Offset(

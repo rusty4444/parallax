@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import '../media/media_content.dart';
 import '../media/media_features.dart';
@@ -123,6 +124,7 @@ class _DocumentPageState extends State<DocumentPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     if (_previewable && _pdf) {
       return PdfDocumentPage(
         key: ValueKey('pdf-${widget.roomId}/${widget.eventId}'),
@@ -135,13 +137,13 @@ class _DocumentPageState extends State<DocumentPage> {
       case _Status.unsupported:
         return widget.fallback;
       case _Status.loading:
-        return const Center(
+        return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Opening preview…'),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(l10n.t('file_preview_opening_preview')),
             ],
           ),
         );
@@ -157,19 +159,19 @@ class _DocumentPageState extends State<DocumentPage> {
                   size: 56,
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Couldn’t load this file.',
+                Text(
+                  l10n.t('file_preview_load_failed'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Check your connection and try again.',
+                Text(
+                  l10n.t('file_preview_check_connection'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => unawaited(_load()),
-                  child: const Text('Retry'),
+                  child: Text(l10n.t('common_retry')),
                 ),
               ],
             ),

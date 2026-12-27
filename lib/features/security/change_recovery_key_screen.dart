@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'security_features.dart';
 import 'security_ui.dart';
@@ -76,9 +77,9 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
     } catch (_) {
       if (!mounted) return;
       setState(
-        () => _error =
-            'Your recovery key was not changed. Check the current key or '
-            'passphrase and your connection; your old key still works.',
+        () => _error = ParallaxLocalizations.of(
+          context,
+        ).t('sec_change_recovery_key_failed'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -87,6 +88,7 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final error = Theme.of(context).colorScheme.error;
     final result = _result;
@@ -103,7 +105,7 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
                   Align(
                     alignment: Alignment.centerLeft,
                     child: IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: _busy
                           ? null
                           : () => Navigator.maybePop(context),
@@ -111,12 +113,12 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
                     ),
                   ),
                 const SizedBox(height: 16),
-                Eyebrow('Recovery', palette: p),
+                Eyebrow(l10n.t('sec_recovery'), palette: p),
                 const SizedBox(height: 6),
                 Text(
                   result == null
-                      ? 'Change recovery key?'
-                      : 'Your new recovery key is now active',
+                      ? l10n.t('sec_change_recovery_key_question')
+                      : l10n.t('sec_new_recovery_key_active'),
                   style: TextStyle(
                     color: p.foreground,
                     fontSize: 27,
@@ -129,10 +131,8 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
                     palette: p,
                     recoveryKey: result.recoveryKey,
                     message: result.oldKeyRetired
-                        ? 'Your old recovery key no longer works.'
-                        : 'The new key is active, but some secrets are still '
-                              'also readable with your old key. Change the '
-                              'key again later to finish retiring it.',
+                        ? l10n.t('sec_old_recovery_key_retired')
+                        : l10n.t('sec_old_recovery_key_partial'),
                     onDone: () => Navigator.pop(context, true),
                   )
                 else if (secureError != null)
@@ -141,11 +141,7 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
                   const Center(child: CircularProgressIndicator())
                 else ...[
                   Text(
-                    'After changing your recovery key, your old one will no '
-                    'longer work. Every secret is copied to the new key and '
-                    'checked before the switch, so an interrupted change '
-                    'leaves your current key working. Keep other Matrix '
-                    'clients from changing recovery at the same time.',
+                    l10n.t('sec_change_recovery_key_intro'),
                     style: TextStyle(color: p.muted, height: 1.4),
                   ),
                   const SizedBox(height: 18),
@@ -158,13 +154,13 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
                     enableSuggestions: false,
                     enableIMEPersonalizedLearning: false,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Current recovery key or passphrase',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('sec_current_recovery_key_label'),
                     ),
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Your new recovery phrase. Do not share this with anyone!',
+                    l10n.t('sec_new_recovery_phrase_warning'),
                     style: TextStyle(color: p.foreground),
                   ),
                   const SizedBox(height: 10),
@@ -182,7 +178,11 @@ class _ChangeRecoveryKeyScreenState extends State<ChangeRecoveryKeyScreen>
                   FilledButton.icon(
                     onPressed: _canChange ? _change : null,
                     icon: const Icon(Icons.key_rounded),
-                    label: Text(_busy ? 'Changing…' : 'Change recovery key'),
+                    label: Text(
+                      _busy
+                          ? l10n.t('sec_changing')
+                          : l10n.t('sec_change_recovery_key'),
+                    ),
                   ),
                 ],
               ],

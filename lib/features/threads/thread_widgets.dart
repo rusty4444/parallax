@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'event_projection.dart';
 import 'timeline_navigation.dart';
 
@@ -25,10 +26,14 @@ AppPalette paletteFromTheme(BuildContext context, [AppPalette? explicit]) {
 bool publicReceiptsAllowed(BuildContext context) =>
     FeatureSettingsScope.maybeOf(context)?.preferences.sendReadReceipts ?? true;
 
-String replyCountLabel(int count) => count == 1 ? '1 reply' : '$count replies';
+String replyCountLabel(int count, {ParallaxLocalizations? l10n}) =>
+    (l10n ?? ParallaxLocalizations.current).t('threads_reply_count', {
+      'count': count,
+    });
 
 /// Compact time or date label: time today, weekday this week, else date.
 String activityLabel(BuildContext context, DateTime time) {
+  final l10n = ParallaxLocalizations.of(context);
   final local = time.toLocal();
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -39,10 +44,18 @@ String activityLabel(BuildContext context, DateTime time) {
       context,
     ).formatTimeOfDay(TimeOfDay.fromDateTime(local));
   }
-  if (age == 1) return 'Yesterday';
+  if (age == 1) return l10n.t('threads_yesterday');
   if (age > 1 && age < 7) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days[local.weekday - 1];
+    const dayKeys = [
+      'threads_weekday_mon',
+      'threads_weekday_tue',
+      'threads_weekday_wed',
+      'threads_weekday_thu',
+      'threads_weekday_fri',
+      'threads_weekday_sat',
+      'threads_weekday_sun',
+    ];
+    return l10n.t(dayKeys[local.weekday - 1]);
   }
   return local.year == now.year
       ? '${local.day}/${local.month}'
@@ -66,16 +79,17 @@ class ThreadSummaryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final latest = entry.threadLatestBody?.trim().replaceAll(
       RegExp(r'\s+'),
       ' ',
     );
-    final count = replyCountLabel(entry.threadReplyCount);
+    final count = replyCountLabel(entry.threadReplyCount, l10n: l10n);
     return Padding(
       padding: const EdgeInsets.only(top: 7),
       child: Semantics(
         button: true,
-        label: 'Open thread, $count',
+        label: l10n.t('threads_open_semantics', {'count': count}),
         child: Material(
           color: palette.background.withValues(alpha: 0.38),
           borderRadius: BorderRadius.circular(14),
@@ -150,6 +164,7 @@ class FocusedEventMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final newer = navigation.hasNewerThanFocus(roomId);
     final tint = palette.accent.withValues(alpha: 0.12);
     final bubble = fill;
@@ -186,7 +201,7 @@ class FocusedEventMarker extends StatelessWidget {
                   // Wraps in narrow bubbles and at large text sizes.
                   Flexible(
                     child: Text(
-                      'Jumped to this message',
+                      l10n.t('threads_jumped_to_message'),
                       style: TextStyle(
                         color: onBubble,
                         fontSize: 12,
@@ -204,7 +219,7 @@ class FocusedEventMarker extends StatelessWidget {
                   foregroundColor: action,
                 ),
                 onPressed: () => jumpToLatest(context, navigation, roomId),
-                child: const Text('Jump to latest'),
+                child: Text(l10n.t('threads_jump_to_latest')),
               ),
           ],
         ),
@@ -220,11 +235,12 @@ Future<void> jumpToLatest(
   String roomId,
 ) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = ParallaxLocalizations.of(context);
   try {
     await navigation.jumpToLatest(roomId);
   } catch (_) {
     messenger?.showSnackBar(
-      const SnackBar(content: Text('Couldn’t load the latest messages.')),
+      SnackBar(content: Text(l10n.t('threads_jump_to_latest_error'))),
     );
   }
 }
@@ -252,6 +268,7 @@ class ThreadListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final l10n = ParallaxLocalizations.of(context);
     final isUnread = unread ?? false;
     return Card(
       color: p.surface,
@@ -305,7 +322,7 @@ class ThreadListTile extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            entryPreview(root),
+                            entryPreview(root, l10n: l10n),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -317,7 +334,7 @@ class ThreadListTile extends StatelessWidget {
                         ),
                         if (isUnread)
                           Semantics(
-                            label: 'Unread replies',
+                            label: l10n.t('threads_unread_replies'),
                             child: Container(
                               key: const ValueKey('thread-unread-dot'),
                               margin: const EdgeInsets.only(left: 8),
@@ -337,7 +354,7 @@ class ThreadListTile extends StatelessWidget {
                         Icon(Icons.forum_rounded, size: 15, color: p.secondary),
                         const SizedBox(width: 5),
                         Text(
-                          replyCountLabel(replyCount),
+                          replyCountLabel(replyCount, l10n: l10n),
                           style: TextStyle(
                             color: p.secondary,
                             fontSize: 12,
@@ -348,7 +365,7 @@ class ThreadListTile extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '${latest.senderLabel}: ${entryPreview(latest)}',
+                              '${latest.senderLabel}: ${entryPreview(latest, l10n: l10n)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: p.muted, fontSize: 12),

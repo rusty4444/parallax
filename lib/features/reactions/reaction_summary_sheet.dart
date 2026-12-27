@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'message_action_features.dart';
 import '../packs/pack_image.dart' show reactionKeyLabel;
@@ -134,6 +135,7 @@ class _ReactionSummarySheetState extends State<ReactionSummarySheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final tabs = _tabs();
     final selected = tabs.any((t) => t.emoji == _selected)
         ? _selected
@@ -154,7 +156,7 @@ class _ReactionSummarySheetState extends State<ReactionSummarySheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Eyebrow('Reactions', palette: p),
+              child: Eyebrow(l10n.t('reactions_title'), palette: p),
             ),
             SizedBox(
               height: 46,
@@ -195,7 +197,10 @@ class _ReactionSummarySheetState extends State<ReactionSummarySheet> {
             const SizedBox(height: 8),
             Flexible(
               child: expired
-                  ? _message(p, 'Account changed. Reopen this message.')
+                  ? _message(
+                      p,
+                      l10n.t('reactions_account_changed_reopen_message'),
+                    )
                   : _loading && _senders == null
                   ? Padding(
                       padding: const EdgeInsets.all(28),
@@ -207,19 +212,15 @@ class _ReactionSummarySheetState extends State<ReactionSummarySheet> {
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _message(
-                          p,
-                          'Couldn’t load who reacted. The counts above are '
-                          'from this device.',
-                        ),
+                        _message(p, l10n.t('reactions_load_failed')),
                         TextButton(
                           onPressed: _load,
-                          child: const Text('Retry'),
+                          child: Text(l10n.t('common_retry')),
                         ),
                       ],
                     )
                   : senders.isEmpty
-                  ? _message(p, 'No details for this reaction yet.')
+                  ? _message(p, l10n.t('reactions_no_details'))
                   : ListView.builder(
                       shrinkWrap: true,
                       padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
@@ -238,7 +239,9 @@ class _ReactionSummarySheetState extends State<ReactionSummarySheet> {
                           ),
                           title: Text(
                             sender.userId == widget.backend.userId
-                                ? '${sender.label} (you)'
+                                ? l10n.t('reactions_sender_you', {
+                                    'name': sender.label,
+                                  })
                                 : sender.label,
                             style: TextStyle(
                               color: p.foreground,

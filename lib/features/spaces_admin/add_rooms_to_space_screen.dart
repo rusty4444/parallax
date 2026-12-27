@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../widgets.dart';
 import '../rooms_admin/admin_ui.dart';
@@ -103,16 +104,16 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
     }
     showAdminMessage(
       context,
-      failed.length == 1
-          ? 'Couldn’t add 1 room. Check your permissions and try again.'
-          : 'Couldn’t add ${failed.length} rooms. Check your permissions and '
-                'try again.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('spaces_admin_add_rooms_failed', {'count': failed.length}),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return AnimatedBuilder(
       animation: widget.backend,
       builder: (context, _) {
@@ -120,7 +121,7 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
         final count = _selected.length;
         return AdminPage(
           palette: p,
-          title: 'Add rooms',
+          title: l10n.t('spaces_admin_add_rooms_title'),
           busy: _busy,
           actions: [
             if (widget.skippable)
@@ -128,7 +129,7 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                 onPressed: _busy
                     ? null
                     : () => Navigator.pop(context, _added.length),
-                child: const Text('Skip'),
+                child: Text(l10n.t('common_skip')),
               ),
           ],
           body: Column(
@@ -139,9 +140,9 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                 child: TextField(
                   controller: _search,
                   enabled: !_busy,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search_rounded),
-                    hintText: 'Search rooms',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: l10n.t('spaces_admin_search_rooms_hint'),
                   ),
                 ),
               ),
@@ -151,12 +152,10 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                         palette: p,
                         icon: Icons.meeting_room_outlined,
                         title: _search.text.trim().isEmpty
-                            ? 'No rooms to add'
-                            : 'No rooms found',
+                            ? l10n.t('spaces_admin_no_rooms_to_add')
+                            : l10n.t('spaces_admin_no_rooms_found'),
                         message: _search.text.trim().isEmpty
-                            ? 'Rooms you’ve joined that aren’t in this space '
-                                  'yet appear here. Direct chats and spaces '
-                                  'can’t be added.'
+                            ? l10n.t('spaces_admin_no_rooms_to_add_message')
                             : null,
                       )
                     : ListView(
@@ -164,10 +163,9 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                         children: [
                           AdminSection(
                             palette: p,
-                            footer:
-                                'Adding a room will not affect the room '
-                                'access. To change the access go to Room info '
-                                '› Security & privacy.',
+                            footer: l10n.t(
+                              'spaces_admin_add_room_access_footer',
+                            ),
                             children: [
                               for (final room in candidates)
                                 CheckboxListTile(
@@ -204,9 +202,9 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                                   ),
                                   subtitle: Text(
                                     room.alias ??
-                                        (room.members == 1
-                                            ? '1 member'
-                                            : '${room.members} members'),
+                                        l10n.t('spaces_admin_member_count', {
+                                          'count': room.members,
+                                        }),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: p.muted),
@@ -229,7 +227,7 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                           ? null
                           : (value) => setState(() => _suggested = value),
                       title: Text(
-                        'Suggest to space members',
+                        l10n.t('spaces_admin_suggest_to_members'),
                         style: TextStyle(color: p.foreground),
                       ),
                     ),
@@ -237,10 +235,10 @@ class _AddRoomsToSpaceScreenState extends State<AddRoomsToSpaceScreen> {
                       palette: p,
                       icon: Icons.playlist_add_rounded,
                       label: count == 0
-                          ? 'Add'
-                          : count == 1
-                          ? 'Add 1 room'
-                          : 'Add $count rooms',
+                          ? l10n.t('common_add')
+                          : l10n.t('spaces_admin_add_rooms_button', {
+                              'count': count,
+                            }),
                       onPressed: count == 0 || _busy ? null : _add,
                     ),
                   ],

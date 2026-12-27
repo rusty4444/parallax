@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../security/security_ui.dart';
 import 'qr_code_data.dart';
@@ -23,9 +24,9 @@ typedef RecoveryCredentialPrompt = Future<String?> Function(BuildContext);
 
 Future<String?> _askRecoveryKey(BuildContext context) => askRecoveryCredential(
   context,
-  description:
-      'Parallax shares your encryption keys with the new device so it is '
-      'verified straight away. Make sure nobody can see this screen.',
+  description: ParallaxLocalizations.of(
+    context,
+  ).t('qr_login_link_recovery_description'),
 );
 
 class LinkNewDeviceScreen extends StatefulWidget {
@@ -178,7 +179,11 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
   void _submitDigits() {
     final value = _digits.text.trim();
     if (!RegExp(r'^\d{2}$').hasMatch(value)) {
-      setState(() => _digitsError = 'Enter 2-digit code');
+      setState(
+        () => _digitsError = ParallaxLocalizations.of(
+          context,
+        ).t('qr_login_enter_2_digit_code'),
+      );
       return;
     }
     final completer = _checkCode;
@@ -208,6 +213,7 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return PopScope(
       canPop: _stage == _Stage.intro || _stage == _Stage.error,
       onPopInvokedWithResult: (didPop, _) {
@@ -217,23 +223,21 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
         _Stage.intro => QrStepPage(
           palette: p,
           icon: Icons.devices_rounded,
-          title: 'Link new device',
-          subtitle:
-              'Sign in on another phone by scanning a QR code shown here. The '
-              'new device is verified and can read your message history.',
+          title: l10n.t('qr_login_link_new_device'),
+          subtitle: l10n.t('qr_login_link_intro_subtitle'),
           onBack: _cancel,
           content: QrNumberedSteps(
             palette: p,
-            steps: const [
-              'Open Parallax or Element X on the other device',
-              'Select “Sign in with QR code”',
-              'Scan the QR code shown here with the other device',
+            steps: [
+              l10n.t('qr_login_link_step_1'),
+              l10n.t('qr_login_link_step_2'),
+              l10n.t('qr_login_link_step_3'),
             ],
           ),
           buttons: [
             AccentButton(
               palette: p,
-              label: 'Show QR code',
+              label: l10n.t('qr_login_show_qr_code'),
               icon: Icons.qr_code_2_rounded,
               onPressed: _begin,
             ),
@@ -242,14 +246,22 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
         _Stage.preparing => QrStepPage(
           palette: p,
           icon: Icons.qr_code_2_rounded,
-          title: 'Link new device',
-          content: QrWaiting(palette: p, label: 'Loading QR code…'),
-          buttons: [QrOutlinedButton(label: 'Cancel', onPressed: _cancel)],
+          title: l10n.t('qr_login_link_new_device'),
+          content: QrWaiting(
+            palette: p,
+            label: l10n.t('qr_login_loading_qr_code'),
+          ),
+          buttons: [
+            QrOutlinedButton(
+              label: l10n.t('common_cancel'),
+              onPressed: _cancel,
+            ),
+          ],
         ),
         _Stage.showQr => QrStepPage(
           palette: p,
           icon: Icons.qr_code_2_rounded,
-          title: 'Open Parallax or Element X on the other device',
+          title: l10n.t('qr_login_link_step_1'),
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -266,7 +278,7 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
                       data: _qr!,
                       errorCorrectLevel: QrErrorCorrectLevel.L,
                     ),
-                    semanticsLabel: 'Sign-in QR code',
+                    semanticsLabel: l10n.t('qr_login_qr_semantics_label'),
                     backgroundColor: Colors.white,
                   ),
                 ),
@@ -274,23 +286,26 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
               const SizedBox(height: 18),
               QrNumberedSteps(
                 palette: p,
-                steps: const [
-                  'Open Parallax or Element X on the other device',
-                  'Select “Sign in with QR code”',
-                  'Scan the QR code shown here with the other device',
+                steps: [
+                  l10n.t('qr_login_link_step_1'),
+                  l10n.t('qr_login_link_step_2'),
+                  l10n.t('qr_login_link_step_3'),
                 ],
               ),
             ],
           ),
-          buttons: [QrOutlinedButton(label: 'Cancel', onPressed: _cancel)],
+          buttons: [
+            QrOutlinedButton(
+              label: l10n.t('common_cancel'),
+              onPressed: _cancel,
+            ),
+          ],
         ),
         _Stage.enterNumber => QrStepPage(
           palette: p,
           icon: Icons.pin_rounded,
-          title: 'Enter the number shown on your other device',
-          subtitle:
-              'This will verify that the connection to your other device is '
-              'secure.',
+          title: l10n.t('qr_login_enter_number_title'),
+          subtitle: l10n.t('qr_login_enter_number_subtitle'),
           content: TextField(
             controller: _digits,
             autofocus: true,
@@ -305,7 +320,7 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
             ),
             onSubmitted: (_) => _submitDigits(),
             decoration: InputDecoration(
-              labelText: 'Enter 2-digit code',
+              labelText: l10n.t('qr_login_enter_2_digit_code'),
               errorText: _digitsError,
               counterText: '',
             ),
@@ -313,52 +328,59 @@ class _LinkNewDeviceScreenState extends State<LinkNewDeviceScreen> {
           buttons: [
             AccentButton(
               palette: p,
-              label: 'Continue',
+              label: l10n.t('common_continue'),
               onPressed: _submitDigits,
             ),
-            QrOutlinedButton(label: 'Cancel', onPressed: _cancel),
+            QrOutlinedButton(
+              label: l10n.t('common_cancel'),
+              onPressed: _cancel,
+            ),
           ],
         ),
         _Stage.approve => QrStepPage(
           palette: p,
           icon: Icons.open_in_browser_rounded,
-          title: 'Finish in your browser',
-          subtitle:
-              'Confirm the new sign-in with your account provider. If it '
-              'shows a code, check that it matches the one on your other '
-              'device.',
+          title: l10n.t('qr_login_finish_in_browser_title'),
+          subtitle: l10n.t('qr_login_finish_in_browser_subtitle'),
           content: QrWaiting(palette: p),
           buttons: [
             if (_approval != null)
               QrOutlinedButton(
-                label: 'Open browser again',
+                label: l10n.t('qr_login_open_browser_again'),
                 onPressed: () => unawaited(openExternalHttpsUrl(_approval!)),
               ),
-            QrOutlinedButton(label: 'Cancel', onPressed: _cancel),
+            QrOutlinedButton(
+              label: l10n.t('common_cancel'),
+              onPressed: _cancel,
+            ),
           ],
         ),
         _Stage.syncing => QrStepPage(
           palette: p,
           icon: Icons.lock_rounded,
-          title: 'Link new device',
-          content: QrWaiting(palette: p, label: 'Sharing your encryption keys'),
+          title: l10n.t('qr_login_link_new_device'),
+          content: QrWaiting(
+            palette: p,
+            label: l10n.t('qr_login_sharing_encryption_keys'),
+          ),
         ),
         _Stage.secretsError => QrStepPage(
           palette: p,
           icon: Icons.error_rounded,
           iconColor: Theme.of(context).colorScheme.error,
-          title: 'Couldn’t read your encryption keys',
-          subtitle:
-              'Check your recovery key and try again. Linking a device needs '
-              'recovery to be set up in Settings → Security.',
+          title: l10n.t('qr_login_secrets_error_title'),
+          subtitle: l10n.t('qr_login_secrets_error_subtitle'),
           buttons: [
             AccentButton(
               palette: p,
-              label: 'Try again',
+              label: l10n.t('common_try_again'),
               icon: Icons.refresh_rounded,
               onPressed: () => setState(() => _stage = _Stage.intro),
             ),
-            QrOutlinedButton(label: 'Cancel', onPressed: _cancel),
+            QrOutlinedButton(
+              label: l10n.t('common_cancel'),
+              onPressed: _cancel,
+            ),
           ],
         ),
         _Stage.error => LinkNewDeviceErrorPage(
@@ -387,54 +409,55 @@ class LinkNewDeviceErrorPage extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onCancel;
 
-  static (String, String) texts(QrGrantError error) => switch (error) {
-    QrGrantError.cancelled => (
-      'Sign in request cancelled',
-      'The sign in was cancelled on the other device.',
-    ),
-    QrGrantError.declined => (
-      'Sign in declined',
-      'The sign in was declined on the other device.',
-    ),
-    QrGrantError.expired ||
-    QrGrantError.notFound ||
-    QrGrantError.deviceNotFound => (
-      'The sign in was not completed in time',
-      'Sign in expired. Please try again.',
-    ),
-    QrGrantError.unsupportedProtocol => (
-      'QR code not supported',
-      'Your account provider doesn’t support signing into a new device with '
-          'a QR code.',
-    ),
-    QrGrantError.connectionInsecure => (
-      'Connection not secure',
-      'A secure connection could not be made to the new device. Your '
-          'existing devices are still safe and you don’t need to worry about '
-          'them.',
-    ),
-    QrGrantError.invalidCheckCode => (
-      'The numbers don’t match',
-      'Please try again and make sure that you’ve entered the 2-digit code '
-          'correctly. If the numbers still don’t match then contact your '
-          'account provider.',
-    ),
-    QrGrantError.connectionLost => (
-      'Something went wrong',
-      'This may be due to network or server issues. Please check your '
-          'internet connection.',
-    ),
-    QrGrantError.missingSecretsBackup ||
-    QrGrantError.deviceIdAlreadyInUse ||
-    QrGrantError.unknown => (
-      'Something went wrong',
-      'An unexpected error occurred. Please try again.',
-    ),
-  };
+  static (String, String) texts(
+    QrGrantError error, [
+    ParallaxLocalizations? l10n,
+  ]) {
+    final s = l10n ?? ParallaxLocalizations.current;
+    return switch (error) {
+      QrGrantError.cancelled => (
+        s.t('qr_login_error_cancelled_title'),
+        s.t('qr_login_error_cancelled_subtitle'),
+      ),
+      QrGrantError.declined => (
+        s.t('qr_login_error_declined_title'),
+        s.t('qr_login_error_declined_subtitle'),
+      ),
+      QrGrantError.expired ||
+      QrGrantError.notFound ||
+      QrGrantError.deviceNotFound => (
+        s.t('qr_login_error_expired_title'),
+        s.t('qr_login_error_expired_subtitle'),
+      ),
+      QrGrantError.unsupportedProtocol => (
+        s.t('qr_login_error_unsupported_title'),
+        s.t('qr_login_error_provider_unsupported_subtitle'),
+      ),
+      QrGrantError.connectionInsecure => (
+        s.t('qr_login_error_insecure_title'),
+        s.t('qr_login_error_insecure_subtitle'),
+      ),
+      QrGrantError.invalidCheckCode => (
+        s.t('qr_login_error_check_code_title'),
+        s.t('qr_login_error_check_code_subtitle'),
+      ),
+      QrGrantError.connectionLost => (
+        s.t('qr_login_error_something_went_wrong'),
+        s.t('qr_login_error_connection_lost_subtitle'),
+      ),
+      QrGrantError.missingSecretsBackup ||
+      QrGrantError.deviceIdAlreadyInUse ||
+      QrGrantError.unknown => (
+        s.t('qr_login_error_something_went_wrong'),
+        s.t('qr_login_error_unexpected_subtitle'),
+      ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final (title, subtitle) = texts(error);
+    final l10n = ParallaxLocalizations.of(context);
+    final (title, subtitle) = texts(error, l10n);
     return QrStepPage(
       palette: palette,
       icon: Icons.error_rounded,
@@ -444,11 +467,11 @@ class LinkNewDeviceErrorPage extends StatelessWidget {
       buttons: [
         AccentButton(
           palette: palette,
-          label: 'Try again',
+          label: l10n.t('common_try_again'),
           icon: Icons.refresh_rounded,
           onPressed: onRetry,
         ),
-        QrOutlinedButton(label: 'Cancel', onPressed: onCancel),
+        QrOutlinedButton(label: l10n.t('common_cancel'), onPressed: onCancel),
       ],
     );
   }

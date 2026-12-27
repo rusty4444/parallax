@@ -20,6 +20,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:unifiedpush/unifiedpush.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../push_notifications.dart';
 import '../notifications/background_push.dart';
 
@@ -56,7 +57,9 @@ final unifiedPushDistributorsUrl = Uri.parse(
 String unifiedPushDistributorLabel(String packageName) => switch (packageName) {
   'io.heckel.ntfy' => 'ntfy',
   'org.unifiedpush.distributor.nextpush' => 'NextPush',
-  'org.unifiedpush.distributor.fcm' => 'FCM distributor',
+  'org.unifiedpush.distributor.fcm' => ParallaxLocalizations.current.t(
+    'platform_up_fcm_distributor',
+  ),
   'org.unifiedpush.distributor.sunup' => 'Sunup',
   'com.github.gotify' => 'Gotify',
   'org.unifiedpush.distributor.noprovider2push' => 'NoProvider2Push',
@@ -87,8 +90,8 @@ class PluginUnifiedPushApi implements UnifiedPushApi {
 
   void _requireSupported() {
     if (!_supported) {
-      throw const PushSetupException(
-        'UnifiedPush is available on Android only.',
+      throw PushSetupException(
+        ParallaxLocalizations.current.t('platform_up_android_only'),
       );
     }
   }
@@ -239,16 +242,14 @@ Future<Uri> discoverUnifiedPushGateway(
   required http.Client client,
   Duration timeout = const Duration(seconds: 10),
 }) async {
+  final l10n = ParallaxLocalizations.current;
   final uri = Uri.tryParse(endpoint);
   if (uri == null ||
       !uri.isAbsolute ||
       uri.scheme != 'https' ||
       uri.host.isEmpty ||
       uri.userInfo.isNotEmpty) {
-    throw const PushSetupException(
-      'Your distributor gave a non-HTTPS endpoint. Enter an HTTPS Matrix '
-      'gateway URL manually.',
-    );
+    throw PushSetupException(l10n.t('platform_up_non_https'));
   }
   final gateway = Uri(
     scheme: 'https',
@@ -256,12 +257,7 @@ Future<Uri> discoverUnifiedPushGateway(
     port: uri.hasPort ? uri.port : null,
     path: matrixGatewayPath,
   );
-  const unavailable = PushSetupException(
-    'Your distributor’s server does not offer a Matrix gateway. Enter a '
-    'Matrix gateway URL (for example '
-    'https://matrix.gateway.unifiedpush.org/_matrix/push/v1/notify) and '
-    'try again.',
-  );
+  final unavailable = PushSetupException(l10n.t('platform_up_no_gateway'));
   final http.StreamedResponse response;
   try {
     final request = http.Request('GET', gateway)
@@ -272,8 +268,7 @@ Future<Uri> discoverUnifiedPushGateway(
     rethrow;
   } catch (_) {
     throw PushSetupException(
-      'Couldn’t reach ${gateway.host} to check its Matrix gateway. Check your '
-      'connection, or enter a gateway URL manually.',
+      l10n.t('platform_up_gateway_unreachable', {'host': gateway.host}),
     );
   }
   Future<Uint8List> readBounded() async {
@@ -382,14 +377,12 @@ class UnifiedPushDriver
   Future<String?> getToken() async {
     final configuration = _configuration;
     if (!_active || configuration == null) throw StateError('Not initialised');
+    final l10n = ParallaxLocalizations.current;
     final installed = await _api.distributors();
     var distributor = configuration.distributor;
     if (distributor == null || !installed.contains(distributor)) {
       if (configuration.distributor != null) {
-        throw const PushSetupException(
-          'The chosen UnifiedPush distributor is no longer installed. '
-          'Choose another one.',
-        );
+        throw PushSetupException(l10n.t('platform_up_distributor_removed'));
       }
       final saved = await _api.savedDistributor();
       if (saved != null && installed.contains(saved)) {
@@ -397,15 +390,9 @@ class UnifiedPushDriver
       } else if (installed.length == 1) {
         distributor = installed.single;
       } else if (installed.isEmpty) {
-        throw const PushSetupException(
-          'No UnifiedPush distributor is installed. Install one such as '
-          'ntfy, then try again.',
-        );
+        throw PushSetupException(l10n.t('platform_up_no_distributor'));
       } else {
-        throw const PushSetupException(
-          'Choose which UnifiedPush distributor to use, then enable push '
-          'again.',
-        );
+        throw PushSetupException(l10n.t('platform_up_choose_distributor'));
       }
     }
     await _api.saveDistributor(distributor);
@@ -415,10 +402,8 @@ class UnifiedPushDriver
       await _api.register(unifiedPushInstance);
       return await pending.future.timeout(
         endpointTimeout,
-        onTimeout: () => throw const PushSetupException(
-          'Your distributor did not provide a push endpoint within 30 '
-          'seconds. Open it, make sure it is connected, then try again.',
-        ),
+        onTimeout: () =>
+            throw PushSetupException(l10n.t('platform_up_endpoint_timeout')),
       );
     } finally {
       if (identical(_pendingEndpoint, pending)) _pendingEndpoint = null;
@@ -441,8 +426,8 @@ class UnifiedPushDriver
     if (!_validEndpoint(endpoint)) {
       if (pending != null && !pending.isCompleted) {
         pending.completeError(
-          const PushSetupException(
-            'Your distributor returned an invalid endpoint.',
+          PushSetupException(
+            ParallaxLocalizations.current.t('platform_up_invalid_endpoint'),
           ),
         );
       }
@@ -464,18 +449,13 @@ class UnifiedPushDriver
     if (instance != unifiedPushInstance || !_active) return;
     final pending = _pendingEndpoint;
     if (pending == null || pending.isCompleted) return;
+    final l10n = ParallaxLocalizations.current;
     pending.completeError(
       PushSetupException(switch (reason) {
-        'network' =>
-          'Your distributor could not register: it has no network '
-              'connection. Try again when you are online.',
-        'actionRequired' =>
-          'Your distributor needs attention (for example signing in). Open '
-              'it, then try again.',
-        'vapidRequired' =>
-          'This distributor requires VAPID keys, which Matrix gateways do '
-              'not use. Choose another distributor.',
-        _ => 'Your distributor could not register Parallax. Try again.',
+        'network' => l10n.t('platform_up_reg_network'),
+        'actionRequired' => l10n.t('platform_up_reg_action_required'),
+        'vapidRequired' => l10n.t('platform_up_reg_vapid'),
+        _ => l10n.t('platform_up_reg_failed'),
       }),
     );
   }
@@ -483,9 +463,8 @@ class UnifiedPushDriver
   void _onUnregistered(String instance) {
     if (instance != unifiedPushInstance || !_active) return;
     _messages.addError(
-      const PushRegistrationRevoked(
-        'Your UnifiedPush distributor removed Parallax’s registration. '
-        'Enable push again to re-register.',
+      PushRegistrationRevoked(
+        ParallaxLocalizations.current.t('platform_up_unregistered'),
       ),
     );
   }
@@ -522,7 +501,11 @@ class UnifiedPushDriver
     final pending = _pendingEndpoint;
     _pendingEndpoint = null;
     if (pending != null && !pending.isCompleted) {
-      pending.completeError(const PushSetupException('Push was turned off.'));
+      pending.completeError(
+        PushSetupException(
+          ParallaxLocalizations.current.t('platform_up_turned_off'),
+        ),
+      );
     }
     var failed = false;
     if (_registered) {

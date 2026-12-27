@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'security_features.dart';
 import 'security_policy.dart';
@@ -57,26 +58,27 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
   Future<void> _continue() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(
-          'Are you sure you want to reset your digital identity?',
-        ),
-        content: const Text('This process is irreversible.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('sec_reset_confirm_dialog_title')),
+          content: Text(dialogL10n.t('sec_reset_confirm_dialog_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Yes, reset now'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('sec_yes_reset_now')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     setState(() => _stage = _ResetStage.form);
@@ -92,28 +94,29 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
     final approved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Approve the reset'),
-        content: Text(
-          'Your account provider needs you to confirm this reset in your '
-          'browser (${url.host}). Approve it there, then come back and '
-          'continue.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel reset'),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('sec_approve_reset_title')),
+          content: Text(
+            dialogL10n.t('sec_approve_reset_body', {'host': url.host}),
           ),
-          TextButton(
-            onPressed: () => unawaited(open(url)),
-            child: const Text('Open browser'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('I’ve approved it'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('sec_cancel_reset')),
+            ),
+            TextButton(
+              onPressed: () => unawaited(open(url)),
+              child: Text(dialogL10n.t('sec_open_browser')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('sec_ive_approved_it')),
+            ),
+          ],
+        );
+      },
     );
     return approved == true;
   }
@@ -140,10 +143,7 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
     } catch (_) {
       if (!mounted) return;
       setState(
-        () => _error =
-            'The reset did not complete. Check your account password and '
-            'connection, then try again. Keep the new phrase you saved: if '
-            'the server accepted part of the reset, it will be needed.',
+        () => _error = ParallaxLocalizations.of(context).t('sec_reset_failed'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -152,6 +152,7 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final error = Theme.of(context).colorScheme.error;
     return PopScope(
@@ -167,7 +168,7 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
                   Align(
                     alignment: Alignment.centerLeft,
                     child: IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: _busy
                           ? null
                           : () => Navigator.maybePop(context),
@@ -177,15 +178,13 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
                 const SizedBox(height: 16),
                 Icon(Icons.restart_alt_rounded, color: error, size: 40),
                 const SizedBox(height: 12),
-                Eyebrow('Digital identity', palette: p),
+                Eyebrow(l10n.t('sec_digital_identity'), palette: p),
                 const SizedBox(height: 6),
                 Text(
                   switch (_stage) {
-                    _ResetStage.explain =>
-                      'Can’t confirm? You’ll need to reset your digital '
-                          'identity.',
-                    _ResetStage.form => 'Reset your digital identity',
-                    _ResetStage.done => 'Your digital identity was reset',
+                    _ResetStage.explain => l10n.t('sec_reset_explain_title'),
+                    _ResetStage.form => l10n.t('sec_reset_form_title'),
+                    _ResetStage.done => l10n.t('sec_reset_done_title'),
                   },
                   style: TextStyle(
                     color: p.foreground,
@@ -196,17 +195,13 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
                 ),
                 const SizedBox(height: 18),
                 ...switch (_stage) {
-                  _ResetStage.explain => _explain(p),
-                  _ResetStage.form => _form(p, error),
+                  _ResetStage.explain => _explain(p, l10n),
+                  _ResetStage.form => _form(p, error, l10n),
                   _ResetStage.done => [
                     RecoveryKeyResult(
                       palette: p,
                       recoveryKey: _recoveryKey!,
-                      message:
-                          'New cross-signing keys, secret storage and key '
-                          'storage are set up. Verify your other devices '
-                          'again; people you chat with will see that your '
-                          'identity was reset.',
+                      message: l10n.t('sec_reset_done_body'),
                       onDone: () => Navigator.pop(context, true),
                     ),
                   ],
@@ -219,7 +214,7 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
     );
   }
 
-  List<Widget> _explain(AppPalette p) => [
+  List<Widget> _explain(AppPalette p, ParallaxLocalizations l10n) => [
     SecurityCard(
       palette: p,
       child: Column(
@@ -228,39 +223,32 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
           SecurityBullet(
             palette: p,
             icon: Icons.check_circle_outline,
-            text:
-                'Your account details, contacts, preferences, and chat list '
-                'will be kept',
+            text: l10n.t('sec_reset_bullet_kept'),
           ),
           SecurityBullet(
             palette: p,
             icon: Icons.history_toggle_off,
             critical: true,
-            text:
-                'You will lose any message history that’s stored only on the '
-                'server',
+            text: l10n.t('sec_reset_bullet_history'),
           ),
           SecurityBullet(
             palette: p,
             icon: Icons.visibility_outlined,
             critical: true,
-            text:
-                'Other users will see that your digital identity has been '
-                'reset',
+            text: l10n.t('sec_reset_bullet_others'),
           ),
           SecurityBullet(
             palette: p,
             icon: Icons.devices_other_outlined,
             critical: true,
-            text: 'Any devices you’re signed in to will need to be reconfirmed',
+            text: l10n.t('sec_reset_bullet_devices'),
           ),
         ],
       ),
     ),
     const SizedBox(height: 16),
     Text(
-      'Only reset your digital identity if you don’t have access to another '
-      'verified device and you don’t have your recovery key.',
+      l10n.t('sec_reset_explain_note'),
       style: TextStyle(color: p.muted, height: 1.4),
     ),
     const SizedBox(height: 22),
@@ -271,21 +259,17 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
         minimumSize: const Size.fromHeight(52),
       ),
       onPressed: _continue,
-      child: const Text('Continue'),
+      child: Text(l10n.t('common_continue')),
     ),
   ];
 
-  List<Widget> _form(AppPalette p, Color error) => [
+  List<Widget> _form(AppPalette p, Color error, ParallaxLocalizations l10n) => [
     if (secureError != null)
       Text(secureError!, style: TextStyle(color: error))
     else if (!secureReady)
       const Center(child: CircularProgressIndicator())
     else ...[
-      Text(
-        '1. Save a new recovery phrase. It replaces your old recovery key '
-        'and is shown before anything changes.',
-        style: TextStyle(color: p.foreground),
-      ),
+      Text(l10n.t('sec_reset_step_1'), style: TextStyle(color: p.foreground)),
       const SizedBox(height: 12),
       RecoveryPhraseConfirmation(
         phrase: _phrase,
@@ -295,8 +279,7 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
       ),
       const SizedBox(height: 20),
       Text(
-        '2. Type $resetConfirmationWord to confirm you understand this '
-        'cannot be undone.',
+        l10n.t('sec_reset_step_2', {'word': resetConfirmationWord}),
         style: TextStyle(color: p.foreground),
       ),
       TextField(
@@ -307,15 +290,14 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
         enableSuggestions: false,
         textCapitalization: TextCapitalization.characters,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(
-          labelText: 'Type $resetConfirmationWord',
+        decoration: InputDecoration(
+          labelText: l10n.t('sec_type_word_label', {
+            'word': resetConfirmationWord,
+          }),
         ),
       ),
       const SizedBox(height: 20),
-      Text(
-        '3. Enter your account password to continue.',
-        style: TextStyle(color: p.foreground),
-      ),
+      Text(l10n.t('sec_reset_step_3'), style: TextStyle(color: p.foreground)),
       TextField(
         key: const ValueKey('security.resetPassword'),
         controller: _password,
@@ -323,11 +305,9 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
         obscureText: true,
         autocorrect: false,
         enableSuggestions: false,
-        decoration: const InputDecoration(
-          labelText: 'Account password',
-          helperText:
-              'Leave blank if you sign in through a browser; you’ll be asked '
-              'to approve the reset there.',
+        decoration: InputDecoration(
+          labelText: l10n.t('sec_account_password'),
+          helperText: l10n.t('sec_account_password_helper'),
           helperMaxLines: 3,
         ),
       ),
@@ -344,14 +324,17 @@ class _ResetIdentityScreenState extends State<ResetIdentityScreen>
         ),
         onPressed: _canReset ? _reset : null,
         icon: const Icon(Icons.restart_alt_rounded),
-        label: Text(_busy ? 'Resetting…' : 'Reset digital identity'),
+        label: Text(
+          _busy
+              ? l10n.t('sec_resetting')
+              : l10n.t('sec_reset_digital_identity'),
+        ),
       ),
       if (_busy)
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Text(
-            'Creating new cross-signing keys, secret storage and key '
-            'storage. Keep Parallax open.',
+            l10n.t('sec_reset_in_progress_note'),
             style: TextStyle(color: p.muted),
           ),
         ),

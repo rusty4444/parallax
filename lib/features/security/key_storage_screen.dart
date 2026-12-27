@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'security_features.dart';
 import 'security_ui.dart';
@@ -29,27 +30,27 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
     if (_busy) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Are you sure you want to delete key storage?'),
-        content: const Text(
-          'You will lose your encrypted chat history if you remove all your '
-          'devices.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('sec_delete_key_storage_dialog_title')),
+          content: Text(dialogL10n.t('sec_delete_key_storage_dialog_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('common_delete')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     setState(() {
@@ -62,9 +63,9 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Key storage was not fully deleted. Check your connection and '
-              'try again.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('sec_delete_key_storage_failed'),
         );
       }
     } finally {
@@ -74,6 +75,7 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final error = Theme.of(context).colorScheme.error;
     return PopScope(
@@ -88,7 +90,7 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    tooltip: 'Back',
+                    tooltip: l10n.t('common_back'),
                     onPressed: _busy ? null : () => Navigator.maybePop(context),
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
@@ -96,11 +98,10 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
                 const SizedBox(height: 16),
                 Icon(Icons.cloud_off_outlined, color: error, size: 40),
                 const SizedBox(height: 12),
-                Eyebrow('Key storage', palette: p),
+                Eyebrow(l10n.t('sec_key_storage'), palette: p),
                 const SizedBox(height: 6),
                 Text(
-                  'Are you sure you want to turn off key storage and delete '
-                  'it?',
+                  l10n.t('sec_disable_key_storage_title'),
                   style: TextStyle(
                     color: p.foreground,
                     fontSize: 25,
@@ -115,9 +116,7 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Deleting key storage removes your message keys from '
-                        'the server and turns off the following security '
-                        'features:',
+                        l10n.t('sec_disable_key_storage_intro'),
                         style: TextStyle(color: p.foreground),
                       ),
                       const SizedBox(height: 8),
@@ -125,24 +124,20 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
                         palette: p,
                         icon: Icons.history_toggle_off,
                         critical: true,
-                        text:
-                            'You will not have encrypted message history on '
-                            'new devices',
+                        text: l10n.t('sec_disable_key_storage_bullet_history'),
                       ),
                       SecurityBullet(
                         palette: p,
                         icon: Icons.lock_outline,
                         critical: true,
-                        text:
-                            'You will lose access to your encrypted messages '
-                            'if you are signed out of Parallax everywhere',
+                        text: l10n.t(
+                          'sec_disable_key_storage_bullet_signed_out',
+                        ),
                       ),
                       SecurityBullet(
                         palette: p,
                         icon: Icons.key_outlined,
-                        text:
-                            'Your recovery key still confirms your digital '
-                            'identity on new devices',
+                        text: l10n.t('sec_disable_key_storage_bullet_recovery'),
                       ),
                     ],
                   ),
@@ -159,7 +154,11 @@ class _DisableKeyStorageScreenState extends State<DisableKeyStorageScreen> {
                     minimumSize: const Size.fromHeight(52),
                   ),
                   onPressed: _busy ? null : _delete,
-                  child: Text(_busy ? 'Deleting…' : 'Delete key storage'),
+                  child: Text(
+                    _busy
+                        ? l10n.t('sec_deleting')
+                        : l10n.t('sec_delete_key_storage'),
+                  ),
                 ),
               ],
             ),

@@ -5,6 +5,7 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../packs/pack_image.dart';
 import '../packs/pack_model.dart';
 import '../../message_copy_targets.dart';
@@ -126,8 +127,10 @@ class _MessageContentViewState extends State<MessageContentView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final entry = widget.entry;
     final key = (
+      l10n.locale,
       entry.id,
       entry.body,
       entry.formattedBody,
@@ -144,13 +147,13 @@ class _MessageContentViewState extends State<MessageContentView> {
     );
     if (key != _key || _built == null) {
       _disposeRecognizers();
-      _built = _build();
+      _built = _build(l10n);
       _key = key;
     }
     return _built!;
   }
 
-  Widget _build() {
+  Widget _build(ParallaxLocalizations l10n) {
     final entry = widget.entry;
     final palette = widget.palette;
     final muted = entry.mine
@@ -164,7 +167,7 @@ class _MessageContentViewState extends State<MessageContentView> {
     if (entry.redacted) {
       return _StatusLine(
         icon: Icons.delete_outline_rounded,
-        text: 'Message removed',
+        text: l10n.t('common_message_removed'),
         style: widget.style.copyWith(color: muted, fontStyle: FontStyle.italic),
       );
     }
@@ -172,7 +175,7 @@ class _MessageContentViewState extends State<MessageContentView> {
       case EntryKind.redacted:
         return _StatusLine(
           icon: Icons.delete_outline_rounded,
-          text: 'Message removed',
+          text: l10n.t('common_message_removed'),
           style: widget.style.copyWith(
             color: muted,
             fontStyle: FontStyle.italic,
@@ -202,6 +205,7 @@ class _MessageContentViewState extends State<MessageContentView> {
           ]
         : const <InlineSpan>[];
     final renderer = _Renderer(
+      l10n: l10n,
       base: base,
       palette: palette,
       mine: entry.mine,
@@ -274,24 +278,25 @@ class _UndecryptableView extends StatelessWidget {
   final Color muted;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _StatusLine(
-        icon: Icons.hourglass_empty_rounded,
-        text: 'Waiting for this message',
-        style: style.copyWith(color: muted, fontStyle: FontStyle.italic),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        'Unable to decrypt. This device doesn’t have the key yet — it can '
-        'arrive from your other devices or key backup once this device is '
-        'verified.',
-        style: style.copyWith(color: muted, fontSize: 12, height: 1.3),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _StatusLine(
+          icon: Icons.hourglass_empty_rounded,
+          text: l10n.t('rich_timeline_waiting_for_message'),
+          style: style.copyWith(color: muted, fontStyle: FontStyle.italic),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.t('rich_timeline_unable_to_decrypt_detail'),
+          style: style.copyWith(color: muted, fontSize: 12, height: 1.3),
+        ),
+      ],
+    );
+  }
 }
 
 /// Inline rendering context.
@@ -323,6 +328,7 @@ class _Ctx {
 
 class _Renderer {
   _Renderer({
+    required this.l10n,
     required this.base,
     required this.palette,
     required this.mine,
@@ -338,6 +344,7 @@ class _Renderer {
     this.largeEmoji = true,
   });
 
+  final ParallaxLocalizations l10n;
   final TextStyle base;
   final AppPalette palette;
   final bool mine;
@@ -765,7 +772,9 @@ class _Renderer {
     } else {
       label = link.identifier.startsWith('#')
           ? link.identifier
-          : (visible.isNotEmpty && !visible.contains('://') ? visible : 'Room');
+          : (visible.isNotEmpty && !visible.contains('://')
+                ? visible
+                : l10n.t('rich_timeline_room_pill_fallback'));
     }
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,
@@ -937,7 +946,7 @@ class _Renderer {
         depth + 1,
       );
     } else {
-      summaryBlock.addText('Details', ctx);
+      summaryBlock.addText(l10n.t('rich_timeline_details_summary'), ctx);
     }
     final body = _BlockBuilder(this);
     _visitAll(

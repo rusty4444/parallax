@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'gif_catalog.dart';
 
@@ -74,9 +75,8 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => _error = 'The GIF catalogue isn’t available in this build.',
-      );
+      final l10n = ParallaxLocalizations.of(context);
+      setState(() => _error = l10n.t('gif_catalog_unavailable'));
     }
   }
 
@@ -107,33 +107,41 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('GIF artwork licenses'),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              'Animated Noto Emoji by Google and the Noto Emoji contributors, '
-              'licensed under CC BY 4.0.\n\n'
-              '${noto.isEmpty ? 'https://creativecommons.org/licenses/by/4.0/' : noto}\n\n'
-              'Animated Fluent Emoji by Microsoft, licensed under the MIT '
-              'License.\n\n$fluent',
-              style: TextStyle(color: p.foreground, fontSize: 12, height: 1.4),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('gif_licenses_title')),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: SelectableText(
+                'Animated Noto Emoji by Google and the Noto Emoji contributors, '
+                'licensed under CC BY 4.0.\n\n'
+                '${noto.isEmpty ? 'https://creativecommons.org/licenses/by/4.0/' : noto}\n\n'
+                'Animated Fluent Emoji by Microsoft, licensed under the MIT '
+                'License.\n\n$fluent',
+                style: TextStyle(
+                  color: p.foreground,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(dialogL10n.t('common_close')),
+            ),
+          ],
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final media = MediaQuery.of(context);
     final height = (media.size.height * 0.62).clamp(300.0, 560.0);
@@ -149,10 +157,12 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(
                 children: [
-                  Expanded(child: Eyebrow('Animated emoji', palette: p)),
+                  Expanded(
+                    child: Eyebrow(l10n.t('gif_animated_emoji'), palette: p),
+                  ),
                   if (results != null)
                     Text(
-                      '${results.length} reactions',
+                      l10n.t('gif_reactions_count', {'count': results.length}),
                       style: TextStyle(color: p.muted, fontSize: 11),
                     ),
                 ],
@@ -169,7 +179,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
                 maxLength: 50,
                 style: TextStyle(color: p.foreground, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search animated emoji',
+                  hintText: l10n.t('gif_search_hint'),
                   counterText: '',
                   hintStyle: TextStyle(color: p.muted),
                   prefixIcon: Icon(Icons.search_rounded, color: p.secondary),
@@ -178,7 +188,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
                     builder: (context, value, _) => value.text.isEmpty
                         ? const SizedBox.shrink()
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: l10n.t('gif_clear_search'),
                             icon: Icon(Icons.close_rounded, color: p.secondary),
                             onPressed: () {
                               _queryController.clear();
@@ -208,7 +218,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
                 ),
               ),
             ),
-            Expanded(child: _body(p, results)),
+            Expanded(child: _body(l10n, p, results)),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: Wrap(
@@ -217,7 +227,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
                 spacing: 8,
                 children: [
                   Text(
-                    'Tap to send · works offline',
+                    l10n.t('gif_footer_hint'),
                     style: TextStyle(color: p.muted, fontSize: 11),
                   ),
                   InkWell(
@@ -244,7 +254,11 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
     );
   }
 
-  Widget _body(AppPalette p, List<GifItem>? results) {
+  Widget _body(
+    ParallaxLocalizations l10n,
+    AppPalette p,
+    List<GifItem>? results,
+  ) {
     if (_error != null) {
       return Center(
         child: Padding(
@@ -271,7 +285,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Text(
-            'No reactions match “${_query.trim()}”.',
+            l10n.t('gif_no_matches', {'query': _query.trim()}),
             textAlign: TextAlign.center,
             style: TextStyle(color: p.muted, height: 1.4),
           ),
@@ -291,7 +305,7 @@ class _GifPickerSheetState extends State<GifPickerSheet> {
         final gif = results[index];
         return Semantics(
           button: true,
-          label: 'GIF: ${gif.label}',
+          label: l10n.t('gif_semantics_label', {'label': gif.label}),
           excludeSemantics: true,
           child: Tooltip(
             message: gif.label,

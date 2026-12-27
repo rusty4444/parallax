@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../home/room_list_tile.dart';
 import '../reactions/message_previews.dart';
@@ -126,15 +127,15 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     });
   }
 
-  String _roomName(String roomId) {
+  String _roomName(ParallaxLocalizations l10n, String roomId) {
     for (final room in widget.backend.rooms) {
       if (room.id == roomId) {
         return roomId == _features?.noteToSelfRoomId
-            ? noteToSelfTitle
+            ? l10n.t('saved_note_to_self')
             : room.name;
       }
     }
-    return 'Unknown room';
+    return l10n.t('saved_unknown_room');
   }
 
   bool _roomOpenable(String roomId) =>
@@ -146,7 +147,10 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     if (!_roomOpenable(bookmark.roomId) ||
         (load is _Loaded &&
             load.result.status == SavedEventStatus.roomUnavailable)) {
-      showSavedSnack(context, 'You’re no longer in this room.');
+      showSavedSnack(
+        context,
+        ParallaxLocalizations.of(context).t('saved_no_longer_in_room'),
+      );
       return;
     }
     final navigation = timelineNavigationOf(widget.backend);
@@ -165,7 +169,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     if (!focused) {
       showSavedSnack(
         context,
-        'Couldn’t jump to that message. Opening the room instead.',
+        ParallaxLocalizations.of(context).t('saved_jump_failed'),
       );
     }
     final open = widget.onOpenRoom;
@@ -189,18 +193,22 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
       await features.setSaved(bookmark.roomId, bookmark.eventId, saved: false);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showSavedSnack(context, 'Couldn’t remove this saved message.');
+        showSavedSnack(
+          context,
+          ParallaxLocalizations.of(context).t('saved_remove_error'),
+        );
       }
       return false;
     }
     if (!mounted || !_owner.isCurrent) return true;
+    final l10n = ParallaxLocalizations.of(context);
     setState(() => _removed.add(_key(bookmark)));
     messenger?.removeCurrentSnackBar();
     messenger?.showSnackBar(
       SnackBar(
-        content: const Text('Removed from saved messages'),
+        content: Text(l10n.t('saved_removed_from_saved')),
         action: SnackBarAction(
-          label: 'Undo',
+          label: l10n.t('saved_undo'),
           onPressed: () => unawaited(_undo(features, bookmark)),
         ),
       ),
@@ -221,7 +229,10 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showSavedSnack(context, 'Couldn’t restore this saved message.');
+        showSavedSnack(
+          context,
+          ParallaxLocalizations.of(context).t('saved_restore_error'),
+        );
       }
     }
   }
@@ -230,31 +241,34 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.open_in_new_rounded),
-              title: const Text('Go to message'),
-              onTap: () => Navigator.pop(sheetContext, 'open'),
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.bookmark_remove_outlined,
-                color: Theme.of(sheetContext).colorScheme.error,
+      builder: (sheetContext) {
+        final l10n = ParallaxLocalizations.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.open_in_new_rounded),
+                title: Text(l10n.t('saved_go_to_message')),
+                onTap: () => Navigator.pop(sheetContext, 'open'),
               ),
-              title: Text(
-                'Remove from saved',
-                style: TextStyle(
+              ListTile(
+                leading: Icon(
+                  Icons.bookmark_remove_outlined,
                   color: Theme.of(sheetContext).colorScheme.error,
                 ),
+                title: Text(
+                  l10n.t('saved_remove_from_saved'),
+                  style: TextStyle(
+                    color: Theme.of(sheetContext).colorScheme.error,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'remove'),
               ),
-              onTap: () => Navigator.pop(sheetContext, 'remove'),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
     if (!mounted || !_owner.isCurrent) return;
     switch (choice) {
@@ -267,6 +281,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final features = _features;
     return Scaffold(
@@ -300,15 +315,15 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: l10n.t('common_back'),
                           onPressed: () => Navigator.maybePop(context),
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
                         const SizedBox(height: 14),
-                        Eyebrow('Saved', palette: p),
+                        Eyebrow(l10n.t('saved_eyebrow'), palette: p),
                         const SizedBox(height: 4),
                         Text(
-                          'Saved messages',
+                          l10n.t('saved_messages_title'),
                           style: TextStyle(
                             color: p.foreground,
                             fontSize: 34,
@@ -323,7 +338,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                             child: Row(
                               children: [
                                 _RoomChip(
-                                  label: 'All rooms',
+                                  label: l10n.t('saved_all_rooms'),
                                   selected: filter == null,
                                   palette: p,
                                   onTap: () =>
@@ -331,7 +346,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                                 ),
                                 for (final roomId in roomIds)
                                   _RoomChip(
-                                    label: _roomName(roomId),
+                                    label: _roomName(l10n, roomId),
                                     selected: filter == roomId,
                                     palette: p,
                                     onTap: () =>
@@ -363,10 +378,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                                       0,
                                     ),
                                     child: Text(
-                                      'Saved messages sync across your '
-                                      'devices. Only links to them are '
-                                      'stored on your homeserver, never their '
-                                      'text. Swipe a message to remove it.',
+                                      l10n.t('saved_messages_footer'),
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: p.muted,
@@ -402,7 +414,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                                   child: _SavedTile(
                                     bookmark: bookmark,
                                     load: _loads[key] ?? const _Loading(),
-                                    roomName: _roomName(bookmark.roomId),
+                                    roomName: _roomName(l10n, bookmark.roomId),
                                     palette: p,
                                     busy: _opening == key,
                                     onTap: () {
@@ -492,26 +504,26 @@ class _SavedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final (title, preview, time, muted) = switch (load) {
-      _Loading() => ('Loading…', '', bookmark.savedAt, true),
+      _Loading() => (l10n.t('common_loading'), '', bookmark.savedAt, true),
       _Failed() => (
-        'Couldn’t load this message',
-        'Tap to try again.',
+        l10n.t('saved_load_failed_title'),
+        l10n.t('saved_load_failed_subtitle'),
         bookmark.savedAt,
         true,
       ),
       _Loaded(:final result) => switch (result.status) {
         SavedEventStatus.roomUnavailable => (
-          'Room unavailable',
-          'You’re no longer in this room. Rejoin it to see this message, or '
-              'remove it from saved messages.',
+          l10n.t('saved_room_unavailable_title'),
+          l10n.t('saved_room_unavailable_subtitle'),
           bookmark.savedAt,
           true,
         ),
         SavedEventStatus.notFound => (
-          'Message unavailable',
-          'This message may have been deleted.',
+          l10n.t('saved_message_unavailable_title'),
+          l10n.t('saved_message_unavailable_subtitle'),
           bookmark.savedAt,
           true,
         ),
@@ -627,44 +639,45 @@ class _EmptySaved extends StatelessWidget {
   final AppPalette palette;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, viewport) => SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: viewport.maxHeight),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(35),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.bookmark_border_rounded,
-                  size: 50,
-                  color: palette.secondary,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'No saved messages yet',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: palette.foreground,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (context, viewport) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: viewport.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(35),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.bookmark_border_rounded,
+                    size: 50,
+                    color: palette.secondary,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Long-press any message and choose Save to keep it here. '
-                  'Saved messages sync across your devices; only links to '
-                  'them are stored, never their text.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: palette.muted, height: 1.4),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Text(
+                    l10n.t('saved_no_saved_messages'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: palette.foreground,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.t('saved_no_saved_messages_body'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: palette.muted, height: 1.4),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

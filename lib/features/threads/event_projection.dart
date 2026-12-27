@@ -1,6 +1,7 @@
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../message_text.dart';
 import '../../timeline_kinds.dart';
 
@@ -37,11 +38,12 @@ ChatEntry projectStandaloneEvent(matrix.Event event) {
   final thread = (event.unsigned?['m.relations'] as Map?)?['m.thread'] as Map?;
   final threadLatest = thread?['latest_event'] as Map?;
   final threadLatestContent = threadLatest?['content'] as Map?;
+  final l10n = ParallaxLocalizations.current;
   final rawBody = content['body'];
   final body = redacted
-      ? 'Message removed'
+      ? l10n.t('common_message_removed')
       : event.type == matrix.EventTypes.Encrypted
-      ? '🔒 Unable to decrypt this message'
+      ? l10n.t('threads_unable_to_decrypt')
       : kind == EntryKind.state || kind == EntryKind.call
       ? _fallback(event)
       : visibleMessageBody(
@@ -97,19 +99,23 @@ String _fallback(matrix.Event event) {
 }
 
 /// Short one-line preview of an entry for lists and chips.
-String entryPreview(ChatEntry entry) {
-  if (entry.redacted) return 'Message removed';
+String entryPreview(ChatEntry entry, {ParallaxLocalizations? l10n}) {
+  final loc = l10n ?? ParallaxLocalizations.current;
+  if (entry.redacted) return loc.t('common_message_removed');
   final body = entry.body.trim().replaceAll(RegExp(r'\s+'), ' ');
   return switch (entry.kind) {
-    EntryKind.image => body.isEmpty ? 'Image' : '🖼 $body',
-    EntryKind.video => body.isEmpty ? 'Video' : '🎬 $body',
-    EntryKind.audio => body.isEmpty ? 'Audio' : '🎵 $body',
-    EntryKind.voice => 'Voice message',
-    EntryKind.file => body.isEmpty ? 'File' : '📎 $body',
-    EntryKind.sticker => 'Sticker',
-    EntryKind.location => 'Location',
-    EntryKind.poll => body.isEmpty ? 'Poll' : '📊 $body',
+    EntryKind.image =>
+      body.isEmpty ? loc.t('threads_preview_image') : '🖼 $body',
+    EntryKind.video =>
+      body.isEmpty ? loc.t('threads_preview_video') : '🎬 $body',
+    EntryKind.audio =>
+      body.isEmpty ? loc.t('threads_preview_audio') : '🎵 $body',
+    EntryKind.voice => loc.t('threads_preview_voice'),
+    EntryKind.file => body.isEmpty ? loc.t('threads_preview_file') : '📎 $body',
+    EntryKind.sticker => loc.t('threads_preview_sticker'),
+    EntryKind.location => loc.t('threads_preview_location'),
+    EntryKind.poll => body.isEmpty ? loc.t('threads_preview_poll') : '📊 $body',
     EntryKind.emote => '* ${entry.senderLabel} $body',
-    _ => body.isEmpty ? 'Message' : body,
+    _ => body.isEmpty ? loc.t('common_message') : body,
   };
 }

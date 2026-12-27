@@ -15,6 +15,7 @@ import 'features/notifications/notification_renderer.dart'
     show darwinGenericMarkReadCategory, darwinNotificationCategories;
 import 'features/platform/background_connection.dart';
 import 'features/platform/unified_push.dart';
+import 'l10n/app_localizations.dart';
 
 /// How push messages reach this device.
 enum PushProvider {
@@ -31,7 +32,9 @@ enum PushProvider {
 
 extension PushProviderLabel on PushProvider {
   String get label => switch (this) {
-    PushProvider.inApp => 'Built in',
+    PushProvider.inApp => ParallaxLocalizations.current.t(
+      'backend_push_provider_built_in',
+    ),
     PushProvider.firebase => 'Firebase',
     PushProvider.unifiedPush => 'UnifiedPush',
   };
@@ -166,17 +169,18 @@ class PushConfiguration {
         url.userInfo.isNotEmpty ||
         url.hasQuery ||
         url.hasFragment) {
-      return 'Set your own HTTPS Matrix push gateway URL (no credentials, query or fragment).';
+      return ParallaxLocalizations.current.t('backend_push_issue_gateway_url');
     }
     if (url.path != '/_matrix/push/v1/notify' &&
         !url.path.endsWith('/_matrix/push/v1/notify')) {
-      return 'Gateway URL must end in /_matrix/push/v1/notify.';
+      return ParallaxLocalizations.current.t('backend_push_issue_gateway_path');
     }
     return null;
   }
 
   List<String> get issues {
     if (isInApp) return const [];
+    final l10n = ParallaxLocalizations.current;
     if (isUnifiedPush) {
       final issues = <String>[];
       if (gatewayUrl != null) {
@@ -189,7 +193,7 @@ class PushConfiguration {
               !RegExp(
                 r'^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$',
               ).hasMatch(value))) {
-        issues.add('Choose an installed UnifiedPush distributor.');
+        issues.add(l10n.t('backend_push_issue_choose_distributor'));
       }
       return List.unmodifiable(issues);
     }
@@ -198,9 +202,7 @@ class PushConfiguration {
     if (gatewayIssue != null) issues.add(gatewayIssue);
     if (appId.length > 64 ||
         !RegExp(r'^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$').hasMatch(appId)) {
-      issues.add(
-        'Set a reverse-DNS Matrix pusher app ID matching your gateway (maximum 64 characters).',
-      );
+      issues.add(l10n.t('backend_push_issue_app_id'));
     }
     final options = firebaseOptions;
     if (options == null ||
@@ -208,16 +210,12 @@ class PushConfiguration {
         options.projectId.trim().isEmpty ||
         options.messagingSenderId.trim().isEmpty ||
         options.appId.trim().isEmpty) {
-      issues.add(
-        'Supply your own FirebaseOptions: API key, Android app ID, messaging sender ID and project ID.',
-      );
+      issues.add(l10n.t('backend_push_issue_firebase_options'));
     } else if (!RegExp(r'^\d+$').hasMatch(options.messagingSenderId) ||
         !RegExp(
           '^1:${RegExp.escape(options.messagingSenderId)}:android:[a-fA-F0-9]+\$',
         ).hasMatch(options.appId)) {
-      issues.add(
-        'Firebase Android app ID must belong to the supplied messaging sender ID. Use the same Firebase project as your gateway.',
-      );
+      issues.add(l10n.t('backend_push_issue_firebase_app_id'));
     }
     return List.unmodifiable(issues);
   }
@@ -351,8 +349,10 @@ class PushEnvelope {
     required this.roomId,
     this.eventId,
   });
-  static const notificationTitle = 'New message';
-  static const notificationBody = 'Open Parallax to read your messages.';
+  static String get notificationTitle =>
+      ParallaxLocalizations.current.t('backend_push_notification_title');
+  static String get notificationBody =>
+      ParallaxLocalizations.current.t('backend_push_notification_body');
   final String registrationId;
   final String roomId;
   final String? eventId;
@@ -529,7 +529,7 @@ class PushCleanupException implements Exception {
   const PushCleanupException();
   @override
   String toString() =>
-      'Push is locally disabled, but cleanup failed. Retry before signing out; remove this device pusher in your homeserver settings if necessary.';
+      ParallaxLocalizations.current.t('backend_push_cleanup_failed');
 }
 
 class _OwnedRegistration {
@@ -579,8 +579,7 @@ class PushNotifications extends ChangeNotifier {
   final _subscriptions = <StreamSubscription<dynamic>>[];
   Future<void> _tail = Future<void>.value();
   PushStatus _status = PushStatus.disabled;
-  String _message =
-      'Push is off. Use only your own gateway and Firebase project.';
+  String _message = ParallaxLocalizations.current.t('backend_push_status_off');
   bool _enabled = false;
   bool _disposed = false;
 
@@ -703,7 +702,9 @@ class PushNotifications extends ChangeNotifier {
             ? PushStatus.disabled
             : PushStatus.configurationRequired,
         configuration.isComplete
-            ? 'Configured but off. Review consent to enable push.'
+            ? ParallaxLocalizations.current.t(
+                'backend_push_status_configured_off',
+              )
             : configuration.issues.join('\n'),
       );
     });
@@ -730,7 +731,7 @@ class PushNotifications extends ChangeNotifier {
     if (_session == null) {
       _emit(
         PushStatus.signedOut,
-        'Sign in to a Matrix account before enabling push.',
+        ParallaxLocalizations.current.t('backend_push_status_signed_out'),
       );
       return Future<void>.value();
     }
@@ -739,13 +740,14 @@ class PushNotifications extends ChangeNotifier {
     _clearQueuedRenders();
     final unifiedPush = _configuration.isUnifiedPush;
     final inApp = _configuration.isInApp;
+    final l10n = ParallaxLocalizations.current;
     _emit(
       PushStatus.starting,
       inApp
-          ? 'Turning on notifications…'
+          ? l10n.t('backend_push_status_turning_on')
           : unifiedPush
-          ? 'Requesting notification permission and registering with your UnifiedPush distributor…'
-          : 'Requesting notification permission and registering your device…',
+          ? l10n.t('backend_push_status_registering_unified_push')
+          : l10n.t('backend_push_status_registering_device'),
     );
     return _enqueue(() async {
       if (!_current(generation)) return;
@@ -765,11 +767,14 @@ class PushNotifications extends ChangeNotifier {
           _enabled = false;
           await _cleanup();
           if (generation == _generation) {
+            final currentL10n = ParallaxLocalizations.current;
             _emit(
               PushStatus.permissionDenied,
               inApp
-                  ? 'Notifications are blocked. Allow them for Parallax in $_systemSettingsName, then turn them on again.'
-                  : 'Notifications are blocked. Allow them in Android app settings, then enable push again.',
+                  ? currentL10n.t('backend_push_status_blocked_in_app', {
+                      'settings': _systemSettingsName,
+                    })
+                  : currentL10n.t('backend_push_status_blocked_android'),
             );
           }
           return;
@@ -791,15 +796,20 @@ class PushNotifications extends ChangeNotifier {
           return;
         }
         if (generation == _generation) {
+          final currentL10n = ParallaxLocalizations.current;
           _emit(
             PushStatus.error,
             error is PushSetupException
-                ? '${error.message} No delivery is confirmed.'
+                ? currentL10n.t('backend_push_error_setup_unconfirmed', {
+                    'message': error.message,
+                  })
                 : inApp
-                ? 'Notifications could not start. Allow notifications for Parallax in $_systemSettingsName, then try again.'
+                ? currentL10n.t('backend_push_error_in_app_start', {
+                    'settings': _systemSettingsName,
+                  })
                 : unifiedPush
-                ? 'UnifiedPush could not start. Check your distributor app (for example ntfy), its Matrix gateway, notification permission and homeserver connectivity. No delivery is confirmed.'
-                : 'Push could not start. Check your Firebase Android app, gateway/project pairing, permission and homeserver connectivity. No delivery is confirmed.',
+                ? currentL10n.t('backend_push_error_unified_push_start')
+                : currentL10n.t('backend_push_error_firebase_start'),
           );
         }
       }
@@ -829,7 +839,10 @@ class PushNotifications extends ChangeNotifier {
         _latestToken = token;
         final revision = ++_tokenRevision;
         _activeRegistration = null;
-        _emit(PushStatus.starting, 'Updating your push registration…');
+        _emit(
+          PushStatus.starting,
+          ParallaxLocalizations.current.t('backend_push_status_updating'),
+        );
         _backgroundJob(
           () => _registerToken(token, generation, revision, driver),
           generation,
@@ -1088,7 +1101,7 @@ class PushNotifications extends ChangeNotifier {
             _emit(
               PushStatus.error,
               failureMessage ??
-                  'Push stopped after a registration or notification failure. Retry cleanup, check your configuration and enable again.',
+                  ParallaxLocalizations.current.t('backend_push_error_stopped'),
             );
           }
         }
@@ -1132,8 +1145,8 @@ class PushNotifications extends ChangeNotifier {
       );
       if (!_current(generation) || revision != _tokenRevision) return;
       if (configuration.gatewayUrl == null || !configuration.isComplete) {
-        throw const PushSetupException(
-          'No usable Matrix push gateway was found for this endpoint.',
+        throw PushSetupException(
+          ParallaxLocalizations.current.t('backend_push_error_no_gateway'),
         );
       }
     }
@@ -1169,17 +1182,20 @@ class PushNotifications extends ChangeNotifier {
     if (!_current(generation) || revision != _tokenRevision) return;
     _latestToken = token;
     _activeRegistration = registration;
+    final l10n = ParallaxLocalizations.current;
     _emit(
       PushStatus.active,
       configuration.isInApp
           ? (driver is InAppPushDriver && !driver.connected
                 ? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android
-                      ? 'Notifications are on, but Android did not allow the background connection, so they arrive only while Parallax is running.'
-                      : 'Notifications are on. They arrive while Parallax is running; iPhone, iPad and Mac do not allow the persistent background connection Android uses.')
-                : 'Notifications are on. Parallax stays connected to your homeserver in the background.')
+                      ? l10n.t('backend_push_active_in_app_android_foreground')
+                      : l10n.t('backend_push_active_in_app_apple_foreground'))
+                : l10n.t('backend_push_active_in_app_background'))
           : configuration.isUnifiedPush
-          ? 'Notifications are on through UnifiedPush via ${configuration.gatewayUrl!.host}.'
-          : 'Device registered. Live push delivery has not been verified.',
+          ? l10n.t('backend_push_active_unified_push', {
+              'host': configuration.gatewayUrl!.host,
+            })
+          : l10n.t('backend_push_active_firebase'),
     );
   }
 
@@ -1249,7 +1265,7 @@ class PushNotifications extends ChangeNotifier {
     final generation = _generation;
     _emit(
       PushStatus.disabled,
-      'Push is off. No new registration or navigation is allowed.',
+      ParallaxLocalizations.current.t('backend_push_status_disabled'),
     );
     return _enqueue(() async {
       try {
@@ -1522,14 +1538,17 @@ NotificationResponse normalisePushNotificationResponse(
 }
 
 /// Where this platform's user allows Parallax's notifications.
-String get _systemSettingsName => kIsWeb
-    ? 'your browser settings'
-    : switch (defaultTargetPlatform) {
-        TargetPlatform.windows => 'Windows Settings',
-        TargetPlatform.macOS => 'System Settings',
-        TargetPlatform.iOS => 'the Settings app',
-        _ => 'Android settings',
-      };
+String get _systemSettingsName {
+  final l10n = ParallaxLocalizations.current;
+  return kIsWeb
+      ? l10n.t('backend_system_settings_browser')
+      : switch (defaultTargetPlatform) {
+          TargetPlatform.windows => l10n.t('backend_system_settings_windows'),
+          TargetPlatform.macOS => l10n.t('backend_system_settings_macos'),
+          TargetPlatform.iOS => l10n.t('backend_system_settings_ios'),
+          _ => l10n.t('backend_system_settings_android'),
+        };
+}
 
 /// Windows and macOS deliver every notification action to the running app
 /// instead of a background isolate.
@@ -1593,37 +1612,43 @@ Future<void> initializePushLocalNotifications(
   if (initialized != true) throw StateError('Local notifications unavailable');
 }
 
-const _genericAndroidDetails = AndroidNotificationDetails(
-  'parallax_messages_v1',
-  'Messages',
-  channelDescription: 'Generic Parallax message alerts',
-  importance: Importance.high,
-  priority: Priority.high,
-  visibility: NotificationVisibility.private,
-  category: AndroidNotificationCategory.message,
-  color: Color(0xFFFF5A36),
-);
+AndroidNotificationDetails get _genericAndroidDetails {
+  final l10n = ParallaxLocalizations.current;
+  return AndroidNotificationDetails(
+    'parallax_messages_v1',
+    l10n.t('common_messages'),
+    channelDescription: l10n.t('backend_push_channel_description'),
+    importance: Importance.high,
+    priority: Priority.high,
+    visibility: NotificationVisibility.private,
+    category: AndroidNotificationCategory.message,
+    color: const Color(0xFFFF5A36),
+  );
+}
 
 /// "Mark as read" brings Parallax forward: receipts need the live, verified
 /// Matrix session, which a background isolate does not have.
-const _markReadAndroidDetails = AndroidNotificationDetails(
-  'parallax_messages_v1',
-  'Messages',
-  channelDescription: 'Generic Parallax message alerts',
-  importance: Importance.high,
-  priority: Priority.high,
-  visibility: NotificationVisibility.private,
-  category: AndroidNotificationCategory.message,
-  color: Color(0xFFFF5A36),
-  actions: [
-    AndroidNotificationAction(
-      pushMarkReadActionId,
-      'Mark as read',
-      showsUserInterface: true,
-      cancelNotification: true,
-    ),
-  ],
-);
+AndroidNotificationDetails get _markReadAndroidDetails {
+  final l10n = ParallaxLocalizations.current;
+  return AndroidNotificationDetails(
+    'parallax_messages_v1',
+    l10n.t('common_messages'),
+    channelDescription: l10n.t('backend_push_channel_description'),
+    importance: Importance.high,
+    priority: Priority.high,
+    visibility: NotificationVisibility.private,
+    category: AndroidNotificationCategory.message,
+    color: const Color(0xFFFF5A36),
+    actions: [
+      AndroidNotificationAction(
+        pushMarkReadActionId,
+        l10n.t('backend_push_action_mark_as_read'),
+        showsUserInterface: true,
+        cancelNotification: true,
+      ),
+    ],
+  );
+}
 
 /// Generic content only: the room/event IDs ride in the private payload so a
 /// tap or "Mark as read" can be verified, but are never displayed.
@@ -1638,7 +1663,9 @@ NotificationDetails genericPushNotificationDetails(PushEnvelope envelope) =>
           : WindowsNotificationDetails(
               actions: [
                 WindowsAction(
-                  content: 'Mark as read',
+                  content: ParallaxLocalizations.current.t(
+                    'backend_push_action_mark_as_read',
+                  ),
                   arguments: windowsActionArguments(
                     pushMarkReadActionId,
                     jsonEncode(envelope.toJson()),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'chat_backend.dart';
+import 'l10n/app_localizations.dart';
 
 /// Distinguishes an unsynced account from one that truly has no rooms.
 class RoomSyncPanel extends StatelessWidget {
@@ -16,15 +17,13 @@ class RoomSyncPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final failed = backend.roomSyncState == RoomSyncState.error;
     final detail = switch (backend.roomSyncIssue) {
-      RoomSyncIssue.network =>
-        'Can’t reach your homeserver. Check your connection and retry.',
-      RoomSyncIssue.homeserver =>
-        'Your homeserver rejected the room sync. Try again.',
-      RoomSyncIssue.processing =>
-        'Room updates could not be processed. Try again.',
-      null => 'Large accounts may take a little longer to load.',
+      RoomSyncIssue.network => l10n.t('room_media_sync_issue_network'),
+      RoomSyncIssue.homeserver => l10n.t('room_media_sync_issue_homeserver'),
+      RoomSyncIssue.processing => l10n.t('room_media_sync_issue_processing'),
+      null => l10n.t('room_media_sync_large_accounts'),
     };
     return LayoutBuilder(
       builder: (context, viewport) => SingleChildScrollView(
@@ -46,7 +45,9 @@ class RoomSyncPanel extends StatelessWidget {
                     CircularProgressIndicator(color: palette.accent),
                   const SizedBox(height: 18),
                   Text(
-                    failed ? 'Couldn’t sync your rooms' : 'Syncing your rooms…',
+                    failed
+                        ? l10n.t('room_media_sync_failed')
+                        : l10n.t('room_media_syncing_rooms'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: palette.foreground,
@@ -65,7 +66,7 @@ class RoomSyncPanel extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: () => backend.refreshRooms(),
                       icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Retry sync'),
+                      label: Text(l10n.t('room_media_retry_sync')),
                     ),
                   ],
                 ],

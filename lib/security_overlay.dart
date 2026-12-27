@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'chat_backend.dart';
+import 'l10n/app_localizations.dart';
 
 /// Keeps incoming verification and send-time trust decisions visible on any route.
 class SecurityOverlay extends StatelessWidget {
@@ -86,13 +87,18 @@ class _VerificationCardState extends State<_VerificationCard> {
       await action();
     } catch (_) {
       if (mounted) {
-        setState(() => _localError = 'This step failed. Try again or cancel.');
+        setState(
+          () => _localError = ParallaxLocalizations.of(
+            context,
+          ).t('security_overlay_step_failed'),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final details = widget.details;
     final busy = details.busy;
     final stage = details.stage;
@@ -105,7 +111,7 @@ class _VerificationCardState extends State<_VerificationCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Verify identity',
+              l10n.t('security_overlay_verify_identity'),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
@@ -114,28 +120,29 @@ class _VerificationCardState extends State<_VerificationCard> {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             if (details.deviceId != null && details.deviceId != '*')
-              SelectableText('Device: ${details.deviceId}'),
+              SelectableText(
+                l10n.t('security_overlay_device_id', {'id': details.deviceId}),
+              ),
             const SizedBox(height: 18),
             switch (stage) {
-              VerificationStage.accept => const Text(
-                'This device received a verification request. Only accept if you '
-                'started it on another device or are speaking to this person now.',
+              VerificationStage.accept => Text(
+                l10n.t('security_overlay_stage_accept'),
               ),
-              VerificationStage.waiting => const Text(
-                'Waiting for the other device. Keep both clients open. '
-                'Do not confirm until you can compare the codes on both screens.',
+              VerificationStage.waiting => Text(
+                l10n.t('security_overlay_stage_waiting'),
               ),
-              VerificationStage.choose => const Text(
-                'Start a short authentication string comparison on both devices.',
+              VerificationStage.choose => Text(
+                l10n.t('security_overlay_stage_choose'),
               ),
-              VerificationStage.compare => _comparison(details, useNumbers),
+              VerificationStage.compare => _comparison(
+                l10n,
+                details,
+                useNumbers,
+              ),
               VerificationStage.secret => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Unlock your existing recovery key or passphrase to sign the '
-                    'verified keys. This is not sent to the other device.',
-                  ),
+                  Text(l10n.t('security_overlay_stage_secret')),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _secret,
@@ -143,21 +150,23 @@ class _VerificationCardState extends State<_VerificationCard> {
                     obscureText: true,
                     autocorrect: false,
                     enableSuggestions: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Recovery key or passphrase',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('security_recovery_key_or_passphrase'),
                     ),
                   ),
                 ],
               ),
               VerificationStage.done => Text(
                 details.secretSkipped
-                    ? 'The comparison completed, but signing was skipped. '
-                          'Some keys may remain unverified on other devices.'
-                    : 'Verification completed. The devices agreed on their keys.',
+                    ? l10n.t('security_overlay_stage_done_skipped')
+                    : l10n.t('security_overlay_stage_done'),
               ),
               VerificationStage.error => Text(
-                'Verification did not complete${details.error == null ? '.' : ': ${details.error}'} '
-                'Do not treat this device as verified.',
+                details.error == null
+                    ? l10n.t('security_overlay_stage_error')
+                    : l10n.t('security_overlay_stage_error_detail', {
+                        'error': details.error,
+                      }),
               ),
             },
             if (_localError != null ||
@@ -179,14 +188,14 @@ class _VerificationCardState extends State<_VerificationCard> {
                 onPressed: busy
                     ? null
                     : () => _run(widget.backend.acceptVerification),
-                child: const Text('Accept request'),
+                child: Text(l10n.t('security_overlay_accept_request')),
               ),
             if (stage == VerificationStage.choose)
               FilledButton(
                 onPressed: busy
                     ? null
                     : () => _run(widget.backend.chooseEmojiVerification),
-                child: const Text('Compare emoji or numbers'),
+                child: Text(l10n.t('security_overlay_compare_button')),
               ),
             if (stage == VerificationStage.compare &&
                 (details.emojis.length == 7 ||
@@ -197,7 +206,7 @@ class _VerificationCardState extends State<_VerificationCard> {
                     : () => _run(
                         () => widget.backend.confirmVerification(matches: true),
                       ),
-                child: const Text('They match exactly'),
+                child: Text(l10n.t('security_overlay_match')),
               ),
               const SizedBox(height: 8),
               OutlinedButton(
@@ -207,7 +216,7 @@ class _VerificationCardState extends State<_VerificationCard> {
                         () =>
                             widget.backend.confirmVerification(matches: false),
                       ),
-                child: const Text('They do not match'),
+                child: Text(l10n.t('security_overlay_no_match')),
               ),
             ],
             if (stage == VerificationStage.secret) ...[
@@ -218,13 +227,13 @@ class _VerificationCardState extends State<_VerificationCard> {
                         await widget.backend.unlockVerification(_secret.text);
                         _secret.clear();
                       }),
-                child: const Text('Unlock and sign'),
+                child: Text(l10n.t('security_overlay_unlock_sign')),
               ),
               TextButton(
                 onPressed: busy
                     ? null
                     : () => _run(widget.backend.skipVerificationSigning),
-                child: const Text('Continue without signing'),
+                child: Text(l10n.t('security_overlay_skip_signing')),
               ),
             ],
             if (stage == VerificationStage.done ||
@@ -233,14 +242,14 @@ class _VerificationCardState extends State<_VerificationCard> {
                 onPressed: busy
                     ? null
                     : () => _run(widget.backend.cancelVerification),
-                child: const Text('Close'),
+                child: Text(l10n.t('common_close')),
               )
             else
               TextButton(
                 onPressed: busy
                     ? null
                     : () => _run(widget.backend.cancelVerification),
-                child: const Text('Cancel verification'),
+                child: Text(l10n.t('security_overlay_cancel_verification')),
               ),
           ],
         ),
@@ -248,13 +257,14 @@ class _VerificationCardState extends State<_VerificationCard> {
     );
   }
 
-  Widget _comparison(VerificationDetails details, bool useNumbers) => Column(
+  Widget _comparison(
+    ParallaxLocalizations l10n,
+    VerificationDetails details,
+    bool useNumbers,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
-        'Compare these on BOTH devices, in the same order. If even one differs, '
-        'choose “They do not match”. Never confirm based only on a screenshot or message.',
-      ),
+      Text(l10n.t('security_overlay_compare_instructions')),
       const SizedBox(height: 16),
       if (useNumbers && details.numbers.length == 3)
         SelectableText(
@@ -285,12 +295,14 @@ class _VerificationCardState extends State<_VerificationCard> {
           ],
         )
       else
-        const Text('No comparison code available. Cancel and try again.'),
+        Text(l10n.t('security_overlay_no_code')),
       if (details.emojis.length == 7 && details.numbers.length == 3)
         TextButton(
           onPressed: () => setState(() => _showNumbers = !_showNumbers),
           child: Text(
-            useNumbers ? 'Show emoji instead' : 'Show numbers instead',
+            useNumbers
+                ? l10n.t('security_overlay_show_emoji')
+                : l10n.t('security_overlay_show_numbers'),
           ),
         ),
     ],
@@ -304,57 +316,55 @@ class _TrustCard extends StatelessWidget {
   final TrustWarning warning;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Unverified recipients',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 6),
-          SelectableText('Room: ${warning.roomId}'),
-          const SizedBox(height: 10),
-          const Text(
-            'This encrypted room includes identities you have not verified. '
-            'Encryption alone does not prove who controls their keys. '
-            'To verify first, choose Do not send, verify a participant from '
-            'the room, then retry. '
-            'Continuing trusts the displayed keys on first use; missing keys '
-            'cannot be trusted and will prompt again.',
-          ),
-          const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 230),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final recipient in warning.recipients)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(recipient.userId),
-                    subtitle: SelectableText(
-                      recipient.masterKey ??
-                          'No cross-signing master key available',
-                    ),
-                  ),
-              ],
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.t('security_overlay_unverified_recipients'),
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-          ),
-          const SizedBox(height: 14),
-          FilledButton(
-            onPressed: () => backend.respondToTrustWarning(false),
-            child: const Text('Do not send'),
-          ),
-          TextButton(
-            onPressed: () => backend.respondToTrustWarning(true),
-            child: const Text('Send without verification'),
-          ),
-        ],
+            const SizedBox(height: 6),
+            SelectableText(
+              l10n.t('security_overlay_room_id', {'roomId': warning.roomId}),
+            ),
+            const SizedBox(height: 10),
+            Text(l10n.t('security_overlay_unverified_body')),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 230),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final recipient in warning.recipients)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(recipient.userId),
+                      subtitle: SelectableText(
+                        recipient.masterKey ??
+                            l10n.t('security_overlay_no_master_key'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () => backend.respondToTrustWarning(false),
+              child: Text(l10n.t('security_overlay_do_not_send')),
+            ),
+            TextButton(
+              onPressed: () => backend.respondToTrustWarning(true),
+              child: Text(l10n.t('security_overlay_send_without_verification')),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

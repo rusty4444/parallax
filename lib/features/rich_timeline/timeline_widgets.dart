@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import 'rich_timeline_features.dart';
 import 'state_event_text.dart';
@@ -39,7 +40,7 @@ class DaySeparator extends StatelessWidget {
             border: Border.all(color: palette.stroke),
           ),
           child: Text(
-            dayLabel(day, now: now),
+            dayLabel(day, now: now, l10n: ParallaxLocalizations.of(context)),
             style: TextStyle(
               color: palette.muted,
               fontSize: 12,
@@ -138,6 +139,7 @@ class _StateChangeLineState extends State<StateChangeLine> {
           nameOf: features == null || roomId == null
               ? null
               : (userId) => features.member(roomId, userId)?.displayName,
+          l10n: ParallaxLocalizations.of(context),
         ) ??
         widget.entry.body;
     return Padding(
@@ -168,40 +170,45 @@ class CollapsedRowHeader extends StatelessWidget {
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Semantics(
-      button: true,
-      expanded: expanded,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onToggle,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                row.label,
-                style: TextStyle(
-                  color: palette.muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Center(
+      child: Semantics(
+        button: true,
+        expanded: expanded,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onToggle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    row.labelFor(l10n),
+                    style: TextStyle(
+                      color: palette.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                expanded
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
-                size: 18,
-                color: palette.muted,
-              ),
-            ],
+                const SizedBox(width: 4),
+                Icon(
+                  expanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: palette.muted,
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Small avatars of users whose latest receipt is on this event, aligned to
@@ -223,17 +230,28 @@ class ReadReceiptsRow extends StatelessWidget {
   /// Show Element X's "Sent" tick (own latest message, no receipts yet).
   final bool sent;
 
-  String get _description {
+  String _description(ParallaxLocalizations l10n) {
     final names = readers.map((reader) => reader.name).toList();
-    if (names.length == 1) return 'Read by ${names.first}';
-    if (names.length == 2) return 'Read by ${names[0]} and ${names[1]}';
+    if (names.length == 1) {
+      return l10n.t('rich_timeline_read_by_one', {'name': names.first});
+    }
+    if (names.length == 2) {
+      return l10n.t('rich_timeline_read_by_two', {
+        'first': names[0],
+        'second': names[1],
+      });
+    }
     final others = names.length - 2;
-    return 'Read by ${names[0]}, ${names[1]} and $others '
-        '${others == 1 ? 'other' : 'others'}';
+    return l10n.t('rich_timeline_read_by_many', {
+      'first': names[0],
+      'second': names[1],
+      'others': others,
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     if (readers.isEmpty) {
       if (!sent) return const SizedBox.shrink();
       return Padding(
@@ -244,7 +262,7 @@ class ReadReceiptsRow extends StatelessWidget {
             Icons.check_circle_outline_rounded,
             size: 14,
             color: palette.muted,
-            semanticLabel: 'Sent',
+            semanticLabel: l10n.t('rich_timeline_sent'),
           ),
         ),
       );
@@ -259,8 +277,8 @@ class ReadReceiptsRow extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: Semantics(
           button: true,
-          label: _description,
-          hint: 'Show all read receipts',
+          label: _description(l10n),
+          hint: l10n.t('rich_timeline_show_read_receipts'),
           excludeSemantics: true,
           child: InkWell(
             borderRadius: BorderRadius.circular(6),
@@ -328,19 +346,22 @@ class JumpToBottomButton extends StatelessWidget {
   final int newMessages;
 
   @override
-  Widget build(BuildContext context) => Badge(
-    isLabelVisible: newMessages > 0,
-    label: Text(newMessages > 99 ? '99+' : '$newMessages'),
-    backgroundColor: palette.accent,
-    textColor: palette.accentOn,
-    child: FloatingActionButton.small(
-      heroTag: null,
-      tooltip: 'Jump to latest messages',
-      backgroundColor: palette.surface,
-      foregroundColor: palette.foreground,
-      shape: CircleBorder(side: BorderSide(color: palette.stroke)),
-      onPressed: onPressed,
-      child: const Icon(Icons.keyboard_double_arrow_down_rounded),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Badge(
+      isLabelVisible: newMessages > 0,
+      label: Text(newMessages > 99 ? '99+' : '$newMessages'),
+      backgroundColor: palette.accent,
+      textColor: palette.accentOn,
+      child: FloatingActionButton.small(
+        heroTag: null,
+        tooltip: l10n.t('rich_timeline_jump_to_latest'),
+        backgroundColor: palette.surface,
+        foregroundColor: palette.foreground,
+        shape: CircleBorder(side: BorderSide(color: palette.stroke)),
+        onPressed: onPressed,
+        child: const Icon(Icons.keyboard_double_arrow_down_rounded),
+      ),
+    );
+  }
 }

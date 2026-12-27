@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../threads/timeline_navigation.dart';
 import 'reminders.dart';
 
@@ -43,23 +44,28 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (mounted && _owner.isCurrent) setState(() {});
   }
 
-  String _when(DateTime fireAt) {
+  String _when(ParallaxLocalizations l10n, DateTime fireAt) {
     final now = DateTime.now();
     final diff = fireAt.difference(now);
-    if (diff.isNegative) return 'Due now';
-    if (diff.inMinutes < 60) return 'In ${diff.inMinutes} min';
-    if (diff.inHours < 24) return 'In ${diff.inHours} h';
+    if (diff.isNegative) return l10n.t('reminders_due_now');
+    if (diff.inMinutes < 60) {
+      return l10n.t('reminders_in_minutes', {'count': diff.inMinutes});
+    }
+    if (diff.inHours < 24) {
+      return l10n.t('reminders_in_hours', {'count': diff.inHours});
+    }
     return '${fireAt.day}/${fireAt.month} ${fireAt.hour.toString().padLeft(2, '0')}:${fireAt.minute.toString().padLeft(2, '0')}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final reminders = widget.store.reminders;
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Reminders'),
+        title: Text(l10n.t('reminders_title')),
         backgroundColor: p.background,
       ),
       body: reminders.isEmpty
@@ -67,7 +73,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  'No reminders yet.\nLong-press a message and choose “Remind me”.',
+                  l10n.t('reminders_empty'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: p.muted),
                 ),
@@ -90,14 +96,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     leading: Icon(Icons.alarm_rounded, color: p.secondary),
                     title: Text(
                       reminder.snippet.isEmpty
-                          ? 'Message reminder'
+                          ? l10n.t('reminders_fallback_title')
                           : reminder.snippet,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.foreground),
                     ),
                     subtitle: Text(
-                      _when(reminder.fireAt),
+                      _when(l10n, reminder.fireAt),
                       style: TextStyle(color: p.muted),
                     ),
                     onTap: () {

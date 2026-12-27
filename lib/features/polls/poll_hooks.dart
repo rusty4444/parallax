@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'create_poll_screen.dart';
 import 'location_model.dart';
 import 'location_view.dart';
@@ -56,6 +57,7 @@ List<ComposerAttachmentAction> pollComposerAttachments(
   BuildContext context,
   RoomHookContext ctx,
 ) {
+  final l10n = ParallaxLocalizations.of(context);
   final polls = pollFeaturesOf(ctx.backend);
   final location = locationFeaturesOf(ctx.backend);
   return [
@@ -63,7 +65,7 @@ List<ComposerAttachmentAction> pollComposerAttachments(
       ComposerAttachmentAction(
         id: 'poll',
         icon: Icons.poll_outlined,
-        label: 'Poll',
+        label: l10n.t('polls_poll'),
         onSelected: (context) => openCreatePoll(
           context,
           palette: ctx.palette,
@@ -75,7 +77,7 @@ List<ComposerAttachmentAction> pollComposerAttachments(
       ComposerAttachmentAction(
         id: 'location',
         icon: Icons.location_on_outlined,
-        label: 'Share location',
+        label: l10n.t('polls_share_location'),
         onSelected: (context) => openShareLocation(
           context,
           palette: ctx.palette,
@@ -108,6 +110,7 @@ List<MessageActionItem> pollMessageActions(
     myUserId: me,
   );
   if (results == null || results.ended) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   final creator = entry.sender == me;
   final loaded =
       features.pollSnapshot(ctx.roomId, entry.id)?.state == PollLoadState.ready;
@@ -117,7 +120,7 @@ List<MessageActionItem> pollMessageActions(
       MessageActionItem(
         id: 'poll-edit',
         icon: Icons.edit_outlined,
-        label: 'Edit poll',
+        label: l10n.t('polls_edit_poll'),
         onSelected: (context) => openEditPoll(
           context,
           palette: ctx.palette,
@@ -131,7 +134,7 @@ List<MessageActionItem> pollMessageActions(
       MessageActionItem(
         id: 'poll-end',
         icon: Icons.how_to_vote_outlined,
-        label: 'End poll',
+        label: l10n.t('polls_end_poll'),
         onSelected: (context) => confirmAndEndPoll(
           context,
           features: features,
@@ -148,12 +151,13 @@ List<Widget> pollRoomDetailsSections(
 ) {
   final features = pollFeaturesOf(ctx.backend);
   if (features == null) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ListTile(
       key: const ValueKey('poll-history-tile'),
       leading: const Icon(Icons.poll_outlined),
-      title: const Text('Polls'),
-      subtitle: const Text('Ongoing and past polls in this room'),
+      title: Text(l10n.t('polls_title')),
+      subtitle: Text(l10n.t('polls_room_details_subtitle')),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(

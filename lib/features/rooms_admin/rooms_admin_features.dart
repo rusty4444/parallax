@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_creation_request.dart';
 import '../../room_details.dart';
 import '../../room_events.dart';
@@ -308,30 +309,30 @@ class MatrixRoomsAdmin implements RoomsAdminFeatures {
 
   @override
   Future<String> createConfiguredRoom(RoomCreationOptions options) async {
+    final l10n = ParallaxLocalizations.current;
     final name = options.name.trim();
     if (name.isEmpty || name.length > 255) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Room name must be between 1 and 255 characters. Try again.',
+      throw RoomCreationFailure.notSubmitted(
+        l10n.t('rooms_admin_err_name_length'),
       );
     }
     final alias = options.aliasLocalpart?.trim();
     if (options.isPublic && (alias == null || !isValidAliasLocalpart(alias))) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Public rooms need a valid address. Check it and try again.',
+      throw RoomCreationFailure.notSubmitted(
+        l10n.t('rooms_admin_err_public_address_invalid'),
       );
     }
     final client = _sdk.sdkClient;
     if (client == null ||
         backend.connection == SessionStatus.offline ||
         !client.isLogged()) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Sign in and connect before creating a room, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        l10n.t('rooms_admin_err_sign_in_before_create'),
       );
     }
     if (options.encrypted && !client.encryptionEnabled) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Encryption is unavailable. Set up encryption before creating a '
-        'private room, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        l10n.t('rooms_admin_err_encryption_unavailable'),
       );
     }
     final userId = client.userID;
@@ -339,8 +340,8 @@ class MatrixRoomsAdmin implements RoomsAdminFeatures {
     Uri? avatar;
     if (options.avatar case final image?) {
       if (image.bytes.length > maxAvatarBytes) {
-        throw const RoomCreationFailure.notSubmitted(
-          'That image is too large for a room avatar. Choose a smaller one.',
+        throw RoomCreationFailure.notSubmitted(
+          l10n.t('rooms_admin_err_avatar_too_large'),
         );
       }
       try {
@@ -351,13 +352,13 @@ class MatrixRoomsAdmin implements RoomsAdminFeatures {
           contentType: image.mimeType,
         );
       } catch (_) {
-        throw const RoomCreationFailure.notSubmitted(
-          'Couldn’t upload the room avatar. Try again or remove it.',
+        throw RoomCreationFailure.notSubmitted(
+          l10n.t('rooms_admin_err_avatar_upload_failed'),
         );
       }
       if (!_sdk.isSessionCurrent(client)) {
-        throw const RoomCreationFailure.notSubmitted(
-          'Your session changed. Try again.',
+        throw RoomCreationFailure.notSubmitted(
+          l10n.t('rooms_admin_err_session_changed'),
         );
       }
     }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 import 'role_change.dart';
@@ -64,7 +65,9 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
       if (mounted && _owner.isCurrent && generation == _generation) {
         setState(() {
           _details = null;
-          _error = 'Couldn’t load roles. Check your connection and retry.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_load_roles');
         });
       }
     } finally {
@@ -110,7 +113,9 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
     final level = await chooseRole(context, details: details, member: me);
     if (level == null || !mounted || !_owner.isCurrent) return;
     await _write(
-      'Couldn’t change your role.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_change_own_role'),
       () => admin.setMemberPowerLevels(widget.roomId, {me.id: level}),
     );
   }
@@ -132,7 +137,9 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
       return;
     }
     await _write(
-      'Couldn’t update this permission.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_update_permission'),
       () => admin.setPermissionLevel(widget.roomId, item, chosen),
     );
   }
@@ -140,29 +147,32 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
   Future<void> _reset() async {
     final admin = _admin;
     if (admin == null || _busy) return;
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Reset permissions?',
-      message:
-          'Once you reset permissions, you will lose the current settings.',
-      confirm: 'Reset',
+      title: l10n.t('rooms_admin_reset_permissions_title'),
+      message: l10n.t('rooms_admin_reset_permissions_message'),
+      confirm: l10n.t('common_reset'),
       destructive: true,
     );
     if (!confirmed || !mounted || !_owner.isCurrent) return;
     await _write(
-      'Couldn’t reset permissions.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_reset_permissions'),
       () => admin.resetPermissions(widget.roomId),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final details = _details;
     final idle = !_busy && !_loading;
     return AdminPage(
       palette: p,
-      title: 'Roles & permissions',
+      title: l10n.t('rooms_admin_roles_and_permissions'),
       busy: _loading || _busy,
       body: details == null
           ? (_loading
@@ -170,18 +180,22 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'Roles unavailable',
+                    title: l10n.t('rooms_admin_roles_unavailable'),
                     message: _error,
                     onRetry: _load,
                   ))
           : ListView(
               padding: const EdgeInsets.only(bottom: 28),
-              children: _body(details, idle),
+              children: _body(details, idle, l10n),
             ),
     );
   }
 
-  List<Widget> _body(RoomDetails details, bool idle) {
+  List<Widget> _body(
+    RoomDetails details,
+    bool idle,
+    ParallaxLocalizations l10n,
+  ) {
     final p = widget.palette;
     final active = [
       for (final member in details.members)
@@ -201,26 +215,26 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
     return [
       AdminSection(
         palette: p,
-        title: 'Roles',
+        title: l10n.t('rooms_admin_roles'),
         children: [
           if (owners > 0)
             AdminTile(
               palette: p,
               icon: Icons.workspace_premium_outlined,
-              title: 'Owners',
+              title: l10n.t('rooms_admin_owners'),
               trailing: Text('$owners', style: TextStyle(color: p.muted)),
             ),
           AdminTile(
             palette: p,
             icon: Icons.shield_moon_outlined,
-            title: 'Admins',
+            title: l10n.t('rooms_admin_admins'),
             trailing: Text('$admins', style: TextStyle(color: p.muted)),
             onTap: idle ? () => _editRole(RoomRole.admin) : null,
           ),
           AdminTile(
             palette: p,
             icon: Icons.gavel_rounded,
-            title: 'Moderators',
+            title: l10n.t('rooms_admin_moderators'),
             trailing: Text('$moderators', style: TextStyle(color: p.muted)),
             onTap: idle ? () => _editRole(RoomRole.moderator) : null,
           ),
@@ -228,13 +242,13 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
             AdminTile(
               palette: p,
               icon: Icons.person_outline_rounded,
-              title: 'Change my role',
+              title: l10n.t('rooms_admin_change_my_role'),
               subtitle: me.role.label,
               onTap: idle ? () => _changeMyRole(details) : null,
             ),
         ],
       ),
-      for (final (title, items) in permissionSections)
+      for (final (title, items) in permissionSectionsFor(l10n))
         AdminSection(
           palette: p,
           title: title,
@@ -245,6 +259,7 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
                 title: item.label,
                 subtitle: roleLevelLabel(
                   permissionLevel(details.powerLevels, item),
+                  l10n,
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap:
@@ -262,7 +277,7 @@ class _RolesPermissionsScreenState extends State<RolesPermissionsScreen> {
           AdminTile(
             palette: p,
             icon: Icons.restart_alt_rounded,
-            title: 'Reset permissions',
+            title: l10n.t('rooms_admin_reset_permissions'),
             destructive: true,
             onTap: idle ? _reset : null,
           ),
@@ -290,34 +305,37 @@ class _LevelDialogState extends State<_LevelDialog> {
   late int _level = widget.current;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: RadioGroup<int>(
-      groupValue: _level,
-      onChanged: (level) => setState(() => _level = level ?? _level),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final level in widget.choices)
-            RadioListTile<int>(
-              value: level,
-              contentPadding: EdgeInsets.zero,
-              title: Text(roleLevelLabel(level)),
-            ),
-        ],
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: RadioGroup<int>(
+        groupValue: _level,
+        onChanged: (level) => setState(() => _level = level ?? _level),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final level in widget.choices)
+              RadioListTile<int>(
+                value: level,
+                contentPadding: EdgeInsets.zero,
+                title: Text(roleLevelLabel(level, l10n)),
+              ),
+          ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _level),
-        child: const Text('Save'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _level),
+          child: Text(l10n.t('common_save')),
+        ),
+      ],
+    );
+  }
 }
 
 /// Element X "Edit Admins" / "Edit Moderators": tick who holds the role.
@@ -395,13 +413,12 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
       (entry) => entry.value >= widget.details.ownPowerLevel && entry.value > 0,
     );
     if (promotingPeers) {
+      final l10n = ParallaxLocalizations.of(context);
       final confirmed = await confirmAction(
         context,
-        title: 'Add Admin?',
-        message:
-            'You will not be able to undo this action. You are promoting the '
-            'user to have the same power level as you.',
-        confirm: 'Add Admin',
+        title: l10n.t('rooms_admin_add_admin_title'),
+        message: l10n.t('rooms_admin_add_admin_message'),
+        confirm: l10n.t('rooms_admin_add_admin'),
       );
       if (!confirmed || !mounted) return;
     }
@@ -411,7 +428,12 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
       if (mounted && _owner.isCurrent) Navigator.pop(context);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t save role changes.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_save_role_changes'),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -420,6 +442,7 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final term = _query.text.trim().toLowerCase();
     final members = [
@@ -433,12 +456,14 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
         _selected.length != _initial.length || !_selected.containsAll(_initial);
     return AdminPage(
       palette: p,
-      title: widget.role == RoomRole.admin ? 'Edit Admins' : 'Edit Moderators',
+      title: widget.role == RoomRole.admin
+          ? l10n.t('rooms_admin_edit_admins')
+          : l10n.t('rooms_admin_edit_moderators'),
       busy: _saving,
       actions: [
         TextButton(
           onPressed: dirty && !_saving ? _save : null,
-          child: const Text('Save'),
+          child: Text(l10n.t('common_save')),
         ),
       ],
       body: Column(
@@ -448,9 +473,9 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TextField(
               controller: _query,
-              decoration: const InputDecoration(
-                labelText: 'Search people',
-                prefixIcon: Icon(Icons.search_rounded),
+              decoration: InputDecoration(
+                labelText: l10n.t('rooms_admin_search_people'),
+                prefixIcon: const Icon(Icons.search_rounded),
               ),
             ),
           ),
@@ -458,8 +483,8 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
             child: Text(
               widget.role == RoomRole.admin
-                  ? 'Owners automatically have admin privileges.'
-                  : 'Admins automatically have moderator privileges.',
+                  ? l10n.t('rooms_admin_owners_auto_admin')
+                  : l10n.t('rooms_admin_admins_auto_moderator'),
               style: TextStyle(color: p.muted, fontSize: 12.5),
             ),
           ),
@@ -489,7 +514,9 @@ class _ChangeRolesScreenState extends State<ChangeRolesScreen> {
                   ),
                   title: Text(
                     member.status == RoomMemberStatus.invited
-                        ? '${member.name} (Pending)'
+                        ? l10n.t('rooms_admin_member_pending', {
+                            'name': member.name,
+                          })
                         : member.name,
                     style: TextStyle(color: p.foreground),
                   ),

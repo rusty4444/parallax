@@ -41,6 +41,7 @@ import 'room_background_store.dart';
 import 'space_browser_screen.dart';
 import 'user_directory_screen.dart';
 import 'invite_room_screen.dart';
+import 'l10n/app_localizations.dart';
 import 'room_screen.dart';
 import 'room_sync_panel.dart';
 import 'settings_screen.dart';
@@ -323,7 +324,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       await widget.backend.acceptInvite(room.id);
       if (mounted && _owner.isCurrent) _open(room.id);
     } catch (_) {
-      if (mounted && _owner.isCurrent) _showError('Couldn’t join this room.');
+      if (mounted && _owner.isCurrent) {
+        _showError(
+          ParallaxLocalizations.of(context).t('directory_join_failed'),
+        );
+      }
     } finally {
       if (mounted && _owner.isCurrent) {
         setState(() => _pendingRoomAction = null);
@@ -336,22 +341,25 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     if (confirm) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text('Decline invite to ${room.name}?'),
-          content: const Text(
-            'You won’t be able to join unless you are invited again.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(
+              l10n.t('inbox_decline_invite_title', {'name': room.name}),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Decline invite'),
-            ),
-          ],
-        ),
+            content: Text(l10n.t('inbox_decline_invite_body')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.t('common_cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.t('inbox_decline_invite_action')),
+              ),
+            ],
+          );
+        },
       );
       if (confirmed != true || !mounted || !_owner.isCurrent) return;
     }
@@ -360,7 +368,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       await widget.backend.declineInvite(room.id);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _showError('Couldn’t decline this invitation.');
+        _showError(
+          ParallaxLocalizations.of(context).t('inbox_decline_invite_failed'),
+        );
       }
     } finally {
       if (mounted && _owner.isCurrent) {
@@ -419,7 +429,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           if (!store.canLock) {
             if (mounted && _owner.isCurrent) {
               _showError(
-                'Set up an app lock PIN in Settings → Security first.',
+                ParallaxLocalizations.of(
+                  context,
+                ).t('inbox_app_lock_pin_required'),
               );
             }
             return;
@@ -435,9 +447,17 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             roomList?.roomLink(room.id) ??
             matrixToRoomLink(room.canonicalAlias ?? room.id);
         await Clipboard.setData(ClipboardData(text: link));
-        if (mounted && _owner.isCurrent) _showError('Room link copied');
+        if (mounted && _owner.isCurrent) {
+          _showError(
+            ParallaxLocalizations.of(context).t('inbox_room_link_copied'),
+          );
+        }
       } catch (_) {
-        if (mounted && _owner.isCurrent) _showError('Couldn’t copy the link.');
+        if (mounted && _owner.isCurrent) {
+          _showError(
+            ParallaxLocalizations.of(context).t('inbox_copy_link_failed'),
+          );
+        }
       }
       return;
     }
@@ -477,15 +497,18 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
+        final l10n = ParallaxLocalizations.of(context);
         _showError(switch (choice) {
-          RoomMenuAction.leave => 'Couldn’t leave this room.',
-          RoomMenuAction.favourite => 'Couldn’t update favourites.',
-          RoomMenuAction.lowPriority => 'Couldn’t update low priority.',
-          RoomMenuAction.pin || RoomMenuAction.unpin =>
-            'Couldn’t change whether Note to self is pinned.',
-          RoomMenuAction.mute || RoomMenuAction.unmute =>
-            'Couldn’t change notifications for this room.',
-          _ => 'Couldn’t update this room’s unread status.',
+          RoomMenuAction.leave => l10n.t('inbox_leave_room_failed'),
+          RoomMenuAction.favourite => l10n.t('inbox_update_favourites_failed'),
+          RoomMenuAction.lowPriority => l10n.t(
+            'inbox_update_low_priority_failed',
+          ),
+          RoomMenuAction.pin ||
+          RoomMenuAction.unpin => l10n.t('inbox_pin_note_failed'),
+          RoomMenuAction.mute ||
+          RoomMenuAction.unmute => l10n.t('inbox_change_notifications_failed'),
+          _ => l10n.t('inbox_update_unread_failed'),
         });
       }
     } finally {
@@ -535,7 +558,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       await saved.dismissNoteToSelfPrompt();
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _showError('Couldn’t dismiss this suggestion. Try again.');
+        _showError(
+          ParallaxLocalizations.of(
+            context,
+          ).t('inbox_dismiss_suggestion_failed'),
+        );
       }
     }
   }
@@ -590,63 +617,66 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(
-                space.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: const Text('Space'),
-            ),
-            if (_features != null)
+      builder: (sheetContext) {
+        final l10n = ParallaxLocalizations.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: const Icon(Icons.travel_explore_rounded),
-                title: const Text('Explore rooms in this Space'),
-                onTap: () => Navigator.pop(sheetContext, 'explore'),
+                title: Text(
+                  space.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(l10n.t('space_browser_space_label')),
               ),
-            ListTile(
-              leading: Icon(
-                Icons.exit_to_app_rounded,
-                color: Theme.of(sheetContext).colorScheme.error,
-              ),
-              title: Text(
-                'Leave Space',
-                style: TextStyle(
+              if (_features != null)
+                ListTile(
+                  leading: const Icon(Icons.travel_explore_rounded),
+                  title: Text(l10n.t('inbox_explore_space_rooms')),
+                  onTap: () => Navigator.pop(sheetContext, 'explore'),
+                ),
+              ListTile(
+                leading: Icon(
+                  Icons.exit_to_app_rounded,
                   color: Theme.of(sheetContext).colorScheme.error,
                 ),
+                title: Text(
+                  l10n.t('space_browser_leave_space'),
+                  style: TextStyle(
+                    color: Theme.of(sheetContext).colorScheme.error,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'leave'),
               ),
-              onTap: () => Navigator.pop(sheetContext, 'leave'),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
     if (!mounted || !_owner.isCurrent || choice == null) return;
     if (choice == 'explore') return _browseSpaces(spaceId: space.id);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Leave ${space.name}?'),
-        content: const Text(
-          'You will leave the Space itself. Rooms you joined through it stay '
-          'in your chat list until you leave them too.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Leave Space'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.t('inbox_leave_space_title', {'name': space.name})),
+          content: Text(l10n.t('space_browser_leave_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('space_browser_leave_space')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || !_owner.isCurrent) return;
     try {
@@ -658,7 +688,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         });
       }
     } catch (_) {
-      if (mounted && _owner.isCurrent) _showError('Couldn’t leave this Space.');
+      if (mounted && _owner.isCurrent) {
+        _showError(
+          ParallaxLocalizations.of(context).t('space_browser_leave_failed'),
+        );
+      }
     }
   }
 
@@ -679,7 +713,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       if (roomId != null) _open(roomId);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _showError('Couldn’t start this conversation. Try again.');
+        _showError(
+          ParallaxLocalizations.of(context).t('inbox_start_chat_failed'),
+        );
       }
     }
   }
@@ -713,34 +749,40 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     try {
       final userId = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('New conversation'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              hintText: '@someone:example.org',
-              labelText: 'Matrix user ID',
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n.t('inbox_new_conversation')),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              autocorrect: false,
+              decoration: InputDecoration(
+                hintText: '@someone:example.org',
+                labelText: l10n.t('inbox_matrix_user_id_label'),
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('Start chat'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.t('common_cancel')),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, controller.text.trim()),
+                child: Text(l10n.t('inbox_start_chat')),
+              ),
+            ],
+          );
+        },
       );
       if (!mounted || !_owner.isCurrent || userId == null || userId.isEmpty) {
         return;
       }
       if (!RegExp(r'^@[^:\s]+:[^:\s]+$').hasMatch(userId)) {
-        _showError('Enter a full Matrix user ID, like @alex:example.org.');
+        _showError(
+          ParallaxLocalizations.of(context).t('inbox_invalid_user_id'),
+        );
         return;
       }
       await widget.backend.createDirectChat(userId);
@@ -749,7 +791,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       if (roomId != null) _open(roomId);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _showError('Couldn’t start this conversation. Try again.');
+        _showError(
+          ParallaxLocalizations.of(context).t('inbox_start_chat_failed'),
+        );
       }
     } finally {
       controller.dispose();
@@ -769,7 +813,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         _showError(
-          'Room creation was not confirmed. Check the inbox before trying again.',
+          ParallaxLocalizations.of(
+            context,
+          ).t('inbox_room_creation_unconfirmed_snack'),
         );
       }
     } finally {
@@ -798,7 +844,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         _open(roomId);
       } else {
         _showError(
-          'Room created. Sync is not ready yet; check the created room again.',
+          ParallaxLocalizations.of(context).t('inbox_room_created_sync_wait'),
         );
       }
     } finally {
@@ -835,11 +881,15 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     try {
       await Clipboard.setData(ClipboardData(text: code));
     } catch (_) {
-      if (mounted && _owner.isCurrent) _showError('Couldn’t copy the code.');
+      if (mounted && _owner.isCurrent) {
+        _showError(
+          ParallaxLocalizations.of(context).t('inbox_copy_code_failed'),
+        );
+      }
       return;
     }
     if (!mounted || !_owner.isCurrent) return;
-    _showError('Code copied');
+    _showError(ParallaxLocalizations.of(context).t('inbox_code_copied'));
     try {
       await _markRoomRead(room);
     } catch (_) {
@@ -1138,7 +1188,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       if (!_messageSearchCurrent(generation)) return;
       setState(() {
         _localSearching = false;
-        _localSearchError = 'Couldn’t search this device’s history.';
+        _localSearchError = ParallaxLocalizations.of(
+          context,
+        ).t('inbox_search_local_failed');
       });
     }
   }
@@ -1157,7 +1209,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       if (!_messageSearchCurrent(generation)) return;
       setState(() {
         _serverSearching = false;
-        _serverSearchError = 'Couldn’t search messages on this server.';
+        _serverSearchError = ParallaxLocalizations.of(
+          context,
+        ).t('inbox_search_server_failed');
       });
     }
   }
@@ -1209,9 +1263,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       _localLoadingMore = false;
       _publishMessageHits();
     } catch (_) {
-      if (!_messageSearchCurrent(generation)) return;
+      if (!mounted || !_messageSearchCurrent(generation)) return;
       setState(() => _localLoadingMore = false);
-      _showError('Couldn’t load more matches.');
+      _showError(
+        ParallaxLocalizations.of(context).t('inbox_load_more_matches_failed'),
+      );
     }
   }
 
@@ -1233,9 +1289,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       _serverLoadingMore = false;
       _publishMessageHits();
     } catch (_) {
-      if (!_messageSearchCurrent(generation)) return;
+      if (!mounted || !_messageSearchCurrent(generation)) return;
       setState(() => _serverLoadingMore = false);
-      _showError('Couldn’t load more matches.');
+      _showError(
+        ParallaxLocalizations.of(context).t('inbox_load_more_matches_failed'),
+      );
     }
   }
 
@@ -1307,9 +1365,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     setState(() => _openingMessage = null);
     if (!focused) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Couldn’t jump to that message. Opening the room instead.',
+            ParallaxLocalizations.of(context).t('inbox_jump_to_message_failed'),
           ),
         ),
       );
@@ -1378,6 +1436,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     required bool hideInviteAvatars,
     required String? noteId,
   }) {
+    final l10n = ParallaxLocalizations.of(context);
     final trimmed = _query.trim();
     final generation = _messageGeneration;
     final hits = _hasActiveScopeFilter
@@ -1397,8 +1456,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       return _EmptyRoomList(
         palette: p,
         icon: Icons.search_off_rounded,
-        title: 'No matches yet',
-        subtitle: 'Try another search.',
+        title: l10n.t('inbox_no_matches_title'),
+        subtitle: l10n.t('inbox_no_matches_sub'),
       );
     }
     final showAllRooms =
@@ -1413,7 +1472,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         if (visibleRooms.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-            child: Eyebrow('Chats', palette: p),
+            child: Eyebrow(l10n.chats, palette: p),
           ),
           for (final room in visibleRooms)
             _roomTileFor(
@@ -1437,7 +1496,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                   setState(() => _showAllMatchingRooms = true);
                 },
                 icon: const Icon(Icons.expand_more_rounded, size: 18),
-                label: Text('Show all ${rooms.length} chats'),
+                label: Text(
+                  l10n.t('inbox_show_all_chats', {'count': rooms.length}),
+                ),
               ),
             ),
           const SizedBox(height: 12),
@@ -1449,7 +1510,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Eyebrow('Message matches', palette: p),
+              Eyebrow(l10n.t('inbox_message_matches'), palette: p),
               if (searching)
                 _SearchingDots(
                   key: const ValueKey('home.message_search_spinner'),
@@ -1462,7 +1523,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
             child: Text(
-              'Type at least two characters to search messages.',
+              l10n.t('inbox_search_min_chars'),
               style: TextStyle(color: p.muted, fontSize: 13),
             ),
           )
@@ -1477,7 +1538,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
               child: Text(
-                'No matching messages.',
+                l10n.t('inbox_no_matching_messages'),
                 style: TextStyle(color: p.muted, fontSize: 13),
               ),
             ),
@@ -1492,7 +1553,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 key: const ValueKey('home.search_retry'),
                 onPressed: _retryMessageSearch,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try again'),
+                label: Text(l10n.t('common_try_again')),
               ),
             ),
           if (!searching && _hasMoreMessages)
@@ -1511,7 +1572,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                       )
                     : const Icon(Icons.expand_more_rounded),
                 label: Text(
-                  _loadingMoreMessages ? 'Loading…' : 'Load more messages',
+                  _loadingMoreMessages
+                      ? l10n.t('common_loading')
+                      : l10n.t('inbox_load_more_messages'),
                 ),
               ),
             ),
@@ -1575,7 +1638,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 children: [
                   Expanded(
                     child: Text(
-                      opening ? 'Opening…' : hit.sender,
+                      opening
+                          ? ParallaxLocalizations.of(context).t('inbox_opening')
+                          : hit.sender,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.muted, fontSize: 11),
@@ -1583,7 +1648,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                   ),
                   if (inThread)
                     Text(
-                      'In a thread',
+                      ParallaxLocalizations.of(context).t('inbox_in_thread'),
                       style: TextStyle(color: p.muted, fontSize: 11),
                     ),
                 ],
@@ -1756,7 +1821,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                     BrandMark(palette: p, size: 72),
                     const SizedBox(height: 20),
                     Text(
-                      'Select a conversation',
+                      ParallaxLocalizations.of(
+                        context,
+                      ).t('inbox_select_conversation'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: p.foreground,
@@ -1767,7 +1834,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Choose a chat from the list to start reading.',
+                      ParallaxLocalizations.of(
+                        context,
+                      ).t('inbox_select_conversation_sub'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: p.muted,
@@ -1795,6 +1864,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Widget _inboxHeader({required bool twoPane, required bool expandedHome}) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final macWide =
         twoPane && !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
     final brand = twoPane
@@ -1832,7 +1902,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 ),
               ),
               Text(
-                'YOUR SPACE TO CONNECT',
+                l10n.t('inbox_tagline'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: p.secondary,
                   fontSize: 9,
@@ -1846,8 +1918,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       IconButton(
         key: const ValueKey('home.search_toggle'),
         tooltip: _searchOpen
-            ? 'Hide conversation search'
-            : 'Search conversations',
+            ? l10n.t('inbox_hide_search')
+            : l10n.t('inbox_search_conversations'),
         onPressed: _toggleConversationSearch,
         icon: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
@@ -1858,14 +1930,16 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         ),
       ),
       IconButton(
-        tooltip: 'Create room',
+        tooltip: l10n.t('inbox_create_room'),
         onPressed: _creatingRoom || _creation.active ? null : _createRoom,
         icon: const Icon(Icons.add_home_work_outlined),
       ),
       if (!expandedHome)
         IconButton(
           key: const ValueKey('home.options'),
-          tooltip: _optionsOpen ? 'Hide options' : 'Show options',
+          tooltip: _optionsOpen
+              ? l10n.t('inbox_hide_options')
+              : l10n.t('inbox_show_options'),
           onPressed: () {
             Haptics.selection();
             setState(() => _optionsOpen = !_optionsOpen);
@@ -1877,7 +1951,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           ),
         ),
       IconButton(
-        tooltip: 'Settings',
+        tooltip: l10n.settings,
         iconSize: 25,
         onPressed: _openSettings,
         icon: const Icon(Icons.tune_rounded),
@@ -1952,12 +2026,13 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           source,
           () => source.where((room) => !room.isSpace).length,
         );
+        final l10n = ParallaxLocalizations.of(context);
         final roomCountLabel = chatCount > 0
-            ? '$chatCount ROOMS'
+            ? l10n.t('inbox_rooms_pill', {'count': chatCount})
             : switch (widget.backend.roomSyncState) {
-                RoomSyncState.loading => 'SYNCING',
-                RoomSyncState.error => 'SYNC ERROR',
-                RoomSyncState.ready => '0 ROOMS',
+                RoomSyncState.loading => l10n.t('inbox_syncing_pill'),
+                RoomSyncState.error => l10n.t('inbox_sync_error_pill'),
+                RoomSyncState.ready => l10n.t('inbox_zero_rooms_pill'),
               };
         // Reuse equal sets so the memoised list below can compare inputs by
         // identity.
@@ -2099,10 +2174,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         );
         final emptyState = folder != null && _filters.isEmpty && spaceId == null
             ? (
-                title: 'No chats in this folder yet',
-                subtitle:
-                    'Long-press a chat and choose Add to folder…, or '
-                    'long-press the folder tab to edit it.',
+                title: l10n.t('inbox_folder_empty_title'),
+                subtitle: l10n.t('inbox_folder_empty_sub'),
               )
             : roomListEmptyState(_filters, spaceSelected: spaceId != null);
         final space = spaces.where((s) => s.id == spaceId).firstOrNull;
@@ -2111,7 +2184,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           if (_creation.failure != null && _owner.isCurrent)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Room not created'),
+              title: Text(l10n.t('inbox_room_not_created')),
               subtitle: Text(_creation.failure!.message),
             ),
           if (_creation.active && _createdRoomId == null && _owner.isCurrent)
@@ -2119,22 +2192,18 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 _creation.uncertain
-                    ? 'Room creation not confirmed'
-                    : 'Waiting for room acknowledgement…',
+                    ? l10n.t('inbox_room_creation_not_confirmed')
+                    : l10n.t('inbox_waiting_room_ack'),
               ),
-              subtitle: const Text(
-                'The request may already have created a room. '
-                'Check the inbox; no second request will be sent. '
-                'A late acknowledgement will be retained.',
-              ),
+              subtitle: Text(l10n.t('inbox_room_creation_uncertain_body')),
             ),
           if (_createdRoomId != null && _owner.isCurrent)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
                 _waitingForCreatedRoom
-                    ? 'Waiting for room sync…'
-                    : 'Room created',
+                    ? l10n.t('inbox_waiting_room_sync')
+                    : l10n.t('inbox_room_created'),
               ),
               subtitle: SelectableText(_createdRoomId!),
               // A bounded trailing keeps the title/subtitle from collapsing
@@ -2143,7 +2212,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 width: 150,
                 child: TextButton(
                   onPressed: _waitingForCreatedRoom ? null : _openCreatedRoom,
-                  child: const Text('Open created room'),
+                  child: Text(l10n.t('inbox_open_created_room')),
                 ),
               ),
             ),
@@ -2151,7 +2220,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         final savedButton = saved == null
             ? null
             : IconButton(
-                tooltip: 'Saved messages',
+                tooltip: l10n.t('inbox_saved_messages'),
                 onPressed: _openSaved,
                 icon: Icon(Icons.bookmarks_outlined, color: p.secondary),
               );
@@ -2179,12 +2248,12 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           onChanged: _onSearchChanged,
           onSubmitted: _submitSearch,
           decoration: InputDecoration(
-            hintText: 'Search people, rooms and messages',
+            hintText: l10n.t('inbox_search_hint'),
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
                     key: const ValueKey('home.search_clear'),
-                    tooltip: 'Clear search',
+                    tooltip: l10n.t('inbox_clear_search'),
                     onPressed: _clearSearchQuery,
                     icon: const Icon(Icons.close_rounded),
                   )
@@ -2196,18 +2265,18 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             key: const ValueKey('home.explore_rooms'),
             onPressed: _explore,
             icon: const Icon(Icons.travel_explore_rounded),
-            label: const Text('Explore rooms'),
+            label: Text(l10n.t('directory_explore_rooms')),
           ),
           if (_features != null) ...[
             TextButton.icon(
               onPressed: _findPeople,
               icon: const Icon(Icons.person_search_outlined),
-              label: const Text('Find people'),
+              label: Text(l10n.t('user_directory_title')),
             ),
             TextButton.icon(
               onPressed: _browseSpaces,
               icon: const Icon(Icons.hub_outlined),
-              label: const Text('Spaces'),
+              label: Text(l10n.t('space_browser_title_spaces')),
             ),
           ],
         ];
@@ -2265,7 +2334,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
               children: [
                 if (_filters.isNotEmpty) ...[
                   IconButton.filledTonal(
-                    tooltip: 'Clear filters',
+                    tooltip: l10n.t('inbox_clear_filters'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => setState(() => _filters = const {}),
                     icon: const Icon(Icons.close_rounded),
@@ -2344,14 +2413,16 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Eyebrow('The good stuff', palette: p),
+                          Eyebrow(l10n.t('inbox_expanded_eyebrow'), palette: p),
                           ...creationStatus,
                           const SizedBox(height: 3),
                           Row(
                             children: [
                               Expanded(
                                 child: Text(
-                                  'Messages',
+                                  l10n.t('common_messages'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 37,
                                     fontWeight: FontWeight.w700,
@@ -2410,7 +2481,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'Showing ${narrowing.join(' · ')}',
+                                      l10n.t('inbox_showing_narrowing', {
+                                        'filters': narrowing.join(' · '),
+                                      }),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -2421,7 +2494,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                                   ),
                                   TextButton(
                                     onPressed: _clearNarrowing,
-                                    child: const Text('Clear'),
+                                    child: Text(l10n.t('common_clear')),
                                   ),
                                 ],
                               ),
@@ -2475,32 +2548,36 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                                 ? Icons.celebration_outlined
                                 : Icons.forum_outlined,
                             title: _query.isNotEmpty
-                                ? 'No matches yet'
-                                : emptyState?.title ?? 'No rooms found',
+                                ? l10n.t('inbox_no_matches_title')
+                                : emptyState?.title ??
+                                      l10n.t('inbox_no_rooms_title'),
                             subtitle: _query.isNotEmpty
-                                ? 'Try another search.'
+                                ? l10n.t('inbox_no_matches_sub')
                                 : emptyState?.subtitle ??
-                                      'Synced as ${widget.backend.userId ?? 'this account'}. '
-                                          'No joined rooms or invitations were returned.',
+                                      l10n.t('inbox_no_rooms_sub', {
+                                        'account':
+                                            widget.backend.userId ??
+                                            l10n.t('inbox_this_account'),
+                                      }),
                             action: _query.isEmpty && emptyState == null
                                 ? OutlinedButton.icon(
                                     onPressed: () =>
                                         widget.backend.refreshRooms(),
                                     icon: const Icon(Icons.refresh_rounded),
-                                    label: const Text('Refresh rooms'),
+                                    label: Text(l10n.t('inbox_refresh_rooms')),
                                   )
                                 : _query.isEmpty && _filters.isNotEmpty
                                 ? OutlinedButton.icon(
                                     onPressed: () =>
                                         setState(() => _filters = const {}),
                                     icon: const Icon(Icons.filter_alt_off),
-                                    label: const Text('Clear filters'),
+                                    label: Text(l10n.t('inbox_clear_filters')),
                                   )
                                 : _query.isEmpty && folder != null
                                 ? OutlinedButton.icon(
                                     onPressed: () => _showFolderOptions(folder),
                                     icon: const Icon(Icons.edit_outlined),
-                                    label: const Text('Edit folder'),
+                                    label: Text(l10n.t('inbox_edit_folder')),
                                   )
                                 : null,
                           )
@@ -2547,14 +2624,14 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                   widget.backend.roomSyncState != RoomSyncState.ready
               ? null
               : FloatingActionButton.extended(
-                  tooltip: 'New conversation',
+                  tooltip: l10n.t('inbox_new_conversation'),
                   onPressed: _newConversation,
                   backgroundColor: p.accent,
                   foregroundColor: p.accentOn,
                   icon: const Icon(Icons.edit_rounded),
-                  label: const Text(
-                    'New chat',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  label: Text(
+                    l10n.newChat,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
         );
@@ -2648,45 +2725,50 @@ class _CreateRoomDialogState extends State<_CreateRoomDialog> {
   bool _encrypted = true;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Create room'),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            autofocus: true,
-            maxLength: 255,
-            onChanged: (value) => setState(() => _name = value),
-            decoration: const InputDecoration(labelText: 'Room name'),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Encrypted room'),
-            subtitle: Text(
-              _encrypted
-                  ? 'Private room. Encryption cannot be disabled later.'
-                  : 'Private room without end-to-end encryption.',
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.t('inbox_create_room')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              maxLength: 255,
+              onChanged: (value) => setState(() => _name = value),
+              decoration: InputDecoration(
+                labelText: l10n.t('inbox_room_name_label'),
+              ),
             ),
-            value: _encrypted,
-            onChanged: (value) => setState(() => _encrypted = value),
-          ),
-        ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.t('inbox_encrypted_room')),
+              subtitle: Text(
+                _encrypted
+                    ? l10n.t('inbox_encrypted_room_on_sub')
+                    : l10n.t('inbox_encrypted_room_off_sub'),
+              ),
+              value: _encrypted,
+              onChanged: (value) => setState(() => _encrypted = value),
+            ),
+          ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _name.trim().isEmpty
-            ? null
-            : () => Navigator.pop(context, (_name.trim(), _encrypted)),
-        child: const Text('Create'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: _name.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, (_name.trim(), _encrypted)),
+          child: Text(l10n.t('common_create')),
+        ),
+      ],
+    );
+  }
 }
 
 class _FilterChip extends StatelessWidget {
@@ -2756,9 +2838,9 @@ class _MessageRequestsBanner extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    count == 1
-                        ? '1 message request'
-                        : '$count message requests',
+                    ParallaxLocalizations.of(
+                      context,
+                    ).t('inbox_message_requests_count', {'count': count}),
                     style: TextStyle(
                       color: p.foreground,
                       fontWeight: FontWeight.w700,
@@ -2838,7 +2920,7 @@ class _SearchingDotsState extends State<_SearchingDots>
           ],
           const SizedBox(width: 7),
           Text(
-            'Searching…',
+            ParallaxLocalizations.of(context).t('inbox_searching'),
             style: TextStyle(
               color: p.muted,
               fontSize: 12,

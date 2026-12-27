@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 
 /// Round video messages ("video notes", Telegram style). Sent as a standard
@@ -19,6 +20,7 @@ Future<void> recordAndSendVideoNote(
   ChatBackend backend,
   String roomId,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     final picked = await ImagePicker().pickVideo(
@@ -30,7 +32,7 @@ Future<void> recordAndSendVideoNote(
     if (bytes.isEmpty) return;
     if (bytes.length > 20 * 1024 * 1024) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Video notes must be under 20 MB.')),
+        SnackBar(content: Text(l10n.t('media_video_note_too_large'))),
       );
       return;
     }
@@ -49,7 +51,7 @@ Future<void> recordAndSendVideoNote(
     );
   } catch (_) {
     messenger?.showSnackBar(
-      const SnackBar(content: Text('Couldn’t record the video note.')),
+      SnackBar(content: Text(l10n.t('media_video_note_record_failed'))),
     );
   }
 }
@@ -60,11 +62,12 @@ List<ComposerAttachmentAction> videoNoteComposerAttachments(
   RoomHookContext ctx,
 ) {
   if (ctx.room?.invited ?? false) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ComposerAttachmentAction(
       id: 'media.video-note',
       icon: Icons.videocam_outlined,
-      label: 'Video note',
+      label: l10n.t('media_video_note'),
       onSelected: (context) =>
           recordAndSendVideoNote(context, ctx.backend, ctx.roomId),
     ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'chat_backend.dart';
 import 'hooks/hook_types.dart';
+import 'l10n/app_localizations.dart';
 import 'message_image.dart';
 import 'room_avatar.dart';
 import 'timeline/double_tap_react.dart';
@@ -127,6 +128,7 @@ class GalleryBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final mine = entries.first.mine;
     final screenWidth = MediaQuery.sizeOf(context).width;
     // Match single-message bubbles: reserve the avatar column for others'
@@ -149,7 +151,9 @@ class GalleryBubble extends StatelessWidget {
               reaction,
               reaction.emoji,
               ownUserId: backend.userId,
-              suffix: ' to photo ${i + 1}',
+              suffix: l10n.t('room_media_reaction_to_photo_suffix', {
+                'number': i + 1,
+              }),
             ),
             label: Text('${i + 1}: ${reaction.emoji} ${reaction.count}'),
             onTap: () => onReaction(entries[i], reaction.emoji),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details_screen.dart';
 import '../../space_browser_screen.dart';
 import 'create_space_screen.dart';
@@ -26,6 +27,7 @@ Future<void> showSpaceOptionsSheet(
     context: context,
     showDragHandle: true,
     builder: (sheetContext) {
+      final l10n = ParallaxLocalizations.of(sheetContext);
       final error = Theme.of(sheetContext).colorScheme.error;
       // Scrolls on short screens (landscape, large text).
       return SafeArea(
@@ -40,28 +42,31 @@ Future<void> showSpaceOptionsSheet(
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text('Space'),
+                subtitle: Text(l10n.t('spaces_admin_space_label')),
               ),
               if (onOpenRoom != null)
                 ListTile(
                   leading: const Icon(Icons.travel_explore_rounded),
-                  title: const Text('Explore rooms'),
+                  title: Text(l10n.t('spaces_admin_explore_rooms')),
                   onTap: () =>
                       Navigator.pop(sheetContext, _SpaceOption.explore),
                 ),
               ListTile(
                 leading: const Icon(Icons.dashboard_customize_outlined),
-                title: const Text('Manage rooms'),
+                title: Text(l10n.t('spaces_admin_manage_rooms')),
                 onTap: () => Navigator.pop(sheetContext, _SpaceOption.manage),
               ),
               ListTile(
                 leading: const Icon(Icons.settings_outlined),
-                title: const Text('Space settings'),
+                title: Text(l10n.t('spaces_admin_space_settings')),
                 onTap: () => Navigator.pop(sheetContext, _SpaceOption.settings),
               ),
               ListTile(
                 leading: Icon(Icons.exit_to_app_rounded, color: error),
-                title: Text('Leave space', style: TextStyle(color: error)),
+                title: Text(
+                  l10n.t('spaces_admin_leave_space_title'),
+                  style: TextStyle(color: error),
+                ),
                 onTap: () => Navigator.pop(sheetContext, _SpaceOption.leave),
               ),
             ],

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import 'security_features.dart';
 import 'security_ui.dart';
 
@@ -149,6 +150,7 @@ class _IdentityChangeBannerState extends State<IdentityChangeBanner> {
   }
 
   Widget _banner(BuildContext context, IdentityChange change, int others) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final critical = change.trust.level == UserTrustLevel.verificationViolation;
     final colour = critical ? Theme.of(context).colorScheme.error : p.accent;
@@ -166,6 +168,27 @@ class _IdentityChangeBannerState extends State<IdentityChangeBanner> {
     final name = change.displayName.trim().isEmpty
         ? change.userId
         : change.displayName.trim();
+    var userIdToken = '\uE000';
+    while (name.contains(userIdToken)) {
+      userIdToken = '$userIdToken\uE000';
+    }
+    final resetSentence = l10n.t(
+      critical ? 'sec_identity_verified_reset' : 'sec_identity_reset',
+      {'name': name, 'userId': userIdToken},
+    );
+    final splitAt = resetSentence.indexOf(userIdToken);
+    final messageSpans = splitAt == -1
+        ? [TextSpan(text: resetSentence)]
+        : [
+            TextSpan(text: resetSentence.substring(0, splitAt)),
+            TextSpan(
+              text: '(${change.userId})',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextSpan(
+              text: resetSentence.substring(splitAt + userIdToken.length),
+            ),
+          ];
     return Semantics(
       container: true,
       liveRegion: true,
@@ -193,18 +216,9 @@ class _IdentityChangeBannerState extends State<IdentityChangeBanner> {
                     TextSpan(
                       style: TextStyle(color: p.foreground, height: 1.35),
                       children: [
-                        TextSpan(text: '$name’s '),
+                        ...messageSpans,
                         TextSpan(
-                          text: '(${change.userId})',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(
-                          text: critical
-                              ? ' verified digital identity was reset. '
-                              : ' digital identity was reset. ',
-                        ),
-                        TextSpan(
-                          text: 'Learn more',
+                          text: l10n.t('sec_learn_more'),
                           recognizer: learnMore,
                           style: TextStyle(
                             color: p.foreground,
@@ -214,10 +228,8 @@ class _IdentityChangeBannerState extends State<IdentityChangeBanner> {
                         ),
                         if (others > 0)
                           TextSpan(
-                            text: others == 1
-                                ? '\n1 other person’s identity also changed.'
-                                : '\n$others other people’s identities also '
-                                      'changed.',
+                            text:
+                                '\n${l10n.t('sec_other_identities_changed', {'count': others})}',
                             style: TextStyle(color: p.muted, fontSize: 12),
                           ),
                       ],
@@ -237,9 +249,13 @@ class _IdentityChangeBannerState extends State<IdentityChangeBanner> {
                       : () => _act(
                           change,
                           () => widget.security.verifyUser(change.userId),
-                          'Couldn’t start verification. Try again.',
+                          l10n.t('sec_could_not_start_verification'),
                         ),
-                  child: Text(critical ? 'Verify again' : 'Verify'),
+                  child: Text(
+                    critical
+                        ? l10n.t('sec_verify_again')
+                        : l10n.t('sec_verify'),
+                  ),
                 ),
                 FilledButton(
                   style: critical
@@ -258,9 +274,13 @@ class _IdentityChangeBannerState extends State<IdentityChangeBanner> {
                             change.userId,
                             masterKey,
                           ),
-                          'Couldn’t update this identity. Review it again.',
+                          l10n.t('sec_could_not_update_identity'),
                         ),
-                  child: Text(critical ? 'Withdraw verification' : 'Dismiss'),
+                  child: Text(
+                    critical
+                        ? l10n.t('sec_withdraw_verification')
+                        : l10n.t('common_dismiss'),
+                  ),
                 ),
               ],
             ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_models.dart';
@@ -60,7 +61,9 @@ mixin UserSearchMixin<T extends StatefulWidget> on State<T> {
       } catch (_) {
         if (!_current(generation)) return;
         setState(
-          () => searchError = 'Couldn’t search the user directory. Try again.',
+          () => searchError = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_search_directory'),
         );
       } finally {
         if (_current(generation)) setState(() => searching = false);
@@ -107,23 +110,26 @@ class UserSearchField extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-    child: TextField(
-      controller: controller,
-      autofocus: autofocus,
-      enabled: enabled,
-      autocorrect: false,
-      textInputAction: TextInputAction.search,
-      decoration: const InputDecoration(
-        labelText: 'Search for someone',
-        hintText: 'Name or @user:server',
-        prefixIcon: Icon(Icons.person_search_outlined),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: TextField(
+        controller: controller,
+        autofocus: autofocus,
+        enabled: enabled,
+        autocorrect: false,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          labelText: l10n.t('rooms_admin_search_for_someone'),
+          hintText: l10n.t('rooms_admin_search_user_hint'),
+          prefixIcon: const Icon(Icons.person_search_outlined),
+        ),
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
       ),
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-    ),
-  );
+    );
+  }
 }
 
 class UserResultTile extends StatelessWidget {

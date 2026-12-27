@@ -7,6 +7,7 @@ import 'package:record/record.dart';
 
 import 'app_temporary_directory.dart';
 import 'features/media/voice_waveform.dart';
+import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 
 const maxComposerMediaBytes = 20 * 1024 * 1024;
@@ -18,19 +19,25 @@ Future<Uint8List> readComposerMedia(
   int? length,
 }) async {
   if (length != null && length > maxComposerMediaBytes) {
-    throw const FormatException('Attachments must be 20 MB or smaller.');
+    throw FormatException(
+      ParallaxLocalizations.current.t('room_media_attachments_max_size'),
+    );
   }
   final builder = BytesBuilder(copy: false);
   var count = 0;
   await for (final chunk in stream) {
     count += chunk.length;
     if (count > maxComposerMediaBytes) {
-      throw const FormatException('Attachments must be 20 MB or smaller.');
+      throw FormatException(
+        ParallaxLocalizations.current.t('room_media_attachments_max_size'),
+      );
     }
     builder.add(chunk);
   }
   if (count == 0) {
-    throw const FormatException('The selected attachment is empty.');
+    throw FormatException(
+      ParallaxLocalizations.current.t('room_media_attachment_empty'),
+    );
   }
   return builder.takeBytes();
 }
@@ -161,7 +168,9 @@ class NativeVoiceRecorder implements VoiceRecorder {
       _recording = false;
       _duration.stop();
       if (path == null) {
-        throw StateError('The microphone produced no recording.');
+        throw StateError(
+          ParallaxLocalizations.current.t('room_media_no_recording_produced'),
+        );
       }
       final file = File(path);
       final bytes = await readComposerMedia(
@@ -255,8 +264,8 @@ class NativeVoiceRecorder implements VoiceRecorder {
       throw StateError('Stop recording before playing a preview.');
     }
     if (media.bytes.isEmpty || media.bytes.length > maxComposerMediaBytes) {
-      throw const FormatException(
-        'Voice previews must be between 1 byte and 20 MB.',
+      throw FormatException(
+        ParallaxLocalizations.current.t('room_media_voice_preview_size'),
       );
     }
     await _player?.stop();

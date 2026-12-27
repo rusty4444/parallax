@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 
@@ -30,16 +31,14 @@ Future<int?> chooseRole(
   );
   if (chosen == null || chosen.powerLevel == member.powerLevel) return null;
   if (!context.mounted) return null;
+  final l10n = ParallaxLocalizations.of(context);
   final self = member.id == details.ownUserId;
   if (self && chosen.powerLevel < member.powerLevel) {
     final confirmed = await confirmAction(
       context,
-      title: 'Demote yourself?',
-      message:
-          'You will not be able to undo this change as you are demoting '
-          'yourself. If you are the last privileged user in the room it will '
-          'be impossible to regain privileges.',
-      confirm: 'Demote',
+      title: l10n.t('rooms_admin_demote_yourself_title'),
+      message: l10n.t('rooms_admin_demote_yourself_message'),
+      confirm: l10n.t('rooms_admin_demote'),
       destructive: true,
     );
     return confirmed ? chosen.powerLevel : null;
@@ -47,11 +46,9 @@ Future<int?> chooseRole(
   if (!self && chosen.powerLevel >= details.ownPowerLevel) {
     final confirmed = await confirmAction(
       context,
-      title: 'Add Admin?',
-      message:
-          'You will not be able to undo this action. You are promoting the '
-          'user to have the same power level as you.',
-      confirm: 'Add Admin',
+      title: l10n.t('rooms_admin_add_admin_title'),
+      message: l10n.t('rooms_admin_add_admin_message'),
+      confirm: l10n.t('rooms_admin_add_admin'),
     );
     return confirmed ? chosen.powerLevel : null;
   }
@@ -76,37 +73,42 @@ class _RoleDialogState extends State<_RoleDialog> {
   late RoomRole _role = widget.current;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text('Role for ${widget.name}'),
-    content: RadioGroup<RoomRole>(
-      groupValue: _role,
-      onChanged: (role) => setState(() => _role = role ?? _role),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final role in widget.options)
-            RadioListTile<RoomRole>(
-              value: role,
-              contentPadding: EdgeInsets.zero,
-              title: Text(role.label),
-              subtitle: Text(switch (role) {
-                RoomRole.admin => 'Full control of the room.',
-                RoomRole.moderator => 'Can remove people and messages.',
-                _ => 'Can chat and take part.',
-              }),
-            ),
-        ],
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.t('rooms_admin_role_for_user', {'name': widget.name})),
+      content: RadioGroup<RoomRole>(
+        groupValue: _role,
+        onChanged: (role) => setState(() => _role = role ?? _role),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final role in widget.options)
+              RadioListTile<RoomRole>(
+                value: role,
+                contentPadding: EdgeInsets.zero,
+                title: Text(role.label),
+                subtitle: Text(switch (role) {
+                  RoomRole.admin => l10n.t('rooms_admin_role_admin_desc'),
+                  RoomRole.moderator => l10n.t(
+                    'rooms_admin_role_moderator_desc',
+                  ),
+                  _ => l10n.t('rooms_admin_role_member_desc'),
+                }),
+              ),
+          ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _role),
-        child: const Text('Save'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _role),
+          child: Text(l10n.t('common_save')),
+        ),
+      ],
+    );
+  }
 }

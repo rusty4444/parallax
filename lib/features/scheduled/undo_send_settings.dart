@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'undo_send.dart';
 
@@ -62,7 +63,13 @@ class _UndoSendSettingsSectionState extends State<UndoSendSettingsSection> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t save this setting.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('common_could_not_save_setting'),
+            ),
+          ),
         );
       }
     } finally {
@@ -70,16 +77,19 @@ class _UndoSendSettingsSectionState extends State<UndoSendSettingsSection> {
     }
   }
 
-  static String _label(int seconds) => seconds == 0 ? 'Off' : '$seconds s';
+  static String _label(int seconds, ParallaxLocalizations l10n) => seconds == 0
+      ? l10n.t('common_off')
+      : l10n.t('scheduled_undo_seconds_short', {'seconds': seconds});
 
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final seconds = _prefs.seconds;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Eyebrow('Sending', palette: p),
+        Eyebrow(l10n.t('scheduled_sending_eyebrow'), palette: p),
         const SizedBox(height: 10),
         Material(
           color: p.surface,
@@ -95,13 +105,13 @@ class _UndoSendSettingsSectionState extends State<UndoSendSettingsSection> {
               children: [
                 ListTile(
                   leading: Icon(Icons.undo_rounded, color: p.secondary),
-                  title: const Text('Undo send'),
+                  title: Text(l10n.t('scheduled_undo_send_title')),
                   subtitle: Text(
                     seconds == 0
-                        ? 'Messages are sent straight away.'
-                        : 'Messages wait $seconds seconds before sending, so '
-                              'you can take them back. They send straight '
-                              'away if you leave the app.',
+                        ? l10n.t('scheduled_undo_send_off_desc')
+                        : l10n.t('scheduled_undo_send_on_desc', {
+                            'seconds': seconds,
+                          }),
                   ),
                 ),
                 Padding(
@@ -113,7 +123,7 @@ class _UndoSendSettingsSectionState extends State<UndoSendSettingsSection> {
                       for (final choice in UndoSendPreferences.choices)
                         ButtonSegment<int>(
                           value: choice,
-                          label: Text(_label(choice)),
+                          label: Text(_label(choice, l10n)),
                         ),
                     ],
                     selected: {seconds},

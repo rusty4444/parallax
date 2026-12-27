@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../home/settings_widgets.dart';
 import 'folder_tabs.dart';
@@ -71,7 +72,7 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
       () => widget.features
           .updateFolders((current) => current.withOrder(ids))
           .then((_) {}),
-      'Couldn’t reorder your folders. Try again.',
+      ParallaxLocalizations.of(context).t('saved_folders_reorder_error'),
     );
   }
 
@@ -85,12 +86,13 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
       () => widget.features
           .updateFolders((current) => current.withRemoved(folder.id))
           .then((_) {}),
-      'Couldn’t delete this folder. Try again.',
+      ParallaxLocalizations.of(context).t('saved_folder_delete_error'),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return AnimatedBuilder(
       animation: _changes,
@@ -102,23 +104,18 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
             : stored.withOrder(order).folders;
         return SettingsPage(
           palette: p,
-          eyebrow: 'Saved',
-          title: 'Chat folders',
+          eyebrow: l10n.t('saved_eyebrow'),
+          title: l10n.t('saved_chat_folders'),
           children: [
             SettingsGroup(
               palette: p,
-              footer:
-                  'Folders appear as tabs above your chats. Long-press a tab '
-                  'to edit it. Folders sync across your devices; only folder '
-                  'names and chat IDs are stored on your homeserver.',
+              footer: l10n.t('saved_folders_screen_footer'),
               children: [
                 if (folders.isEmpty)
-                  const ListTile(
-                    leading: Icon(Icons.folder_off_outlined),
-                    title: Text('No folders yet'),
-                    subtitle: Text(
-                      'Group chats into tabs such as Work or Family.',
-                    ),
+                  ListTile(
+                    leading: const Icon(Icons.folder_off_outlined),
+                    title: Text(l10n.t('saved_no_folders_yet')),
+                    subtitle: Text(l10n.t('saved_no_folders_subtitle')),
                   )
                 else
                   ReorderableListView.builder(
@@ -143,7 +140,7 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text(_summary(folder)),
+                          subtitle: Text(_summary(l10n, folder)),
                           onTap: _busy
                               ? null
                               : () => openFolderEditor(
@@ -154,7 +151,7 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
                                   folder: folder,
                                 ),
                           trailing: IconButton(
-                            tooltip: 'Delete folder',
+                            tooltip: l10n.t('saved_delete_folder'),
                             onPressed: _busy ? null : () => _delete(folder),
                             icon: const Icon(Icons.delete_outline_rounded),
                           ),
@@ -166,7 +163,7 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
             ),
             AccentButton(
               palette: p,
-              label: 'New folder',
+              label: l10n.t('saved_new_folder'),
               icon: Icons.create_new_folder_outlined,
               onPressed: _busy || folders.length >= maxFolders
                   ? null
@@ -184,18 +181,16 @@ class _ChatFoldersScreenState extends State<ChatFoldersScreen> {
   }
 }
 
-String _summary(ChatFolder folder) {
+String _summary(ParallaxLocalizations l10n, ChatFolder folder) {
   final include = folder.include;
   final parts = [
-    if (include.unread) 'Unread',
-    if (include.people) 'People',
-    if (include.groups) 'Rooms',
-    if (include.favourites) 'Favourites',
-    if (include.invites) 'Invites',
+    if (include.unread) l10n.t('saved_type_unread'),
+    if (include.people) l10n.t('saved_type_people'),
+    if (include.groups) l10n.t('rooms'),
+    if (include.favourites) l10n.t('saved_type_favourites'),
+    if (include.invites) l10n.t('saved_type_invites'),
     if (folder.includeRooms.isNotEmpty)
-      folder.includeRooms.length == 1
-          ? '1 chat'
-          : '${folder.includeRooms.length} chats',
+      l10n.t('saved_chat_count', {'count': folder.includeRooms.length}),
   ];
-  return parts.isEmpty ? 'Empty' : parts.join(' · ');
+  return parts.isEmpty ? l10n.t('saved_folder_empty') : parts.join(' · ');
 }

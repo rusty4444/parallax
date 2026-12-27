@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_features.dart';
@@ -22,63 +23,66 @@ Future<MemberChoice?> showMemberSheet(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PersonAvatar(
-              backend: backend,
-              palette: palette,
-              name: member.name,
-              url: member.avatarUrl,
-              size: 64,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              member.name,
-              style: TextStyle(
-                color: palette.foreground,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+    builder: (sheetContext) {
+      final l10n = ParallaxLocalizations.of(sheetContext);
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PersonAvatar(
+                backend: backend,
+                palette: palette,
+                name: member.name,
+                url: member.avatarUrl,
+                size: 64,
               ),
-            ),
-            Text(member.id, style: TextStyle(color: palette.muted)),
-            const SizedBox(height: 10),
-            ListTile(
-              leading: const Icon(Icons.account_circle_outlined),
-              title: const Text('View profile'),
-              onTap: () => Navigator.pop(sheetContext, MemberChoice.profile),
-            ),
-            if (!self && details.can(RoomAction.kick, member))
-              ListTile(
-                leading: const Icon(Icons.person_remove_outlined),
-                title: const Text('Remove user'),
-                onTap: () => Navigator.pop(sheetContext, MemberChoice.kick),
-              ),
-            if (!self && details.can(RoomAction.ban, member))
-              ListTile(
-                leading: const Icon(
-                  Icons.block_rounded,
-                  color: Color(0xFFFF6B5E),
+              const SizedBox(height: 10),
+              Text(
+                member.name,
+                style: TextStyle(
+                  color: palette.foreground,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
-                title: const Text(
-                  'Ban user',
-                  style: TextStyle(color: Color(0xFFFF6B5E)),
-                ),
-                onTap: () => Navigator.pop(sheetContext, MemberChoice.ban),
               ),
-            if (!self && details.can(RoomAction.unban, member))
+              Text(member.id, style: TextStyle(color: palette.muted)),
+              const SizedBox(height: 10),
               ListTile(
-                leading: const Icon(Icons.undo_rounded),
-                title: const Text('Unban user'),
-                onTap: () => Navigator.pop(sheetContext, MemberChoice.unban),
+                leading: const Icon(Icons.account_circle_outlined),
+                title: Text(l10n.t('rooms_admin_view_profile')),
+                onTap: () => Navigator.pop(sheetContext, MemberChoice.profile),
               ),
-            const SizedBox(height: 8),
-          ],
+              if (!self && details.can(RoomAction.kick, member))
+                ListTile(
+                  leading: const Icon(Icons.person_remove_outlined),
+                  title: Text(l10n.t('rooms_admin_remove_user')),
+                  onTap: () => Navigator.pop(sheetContext, MemberChoice.kick),
+                ),
+              if (!self && details.can(RoomAction.ban, member))
+                ListTile(
+                  leading: const Icon(
+                    Icons.block_rounded,
+                    color: Color(0xFFFF6B5E),
+                  ),
+                  title: Text(
+                    l10n.t('rooms_admin_ban_user'),
+                    style: const TextStyle(color: Color(0xFFFF6B5E)),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, MemberChoice.ban),
+                ),
+              if (!self && details.can(RoomAction.unban, member))
+                ListTile(
+                  leading: const Icon(Icons.undo_rounded),
+                  title: Text(l10n.t('rooms_admin_unban_user')),
+                  onTap: () => Navigator.pop(sheetContext, MemberChoice.unban),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -92,27 +96,31 @@ Future<bool> moderateFromChoice(
   required MemberChoice choice,
   ValueChanged<bool>? onBusy,
 }) async {
-  final (action, title, message, confirm, progress) = switch (choice) {
+  final l10n = ParallaxLocalizations.of(context);
+  final (action, title, message, confirm, progress, failure) = switch (choice) {
     MemberChoice.kick => (
       RoomAction.kick,
-      'Are you sure you want to remove this member?',
-      'They will be able to join this room again if invited.',
-      'Remove',
-      'Removing ${member.name}…',
+      l10n.t('rooms_admin_confirm_remove_member_title'),
+      l10n.t('rooms_admin_confirm_remove_member_message'),
+      l10n.t('common_remove'),
+      l10n.t('rooms_admin_removing_member', {'name': member.name}),
+      l10n.t('rooms_admin_could_not_remove_member', {'name': member.name}),
     ),
     MemberChoice.ban => (
       RoomAction.ban,
-      'Are you sure you want to ban this member?',
-      'They won’t be able to join again if invited.',
-      'Ban',
-      'Banning ${member.name}…',
+      l10n.t('rooms_admin_confirm_ban_member_title'),
+      l10n.t('rooms_admin_confirm_ban_member_message'),
+      l10n.t('rooms_admin_ban'),
+      l10n.t('rooms_admin_banning_member', {'name': member.name}),
+      l10n.t('rooms_admin_could_not_ban_member', {'name': member.name}),
     ),
     MemberChoice.unban => (
       RoomAction.unban,
-      'Are you sure you want to unban this member?',
-      'They would be able to join again if invited.',
-      'Unban',
-      'Unbanning ${member.name}…',
+      l10n.t('rooms_admin_confirm_unban_member_title'),
+      l10n.t('rooms_admin_confirm_unban_member_message'),
+      l10n.t('rooms_admin_unban'),
+      l10n.t('rooms_admin_unbanning_member', {'name': member.name}),
+      l10n.t('rooms_admin_could_not_unban_member', {'name': member.name}),
     ),
     MemberChoice.profile => throw ArgumentError('Not a moderation choice'),
   };
@@ -139,11 +147,7 @@ Future<bool> moderateFromChoice(
     return true;
   } catch (_) {
     if (context.mounted) {
-      showAdminMessage(
-        context,
-        'Couldn’t ${confirm.toLowerCase()} ${member.name}. Your permissions '
-        'or the room may have changed.',
-      );
+      showAdminMessage(context, failure);
     }
     return false;
   } finally {

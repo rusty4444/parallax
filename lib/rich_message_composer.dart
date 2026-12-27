@@ -18,6 +18,7 @@ import 'features/rich_timeline/mention_suggestions.dart';
 import 'appearance_preferences.dart';
 import 'feature_settings_scope.dart';
 import 'hooks/registry.dart';
+import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'voice_recorder.dart';
 import 'haptics.dart';
@@ -431,9 +432,10 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   }
 
   String? _validate(MediaSelection media) {
-    if (media.bytes.isEmpty) return 'The selected attachment is empty.';
+    final l10n = ParallaxLocalizations.of(context);
+    if (media.bytes.isEmpty) return l10n.t('composer_attachment_empty');
     if (media.bytes.length > RichMessageComposer.maxMediaBytes) {
-      return 'Attachments must be 20 MB or smaller.';
+      return l10n.t('composer_attachment_too_large');
     }
     return null;
   }
@@ -463,7 +465,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     }
     if (!_voiceIdle || _background) {
       _showError(
-        'Finish or discard the voice recording before attaching media.',
+        ParallaxLocalizations.of(
+          context,
+        ).t('composer_finish_voice_before_attach'),
       );
       return;
     }
@@ -489,8 +493,10 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   }
 
   static String _tooManyStaged({required bool images}) =>
-      'You can attach up to ${RichMessageComposer.maxStagedImages} '
-      '${images ? 'images' : 'attachments'} at a time.';
+      ParallaxLocalizations.current.t(
+        images ? 'composer_too_many_images' : 'composer_too_many_attachments',
+        {'max': RichMessageComposer.maxStagedImages},
+      );
 
   /// Removes one of several staged attachments.
   void _removeStaged(MediaSelection media) {
@@ -510,7 +516,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     if (_desktopKeyboard) {
       // Desktop has no camera capture: pick an image file instead.
       final file = await FilePicker.pickFile(
-        dialogTitle: 'Attach a photo',
+        dialogTitle: ParallaxLocalizations.of(
+          context,
+        ).t('composer_pick_photo_dialog'),
         type: FileType.image,
       );
       if (file == null) return null;
@@ -525,7 +533,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   Future<MediaSelection?> _pickGalleryMedia() async {
     if (_desktopKeyboard) {
       final file = await FilePicker.pickFile(
-        dialogTitle: 'Attach a photo or video',
+        dialogTitle: ParallaxLocalizations.of(
+          context,
+        ).t('composer_pick_photo_video_dialog'),
         type: FileType.media,
       );
       if (file == null) return null;
@@ -540,7 +550,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     if (_desktopKeyboard) {
       // Desktop has no camera recording: pick an existing video file.
       final file = await FilePicker.pickFile(
-        dialogTitle: 'Attach a video',
+        dialogTitle: ParallaxLocalizations.of(
+          context,
+        ).t('composer_pick_video_dialog'),
         type: FileType.video,
       );
       if (file == null) return null;
@@ -576,7 +588,10 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   }
 
   Future<MediaSelection?> _pickFile() async {
-    final file = await FilePicker.pickFile(dialogTitle: 'Attach a file');
+    final l10n = ParallaxLocalizations.of(context);
+    final file = await FilePicker.pickFile(
+      dialogTitle: l10n.t('composer_pick_file_dialog'),
+    );
     if (file == null) return null;
     // xFile handles Android SAF content and provider-backed cached files.
     final length = await file.length();
@@ -585,7 +600,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     if (!video &&
         length != null &&
         length > RichMessageComposer.maxMediaBytes) {
-      throw const FormatException('Attachments must be 20 MB or smaller.');
+      throw FormatException(l10n.t('composer_attachment_too_large'));
     }
     return _fromFile(file.xFile);
   }
@@ -593,8 +608,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   /// Windows' single attachment option: photos, videos and files through one
   /// picker, with the same size/compression rules as the separate options.
   Future<MediaSelection?> _pickAnyMedia() async {
+    final l10n = ParallaxLocalizations.of(context);
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Attach a photo, video or file',
+      dialogTitle: l10n.t('composer_pick_any_dialog'),
     );
     if (file == null) return null;
     final length = await file.length();
@@ -602,7 +618,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     if (!video &&
         length != null &&
         length > RichMessageComposer.maxMediaBytes) {
-      throw const FormatException('Attachments must be 20 MB or smaller.');
+      throw FormatException(l10n.t('composer_attachment_too_large'));
     }
     return _fromFile(file.xFile);
   }
@@ -655,61 +671,69 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ListTile(
-                title: Text('Attach media'),
-                subtitle: Text(
-                  'One attachment · up to 20 MB · longer videos are '
-                  'compressed to fit',
-                ),
-              ),
-              for (final item in [
-                if (_desktopKeyboard)
-                  (
-                    _MediaSource.any,
-                    Icons.attach_file_rounded,
-                    'Photo, video or file',
-                  )
-                else ...[
-                  (
-                    _MediaSource.gallery,
-                    Icons.photo_library_outlined,
-                    'Photo or video',
-                  ),
-                  (
-                    _MediaSource.camera,
-                    Icons.photo_camera_outlined,
-                    'Take photo',
-                  ),
-                  (_MediaSource.video, Icons.videocam_outlined, 'Record video'),
-                  (_MediaSource.file, Icons.insert_drive_file_outlined, 'File'),
-                ],
-              ])
+        builder: (sheetContext) {
+          final l10n = ParallaxLocalizations.of(sheetContext);
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 ListTile(
-                  leading: Icon(item.$2),
-                  title: Text(item.$3),
-                  onTap: () {
-                    if (chosen) return;
-                    chosen = true;
-                    Navigator.pop(context, item.$1);
-                  },
+                  title: Text(l10n.t('composer_attach_media')),
+                  subtitle: Text(l10n.t('composer_attach_media_sub')),
                 ),
-              for (final extra in widget.extraAttachments)
-                ListTile(
-                  leading: Icon(extra.icon),
-                  title: Text(extra.label),
-                  onTap: () {
-                    if (chosen) return;
-                    chosen = true;
-                    Navigator.pop(context, extra);
-                  },
-                ),
-            ],
-          ),
-        ),
+                for (final item in [
+                  if (_desktopKeyboard)
+                    (
+                      _MediaSource.any,
+                      Icons.attach_file_rounded,
+                      l10n.t('composer_source_any'),
+                    )
+                  else ...[
+                    (
+                      _MediaSource.gallery,
+                      Icons.photo_library_outlined,
+                      l10n.t('composer_source_photo_or_video'),
+                    ),
+                    (
+                      _MediaSource.camera,
+                      Icons.photo_camera_outlined,
+                      l10n.t('composer_source_take_photo'),
+                    ),
+                    (
+                      _MediaSource.video,
+                      Icons.videocam_outlined,
+                      l10n.t('composer_source_record_video'),
+                    ),
+                    (
+                      _MediaSource.file,
+                      Icons.insert_drive_file_outlined,
+                      l10n.t('composer_source_file'),
+                    ),
+                  ],
+                ])
+                  ListTile(
+                    leading: Icon(item.$2),
+                    title: Text(item.$3),
+                    onTap: () {
+                      if (chosen) return;
+                      chosen = true;
+                      Navigator.pop(sheetContext, item.$1);
+                    },
+                  ),
+                for (final extra in widget.extraAttachments)
+                  ListTile(
+                    leading: Icon(extra.icon),
+                    title: Text(extra.label),
+                    onTap: () {
+                      if (chosen) return;
+                      chosen = true;
+                      Navigator.pop(sheetContext, extra);
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
       );
       if (!_alive || epoch != _pickEpoch || source == null) return;
       if (source is ComposerAttachmentAction) {
@@ -746,8 +770,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         if (!_alive || epoch != _pickEpoch || result == null) return;
         _stage(result);
       } catch (error) {
-        if (_alive && epoch == _pickEpoch) {
-          _showError('Could not open attachment: ${_explain(error)}');
+        if (mounted && _alive && epoch == _pickEpoch) {
+          _showError(
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_open_attachment_failed', {'error': _explain(error)}),
+          );
         }
       } finally {
         // No new native picker can start until this one actually finishes, even
@@ -896,8 +924,8 @@ class _RichMessageComposerState extends State<RichMessageComposer>
           // Videos are compressed to fit; other files must already fit.
           if (!isVideoMime(mimeType) &&
               await file.length() > RichMessageComposer.maxMediaBytes) {
-            throw const FormatException(
-              'Attachments must be 20 MB or smaller.',
+            throw FormatException(
+              ParallaxLocalizations.current.t('composer_attachment_too_large'),
             );
           }
           final selection = await _fromFile(file);
@@ -908,8 +936,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
           room--;
           epoch = _pickEpoch; // Staging the first attachment moves it on.
         } catch (error) {
-          if (!_alive || epoch != _pickEpoch) return;
-          problem ??= 'Could not attach ${file.name}: ${_explain(error)}';
+          if (!mounted || !_alive || epoch != _pickEpoch) return;
+          problem ??= ParallaxLocalizations.of(context).t(
+            'composer_attach_file_failed',
+            {'name': file.name, 'error': _explain(error)},
+          );
         }
       }
       if (problem != null) _showError(problem);
@@ -921,17 +952,14 @@ class _RichMessageComposerState extends State<RichMessageComposer>
 
   void _insertContent(KeyboardInsertedContent content) {
     if (!_alive || _background) return;
+    final l10n = ParallaxLocalizations.of(context);
     if (!content.mimeType.toLowerCase().startsWith('image/')) {
-      _showError(
-        'Only images, GIFs and image stickers can be inserted from the keyboard.',
-      );
+      _showError(l10n.t('composer_keyboard_images_only'));
       return;
     }
     final data = content.data;
     if (data == null || data.isEmpty) {
-      _showError(
-        'The keyboard did not provide image bytes. Try attaching the image from Gallery.',
-      );
+      _showError(l10n.t('composer_keyboard_no_bytes'));
       return;
     }
     final extension = switch (content.mimeType.toLowerCase()) {
@@ -970,9 +998,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                   height: 300,
                   child: Column(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: Text('Emoji'),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          ParallaxLocalizations.of(context).t('common_emoji'),
+                        ),
                       ),
                       Expanded(
                         child: GridView.count(
@@ -1092,7 +1122,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       try {
         await preferences.setMessageFont(choice.id);
       } catch (_) {
-        if (_alive) _showError('Couldn’t save the message font.');
+        if (mounted && _alive) {
+          _showError(
+            ParallaxLocalizations.of(context).t('composer_save_font_failed'),
+          );
+        }
       }
     } finally {
       _fontSheetOpen = false;
@@ -1182,9 +1216,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         if (media != null && mediaVersion == _mediaVersion) _removeAttachment();
         onAcknowledged?.call(textCleared);
       } catch (error) {
-        if (ownsContext()) {
+        if (mounted && ownsContext()) {
           _showError(
-            'Could not send. Your draft is kept; try again. ${_explain(error)}',
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_send_failed_detail', {'error': _explain(error)}),
           );
         }
       } finally {
@@ -1228,7 +1264,13 @@ class _RichMessageComposerState extends State<RichMessageComposer>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ListTile(title: Text('Send options')),
+              ListTile(
+                title: Text(
+                  ParallaxLocalizations.of(
+                    sheetContext,
+                  ).t('composer_send_options'),
+                ),
+              ),
               for (final option in options)
                 ListTile(
                   key: ValueKey('send-option-${option.id}'),
@@ -1302,7 +1344,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
 
   Widget _sendButton(BuildContext context) {
     final button = IconButton.filled(
-      tooltip: 'Send message',
+      tooltip: ParallaxLocalizations.of(context).t('room_send_message'),
       onPressed: _canSend ? _send : null,
       icon: _sending
           ? const SizedBox(
@@ -1333,9 +1375,13 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         if (_alive) setState(() => _playing = playing);
       },
       onError: (Object error, StackTrace stack) {
-        if (_alive) {
+        if (mounted && _alive) {
           setState(() => _playing = false);
-          _showError('Could not play voice preview: ${_explain(error)}');
+          _showError(
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_voice_preview_failed', {'error': _explain(error)}),
+          );
         }
       },
     );
@@ -1377,9 +1423,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         final allowed = await recorder.requestPermission();
         if (!_ownsVoice(epoch)) return;
         if (!allowed) {
-          _showError(
-            'Microphone permission is needed to record a voice message. Enable it in app settings.',
-          );
+          if (mounted) {
+            _showError(
+              ParallaxLocalizations.of(context).t('composer_mic_permission'),
+            );
+          }
           return;
         }
         await recorder.start();
@@ -1397,8 +1445,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         } catch (_) {
           /* dispose retries cleanup */
         }
-        if (_ownsVoice(epoch)) {
-          _showError('Could not record voice: ${_explain(error)}');
+        if (mounted && _ownsVoice(epoch)) {
+          _showError(
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_voice_record_failed', {'error': _explain(error)}),
+          );
         }
       } finally {
         if (_ownsVoice(epoch) && _voiceMode == _VoiceMode.requesting) {
@@ -1429,8 +1481,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         } catch (_) {
           /* dispose retries cleanup */
         }
-        if (_ownsVoice(epoch)) {
-          _showError('Could not finish voice recording: ${_explain(error)}');
+        if (mounted && _ownsVoice(epoch)) {
+          _showError(
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_voice_finish_failed', {'error': _explain(error)}),
+          );
         }
       } finally {
         if (_ownsVoice(epoch)) setState(() => _voiceMode = _VoiceMode.idle);
@@ -1461,8 +1517,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       try {
         await recorder.discard();
       } catch (error) {
-        if (_alive && epoch == _voiceEpoch) {
-          _showError('Could not discard voice recording: ${_explain(error)}');
+        if (mounted && _alive && epoch == _voiceEpoch) {
+          _showError(
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_voice_discard_failed', {'error': _explain(error)}),
+          );
         }
       } finally {
         _discardOwned = false;
@@ -1519,8 +1579,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
           await recorder.playPreview(media);
         }
       } catch (error) {
-        if (_alive && version == _mediaVersion) {
-          _showError('Could not play voice preview: ${_explain(error)}');
+        if (mounted && _alive && version == _mediaVersion) {
+          _showError(
+            ParallaxLocalizations.of(
+              context,
+            ).t('composer_voice_preview_failed', {'error': _explain(error)}),
+          );
         }
       } finally {
         _previewOwned = false;
@@ -1552,8 +1616,9 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       _background = true;
       if (!_voiceIdle || _voiceMedia) {
         _discardVoice(
-          reason:
-              'Voice recording discarded when the app moved to the background.',
+          reason: ParallaxLocalizations.of(
+            context,
+          ).t('composer_voice_discarded_background'),
         );
       } else {
         setState(() {});
@@ -1605,10 +1670,10 @@ class _RichMessageComposerState extends State<RichMessageComposer>
 
   /// Several pasted images or files: a strip of tiles, each removable.
   Widget _stagedImagesPreview() {
+    final l10n = ParallaxLocalizations.of(context);
     final staged = _staged;
     final colors = Theme.of(context).colorScheme;
     final allImages = staged.every(_isImage);
-    final noun = allImages ? 'image' : 'attachment';
     return Card(
       key: const ValueKey('composer-staged-images'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -1690,7 +1755,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                               customBorder: const CircleBorder(),
                               onTap: () => _removeStaged(media),
                               child: Tooltip(
-                                message: 'Remove $noun ${index + 1}',
+                                message: l10n.t(
+                                  allImages
+                                      ? 'composer_remove_image_n'
+                                      : 'composer_remove_attachment_n',
+                                  {'index': index + 1},
+                                ),
                                 child: const Padding(
                                   padding: EdgeInsets.all(3),
                                   child: Icon(
@@ -1711,11 +1781,20 @@ class _RichMessageComposerState extends State<RichMessageComposer>
             ),
             const SizedBox(width: 6),
             Text(
-              '${staged.length} ${noun}s',
+              l10n.t(
+                allImages
+                    ? 'composer_staged_images_count'
+                    : 'composer_staged_attachments_count',
+                {'count': staged.length},
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             IconButton(
-              tooltip: 'Remove all ${noun}s',
+              tooltip: l10n.t(
+                allImages
+                    ? 'composer_remove_all_images'
+                    : 'composer_remove_all_attachments',
+              ),
               onPressed: _removeAttachment,
               icon: const Icon(Icons.close_rounded),
             ),
@@ -1725,85 +1804,102 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     );
   }
 
-  Widget _attachmentPreview(MediaSelection media) => Card(
-    margin: const EdgeInsets.only(bottom: 8),
-    child: Padding(
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        children: [
-          if (media.mimeType.startsWith('image/'))
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(
-                media.bytes,
-                width: 56,
-                height: 56,
-                fit: BoxFit.cover,
-                cacheWidth: 168,
-                errorBuilder: (_, _, _) => const SizedBox(
+  Widget _attachmentPreview(MediaSelection media) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            if (media.mimeType.startsWith('image/'))
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(
+                  media.bytes,
                   width: 56,
                   height: 56,
-                  child: Icon(Icons.image_outlined),
+                  fit: BoxFit.cover,
+                  cacheWidth: 168,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: Icon(Icons.image_outlined),
+                  ),
+                ),
+              )
+            else
+              Icon(
+                _voiceMedia
+                    ? Icons.mic_rounded
+                    : Icons.insert_drive_file_outlined,
+                size: 32,
+              ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    media.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    _voiceMedia
+                        ? l10n.t('composer_voice_duration', {
+                            'duration': _durationLabel(media.durationMs ?? 0),
+                          })
+                        : l10n.t('composer_attachment_kb_mime', {
+                            'kb': (media.bytes.length / 1024).toStringAsFixed(
+                              1,
+                            ),
+                            'mime': media.mimeType,
+                          }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            if (_voiceMedia)
+              IconButton(
+                tooltip: _playing
+                    ? l10n.t('composer_stop_voice_preview')
+                    : l10n.t('composer_play_voice_preview'),
+                onPressed: _previewOwned || !_voiceIdle ? null : _togglePreview,
+                icon: Icon(
+                  _playing
+                      ? Icons.stop_circle_outlined
+                      : Icons.play_circle_outline,
                 ),
               ),
-            )
-          else
-            Icon(
-              _voiceMedia
-                  ? Icons.mic_rounded
-                  : Icons.insert_drive_file_outlined,
-              size: 32,
-            ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(media.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                Text(
-                  _voiceMedia
-                      ? 'Voice message · ${_durationLabel(media.durationMs ?? 0)}'
-                      : '${(media.bytes.length / 1024).toStringAsFixed(1)} KB · ${media.mimeType}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          if (_voiceMedia)
-            IconButton(
-              tooltip: _playing ? 'Stop voice preview' : 'Play voice preview',
-              onPressed: _previewOwned || !_voiceIdle ? null : _togglePreview,
-              icon: Icon(
-                _playing
-                    ? Icons.stop_circle_outlined
-                    : Icons.play_circle_outline,
+            if (media.mimeType.startsWith('image/'))
+              IconButton(
+                tooltip: l10n.t('composer_edit_image'),
+                onPressed: _editAttachment,
+                icon: const Icon(Icons.edit_outlined),
               ),
-            ),
-          if (media.mimeType.startsWith('image/'))
             IconButton(
-              tooltip: 'Edit image',
-              onPressed: _editAttachment,
-              icon: const Icon(Icons.edit_outlined),
+              tooltip: l10n.t('composer_replace_attachment'),
+              onPressed: _pickOwned || !_voiceIdle ? null : _showSources,
+              icon: const Icon(Icons.swap_horiz_rounded),
             ),
-          IconButton(
-            tooltip: 'Replace attachment',
-            onPressed: _pickOwned || !_voiceIdle ? null : _showSources,
-            icon: const Icon(Icons.swap_horiz_rounded),
-          ),
-          IconButton(
-            tooltip: 'Remove attachment',
-            onPressed: _removeAttachment,
-            icon: const Icon(Icons.close_rounded),
-          ),
-        ],
+            IconButton(
+              tooltip: l10n.t('composer_remove_attachment'),
+              onPressed: _removeAttachment,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final voiceActive = !_voiceIdle;
     // Captions and voice clips are plain text: no markdown tools for them.
@@ -1840,7 +1936,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Dismiss error',
+                      tooltip: l10n.t('composer_dismiss_error'),
                       onPressed: () => setState(() => _error = null),
                       icon: const Icon(Icons.close, size: 18),
                     ),
@@ -1849,18 +1945,18 @@ class _RichMessageComposerState extends State<RichMessageComposer>
               ),
             ),
           if (_preparingVideo)
-            const Padding(
-              key: ValueKey('composer-preparing-video'),
-              padding: EdgeInsets.only(left: 12, bottom: 8),
+            Padding(
+              key: const ValueKey('composer-preparing-video'),
+              padding: const EdgeInsets.only(left: 12, bottom: 8),
               child: Row(
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  SizedBox(width: 10),
-                  Text('Preparing video…'),
+                  const SizedBox(width: 10),
+                  Text(l10n.t('composer_preparing_video')),
                 ],
               ),
             ),
@@ -1877,21 +1973,22 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(switch (_voiceMode) {
-                    _VoiceMode.requesting => 'Preparing microphone…',
-                    _VoiceMode.recording =>
-                      'Recording ${_durationLabel(_recordingSeconds * 1000)}',
-                    _VoiceMode.stopping => 'Finishing voice recording…',
+                    _VoiceMode.requesting => l10n.t('composer_preparing_mic'),
+                    _VoiceMode.recording => l10n.t('composer_recording_time', {
+                      'duration': _durationLabel(_recordingSeconds * 1000),
+                    }),
+                    _VoiceMode.stopping => l10n.t('composer_finishing_voice'),
                     _VoiceMode.idle => '',
                   }),
                 ),
                 if (_voiceMode == _VoiceMode.recording)
                   IconButton(
-                    tooltip: 'Stop recording',
+                    tooltip: l10n.t('composer_stop_recording'),
                     onPressed: _stopRecording,
                     icon: const Icon(Icons.stop_circle),
                   ),
                 IconButton(
-                  tooltip: 'Discard recording',
+                  tooltip: l10n.t('composer_discard_recording'),
                   onPressed: _discardVoice,
                   icon: const Icon(Icons.delete_outline),
                 ),
@@ -1925,14 +2022,14 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                   // Element X replaces "add attachment" while formatting.
                   IconButton(
                     key: const ValueKey('composer-close-formatting'),
-                    tooltip: 'Close text formatting',
+                    tooltip: l10n.t('composer_close_formatting'),
                     visualDensity: VisualDensity.compact,
                     onPressed: _toggleFormatting,
                     icon: const Icon(Icons.close_rounded),
                   )
                 else ...[
                   IconButton(
-                    tooltip: 'Attach media',
+                    tooltip: l10n.t('composer_attach_media'),
                     visualDensity: VisualDensity.compact,
                     onPressed:
                         _pickOwned ||
@@ -1952,14 +2049,14 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                   if (formattingAvailable)
                     IconButton(
                       key: const ValueKey('composer-text-formatting'),
-                      tooltip: 'Text formatting',
+                      tooltip: l10n.t('composer_text_formatting'),
                       visualDensity: VisualDensity.compact,
                       onPressed: _background ? null : _toggleFormatting,
                       icon: const Icon(Icons.text_format_rounded),
                     ),
                 ],
                 IconButton(
-                  tooltip: 'Emoji',
+                  tooltip: l10n.t('common_emoji'),
                   visualDensity: VisualDensity.compact,
                   onPressed: _emojiSheetOpen || _background ? null : _showEmoji,
                   icon: const Icon(Icons.emoji_emotions_outlined),
@@ -1967,7 +2064,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                 if (fontAvailable)
                   IconButton(
                     key: const ValueKey('composer-message-font'),
-                    tooltip: 'Message font',
+                    tooltip: l10n.t('composer_message_font'),
                     visualDensity: VisualDensity.compact,
                     isSelected: font != null,
                     onPressed: _fontSheetOpen || _background
@@ -1981,7 +2078,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                   ),
                 if (_media == null && !voiceActive)
                   IconButton(
-                    tooltip: 'Record voice message',
+                    tooltip: l10n.t('composer_record_voice'),
                     visualDensity: VisualDensity.compact,
                     onPressed: _sending || _pickOwned || _background
                         ? null
@@ -2001,7 +2098,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
                 const Spacer(),
                 if (widget.onCancel != null && widget.contextLabel == null)
                   IconButton(
-                    tooltip: 'Cancel',
+                    tooltip: l10n.t('common_cancel'),
                     visualDensity: VisualDensity.compact,
                     onPressed: _cancel,
                     icon: const Icon(Icons.close),
@@ -2030,6 +2127,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     required bool formatting,
     MessageFont? font,
   }) {
+    final l10n = ParallaxLocalizations.of(context);
     final contextLabel = widget.contextLabel;
     final hasContext = contextLabel != null;
     const attachedBottom = BorderRadius.vertical(bottom: Radius.circular(18));
@@ -2050,10 +2148,10 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       onSubmitted: (_) => _send(),
       decoration: InputDecoration(
         hintText: _media == null
-            ? 'Write a message…'
+            ? l10n.t('room_write_message')
             : _moreMedia.isEmpty
-            ? 'Add a caption…'
-            : 'Add a message…',
+            ? l10n.t('composer_add_caption')
+            : l10n.t('composer_add_message'),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 12,
@@ -2125,7 +2223,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
               ),
               if (widget.onCancel != null)
                 IconButton(
-                  tooltip: 'Cancel reply or edit',
+                  tooltip: l10n.t('room_cancel_reply_or_edit'),
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints.tightFor(
                     width: 32,

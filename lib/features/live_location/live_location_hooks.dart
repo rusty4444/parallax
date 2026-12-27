@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'live_location_banner.dart';
 import 'live_location_features.dart';
 import 'live_location_model.dart';
@@ -54,11 +55,12 @@ List<ComposerAttachmentAction> liveLocationComposerAttachments(
 ) {
   final features = liveLocationFeaturesOf(ctx.backend);
   if (features == null || (ctx.room?.invited ?? false)) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ComposerAttachmentAction(
       id: 'live-location',
       icon: Icons.share_location_rounded,
-      label: 'Share live location',
+      label: l10n.t('live_loc_share_action'),
       onSelected: (context) async {
         await startLiveLocationFlow(
           context,

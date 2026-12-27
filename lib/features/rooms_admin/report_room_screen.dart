@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_features.dart';
@@ -59,19 +60,19 @@ class _ReportRoomScreenState extends State<ReportRoomScreen> {
       await admin.reportRoom(widget.details.roomId, reason);
     } on ReportRoomUnsupported {
       if (mounted) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(() {
           _busy = false;
-          _error =
-              'Your account provider doesn’t support reporting rooms yet. '
-              'You can still leave the room or block people in it.';
+          _error = l10n.t('rooms_admin_report_room_unsupported');
         });
       }
       return;
     } catch (_) {
       if (mounted) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(() {
           _busy = false;
-          _error = 'Couldn’t send the report. Check your connection and retry.';
+          _error = l10n.t('rooms_admin_could_not_send_report');
         });
       }
       return;
@@ -82,31 +83,37 @@ class _ReportRoomScreenState extends State<ReportRoomScreen> {
         await widget.backend.leaveRoom(widget.details.roomId);
       } catch (_) {
         if (mounted) {
+          final l10n = ParallaxLocalizations.of(context);
           setState(() {
             _busy = false;
-            _error =
-                'Your report was submitted successfully, but we encountered '
-                'an issue while trying to leave the room. Please try again.';
+            _error = l10n.t('rooms_admin_report_sent_leave_failed');
           });
         }
         return;
       }
       if (!mounted) return;
       setState(() => _busy = false);
-      showAdminMessage(context, 'Report sent. You left the room.');
+      showAdminMessage(
+        context,
+        ParallaxLocalizations.of(context).t('rooms_admin_report_sent_and_left'),
+      );
       Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
-    showAdminMessage(context, 'Report sent.');
+    showAdminMessage(
+      context,
+      ParallaxLocalizations.of(context).t('rooms_admin_report_sent'),
+    );
     Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return AdminPage(
       palette: p,
-      title: 'Report room',
+      title: l10n.t('rooms_admin_report_room'),
       busy: _busy,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
@@ -119,18 +126,16 @@ class _ReportRoomScreenState extends State<ReportRoomScreen> {
               minLines: 3,
               maxLines: 6,
               maxLength: 1000,
-              decoration: const InputDecoration(
-                labelText: 'Reason',
-                hintText: 'Describe the reason to report…',
+              decoration: InputDecoration(
+                labelText: l10n.t('rooms_admin_reason'),
+                hintText: l10n.t('rooms_admin_describe_report_reason'),
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text(
-              'Report this chat to your account provider. If the messages '
-              'are encrypted, your account provider will not be able to read '
-              'them.',
+              l10n.t('rooms_admin_report_room_encryption_note'),
               style: TextStyle(color: p.muted, fontSize: 12.5),
             ),
           ),
@@ -139,7 +144,9 @@ class _ReportRoomScreenState extends State<ReportRoomScreen> {
             children: [
               SwitchListTile(
                 title: Text(
-                  widget.isDirect ? 'Leave conversation' : 'Leave room',
+                  widget.isDirect
+                      ? l10n.t('rooms_admin_leave_conversation')
+                      : l10n.t('rooms_admin_leave_room'),
                   style: TextStyle(color: p.foreground),
                 ),
                 value: _leave,
@@ -164,7 +171,7 @@ class _ReportRoomScreenState extends State<ReportRoomScreen> {
               ),
               onPressed: _reason.text.trim().isEmpty || _busy ? null : _report,
               icon: const Icon(Icons.flag_outlined),
-              label: const Text('Report'),
+              label: Text(l10n.t('rooms_admin_report')),
             ),
           ),
         ],

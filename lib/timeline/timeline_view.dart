@@ -13,6 +13,7 @@ import '../features/rich_timeline/timeline_rows.dart';
 import '../features/rich_timeline/timeline_widgets.dart';
 import '../gallery_bubble.dart';
 import '../hooks/hook_types.dart';
+import '../l10n/app_localizations.dart';
 import '../message_receipts_sheet.dart';
 import 'message_bubble.dart';
 import 'swipe_reply.dart';
@@ -556,12 +557,17 @@ class _TimelineViewState extends State<TimelineView> {
             key is _ItemKey ? indexOfKey[key.value] : null,
         itemBuilder: (context, index) {
           if (index == items.length) {
+            final l10n = ParallaxLocalizations.of(context);
             return Center(
               child: TextButton(
                 key: _loadOlderKey,
                 onPressed: backend.loadingHistory ? null : widget.onLoadOlder,
                 child: Text(
-                  backend.loadingHistory ? 'Loading…' : 'Load earlier messages',
+                  l10n.t(
+                    backend.loadingHistory
+                        ? 'common_loading'
+                        : 'timeline_load_earlier_messages',
+                  ),
                 ),
               ),
             );

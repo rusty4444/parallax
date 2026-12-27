@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import '../call/call_web_host.dart'
     show widgetBridgeChannel, widgetBridgeScript, postToWidgetScript;
@@ -56,7 +57,9 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
           onWebResourceError: (error) {
             if (mounted && error.isForMainFrame == true) {
               setState(() {
-                _error = 'Couldn’t load the widget.';
+                _error = ParallaxLocalizations.of(
+                  context,
+                ).t('widgets_host_load_error');
                 _loading = false;
               });
             }
@@ -116,10 +119,14 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
       case 'content_loaded':
         _respond(requestId, action, {});
       case 'capabilities':
+        final l10n = mounted
+            ? ParallaxLocalizations.of(context)
+            : ParallaxLocalizations.current;
         final approved = await _askConsent(
-          'Allow this widget to read room information?',
-          'The widget "${widget.widget.name}" wants to interact with this '
-              'room. Only grant access to widgets you trust.',
+          l10n.t('widgets_host_consent_room_title'),
+          l10n.t('widgets_host_consent_room_body', {
+            'name': widget.widget.name,
+          }),
         );
         if (approved) {
           _consented = true;
@@ -133,10 +140,14 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
           _respond(requestId, action, {'capabilities': []});
         }
       case 'get_openid':
+        final l10n = mounted
+            ? ParallaxLocalizations.of(context)
+            : ParallaxLocalizations.current;
         final approved = await _askConsent(
-          'Share your account token with this widget?',
-          'The widget "${widget.widget.name}" is requesting an OpenID token '
-              'that identifies your account. Only approve trusted widgets.',
+          l10n.t('widgets_host_consent_openid_title'),
+          l10n.t('widgets_host_consent_openid_body', {
+            'name': widget.widget.name,
+          }),
         );
         if (!approved) {
           _respondError(requestId, action, 'User denied the request');
@@ -168,26 +179,30 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
     if (!mounted) return false;
     final result = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Deny'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Allow'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('widgets_host_deny')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('widgets_host_allow')),
+            ),
+          ],
+        );
+      },
     );
     return result ?? false;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Scaffold(
       backgroundColor: p.background,
@@ -228,7 +243,7 @@ class _WidgetWebViewScreenState extends State<WidgetWebViewScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Sandboxed widget — access is denied until you approve it.',
+                          l10n.t('widgets_host_sandbox_banner'),
                           style: TextStyle(color: p.muted, fontSize: 11.5),
                         ),
                       ),

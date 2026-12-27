@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../widgets.dart';
 import '../rooms_admin/admin_ui.dart';
@@ -43,25 +44,26 @@ class _ManageAuthorisedSpacesScreenState
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final spaces = widget.spaces;
     return AdminPage(
       palette: p,
-      title: 'Manage spaces',
-      backTooltip: 'Cancel',
+      title: l10n.t('spaces_admin_manage_spaces_title'),
+      backTooltip: l10n.t('common_cancel'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
             child: Text(
-              'Spaces where members can join the room without an invitation.',
+              l10n.t('spaces_admin_authorised_spaces_intro'),
               style: TextStyle(color: p.muted),
             ),
           ),
           if (spaces.selectable.isNotEmpty)
             AdminSection(
               palette: p,
-              title: 'Your spaces',
+              title: l10n.t('spaces_admin_your_spaces'),
               children: [
                 for (final space in spaces.selectable)
                   CheckboxListTile(
@@ -95,7 +97,7 @@ class _ManageAuthorisedSpacesScreenState
           if (spaces.unknown.isNotEmpty)
             AdminSection(
               palette: p,
-              title: 'Other spaces you’re not a member of',
+              title: l10n.t('spaces_admin_other_spaces_not_member'),
               children: [
                 for (final id in spaces.unknown)
                   CheckboxListTile(
@@ -108,7 +110,7 @@ class _ManageAuthorisedSpacesScreenState
                       child: const Icon(Icons.workspaces_outline, size: 20),
                     ),
                     title: Text(
-                      '(Unknown space)',
+                      l10n.t('spaces_admin_unknown_space'),
                       style: TextStyle(color: p.foreground),
                     ),
                     subtitle: Text(
@@ -124,16 +126,15 @@ class _ManageAuthorisedSpacesScreenState
             AdminPlaceholder(
               palette: p,
               icon: Icons.workspaces_outline,
-              title: 'No spaces to choose from',
-              message:
-                  'Add this room to a space you’ve joined, then try again.',
+              title: l10n.t('spaces_admin_no_spaces_to_choose'),
+              message: l10n.t('spaces_admin_no_spaces_to_choose_message'),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: AccentButton(
               palette: p,
               icon: Icons.check_rounded,
-              label: 'Done',
+              label: l10n.t('common_done'),
               onPressed: _selected.isEmpty
                   ? null
                   : () => Navigator.pop(context, [

@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart' as matrix;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 
 /// One 24-hour story update.
@@ -127,19 +128,20 @@ class StoriesController extends ChangeNotifier {
 
   /// Creates (once) the encrypted 24-hour story room and records it.
   Future<String> ensureStoryRoom() async {
+    final l10n = ParallaxLocalizations.current;
     final client = _client;
     if (client == null || client.userID == null) {
-      throw StateError('Not signed in');
+      throw StateError(l10n.t('stories_not_signed_in'));
     }
     final existing = _myStoryRoomId;
     if (existing != null && client.getRoomById(existing) != null) {
       return existing;
     }
     if (!client.encryptionEnabled) {
-      throw StateError('Set up encryption before posting a story.');
+      throw StateError(l10n.t('stories_encryption_required'));
     }
     final roomId = await client.createRoom(
-      name: 'My story',
+      name: l10n.t('stories_my_story_room_name'),
       preset: matrix.CreateRoomPreset.privateChat,
       initialState: [
         matrix.StateEvent(
@@ -159,7 +161,9 @@ class StoriesController extends ChangeNotifier {
         ),
       ],
     );
-    if (!_current(client)) throw StateError('Session changed');
+    if (!_current(client)) {
+      throw StateError(l10n.t('stories_session_changed'));
+    }
     _myStoryRoomId = roomId;
     notifyListeners();
     try {
@@ -180,11 +184,16 @@ class StoriesController extends ChangeNotifier {
     String? imageName,
     String? imageMime,
   }) async {
+    final l10n = ParallaxLocalizations.current;
     final client = _client;
     final events = _events;
-    if (client == null || events == null) throw StateError('Not signed in');
+    if (client == null || events == null) {
+      throw StateError(l10n.t('stories_not_signed_in'));
+    }
     final roomId = await ensureStoryRoom();
-    if (!_current(client)) throw StateError('Session changed');
+    if (!_current(client)) {
+      throw StateError(l10n.t('stories_session_changed'));
+    }
     _busy = true;
     notifyListeners();
     try {
@@ -195,16 +204,22 @@ class StoriesController extends ChangeNotifier {
           filename: imageName ?? 'story.jpg',
           contentType: imageMime ?? 'image/jpeg',
         );
-        if (!_current(client)) throw StateError('Session changed');
+        if (!_current(client)) {
+          throw StateError(l10n.t('stories_session_changed'));
+        }
         content = {
           'msgtype': matrix.MessageTypes.Image,
-          'body': text.trim().isEmpty ? (imageName ?? 'Story') : text.trim(),
+          'body': text.trim().isEmpty
+              ? (imageName ?? l10n.t('stories_story_label'))
+              : text.trim(),
           'url': mxc.toString(),
           Story.markerKey: true,
           if (text.trim().isNotEmpty) 'filename': imageName,
         };
       } else {
-        if (text.trim().isEmpty) throw StateError('Write a story first.');
+        if (text.trim().isEmpty) {
+          throw StateError(l10n.t('stories_write_first'));
+        }
         content = {
           'msgtype': matrix.MessageTypes.Text,
           'body': text.trim(),
@@ -216,7 +231,9 @@ class StoriesController extends ChangeNotifier {
         matrix.EventTypes.Message,
         content,
       );
-      if (!_current(client)) throw StateError('Session changed');
+      if (!_current(client)) {
+        throw StateError(l10n.t('stories_session_changed'));
+      }
       return eventId;
     } finally {
       _busy = false;
@@ -228,6 +245,7 @@ class StoriesController extends ChangeNotifier {
   List<StoryRoom> storyRooms() {
     final client = _client;
     if (client == null) return const [];
+    final l10n = ParallaxLocalizations.current;
     final rooms = <StoryRoom>[];
     final mine = _myStoryRoomId;
     for (final room in client.rooms) {
@@ -239,7 +257,7 @@ class StoriesController extends ChangeNotifier {
       rooms.add(
         StoryRoom(
           roomId: room.id,
-          name: isMine ? 'Your story' : room.name,
+          name: isMine ? l10n.t('stories_your_story') : room.name,
           mine: isMine,
           avatarUrl: room.avatar,
         ),

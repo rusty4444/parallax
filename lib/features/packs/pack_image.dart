@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import 'custom_reactions.dart';
 import 'pack_features.dart';
 import 'pack_model.dart';
@@ -159,10 +160,11 @@ class EmoticonInline extends StatelessWidget {
 /// `:shortcode:` when a pack in [roomId] provides it.
 String reactionKeyLabel(ChatBackend backend, String roomId, String key) {
   if (!isCustomReactionKey(key)) return key;
+  final fallback = ParallaxLocalizations.current.t('packs_custom_emoji');
   final url = parseMxcUri(key);
-  if (url == null) return 'custom emoji';
+  if (url == null) return fallback;
   final found = packsFeaturesOf(backend)?.availablePacks(roomId).findByUrl(url);
-  return found == null ? 'custom emoji' : ':${found.image.shortcode}:';
+  return found == null ? fallback : ':${found.image.shortcode}:';
 }
 
 /// Reaction chip label for a custom emoji key (image and count). Returns

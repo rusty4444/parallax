@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../reactions/emoji_picker_sheet.dart';
 import 'pack_features.dart';
@@ -165,6 +166,7 @@ class _StickerPickerSheetState extends State<StickerPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final media = MediaQuery.of(context);
     final height = (media.size.height * 0.55).clamp(280.0, 480.0);
@@ -180,7 +182,7 @@ class _StickerPickerSheetState extends State<StickerPickerSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Eyebrow('Stickers', palette: p),
+              child: Eyebrow(l10n.t('packs_stickers_heading'), palette: p),
             ),
             Expanded(
               child: groups.isEmpty
@@ -188,9 +190,7 @@ class _StickerPickerSheetState extends State<StickerPickerSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 28),
                       child: Center(
                         child: Text(
-                          'No sticker packs yet. Add stickers to your own '
-                          'pack in Settings, or to this room’s packs in '
-                          'Room details › Emoji & stickers.',
+                          l10n.t('packs_no_sticker_packs'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.muted, height: 1.4),
                         ),
@@ -229,7 +229,9 @@ class _StickerPickerSheetState extends State<StickerPickerSheet> {
                                   message: image.description,
                                   child: Semantics(
                                     button: true,
-                                    label: 'Sticker: ${image.description}',
+                                    label: l10n.t('packs_sticker_semantic', {
+                                      'description': image.description,
+                                    }),
                                     excludeSemantics: true,
                                     child: InkWell(
                                       key: ValueKey(
@@ -272,6 +274,7 @@ Future<void> pickAndSendSticker(
   RoomHookContext ctx,
   PacksFeatures features,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final image = await showStickerPicker(
     context,
@@ -286,7 +289,7 @@ Future<void> pickAndSendSticker(
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('Couldn’t send this sticker.')),
+        SnackBar(content: Text(l10n.t('packs_error_send_sticker'))),
       );
   }
 }

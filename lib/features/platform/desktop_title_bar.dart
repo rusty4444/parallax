@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 
 class DesktopTitleBar extends StatefulWidget {
   const DesktopTitleBar({super.key, required this.palette});
@@ -61,6 +62,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return SizedBox(
       key: const ValueKey('desktop-title-bar'),
       height: kDesktopTitleBarHeight,
@@ -72,13 +74,15 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
         children: [
           _CaptionButton(
             palette: p,
-            tooltip: 'Minimize',
+            tooltip: l10n.t('platform_window_minimize'),
             icon: Icons.remove_rounded,
             onTap: () => windowManager.minimize(),
           ),
           _CaptionButton(
             palette: p,
-            tooltip: _maximized ? 'Restore' : 'Maximize',
+            tooltip: _maximized
+                ? l10n.t('platform_window_restore')
+                : l10n.t('platform_window_maximize'),
             icon: _maximized
                 ? Icons.filter_none_rounded
                 : Icons.crop_square_rounded,
@@ -86,7 +90,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
           ),
           _CaptionButton(
             palette: p,
-            tooltip: 'Close',
+            tooltip: l10n.t('common_close'),
             icon: Icons.close_rounded,
             onTap: () => windowManager.close(),
             closeStyle: true,

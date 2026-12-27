@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'message_requests.dart';
 
 /// Wraps the signed-in app with the message-requests controller, bound to the
@@ -57,16 +58,17 @@ List<Widget> messageRequestsPrivacySections(
   return [
     ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => SwitchListTile(
-        key: const ValueKey('message-requests-toggle'),
-        value: controller.separate,
-        secondary: const Icon(Icons.mark_email_unread_outlined),
-        title: const Text('Separate message requests'),
-        subtitle: const Text(
-          'Review invitations from unknown senders in their own inbox',
-        ),
-        onChanged: (value) => controller.setSeparate(value),
-      ),
+      builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
+        return SwitchListTile(
+          key: const ValueKey('message-requests-toggle'),
+          value: controller.separate,
+          secondary: const Icon(Icons.mark_email_unread_outlined),
+          title: Text(l10n.t('msg_requests_separate_title')),
+          subtitle: Text(l10n.t('msg_requests_separate_subtitle')),
+          onChanged: (value) => controller.setSeparate(value),
+        );
+      },
     ),
   ];
 }

@@ -8,6 +8,7 @@ import 'package:matrix/matrix.dart' as matrix;
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_join_dialog.dart';
 import '../../two_pane.dart';
 import '../../widgets.dart';
@@ -105,7 +106,12 @@ Future<void> _openRoomLink(
     if (features == null) {
       // Older backends: only room IDs can be joined, through the core dialog.
       if (link.isAlias) {
-        _snack(context, 'Room addresses can’t be opened in this session.');
+        _snack(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('platform_room_alias_unsupported'),
+        );
         return;
       }
       final id = await showRoomJoin(context, backend, link.roomIdOrAlias);
@@ -142,7 +148,10 @@ Future<void> _openUserLink(
   MatrixUserLink link,
 ) async {
   if (link.userId == backend.userId) {
-    _snack(context, 'That link is to your own account.');
+    _snack(
+      context,
+      ParallaxLocalizations.of(context).t('platform_link_own_account'),
+    );
     return;
   }
   final owner = BackendSessionOwner(backend);
@@ -304,9 +313,9 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
     if (resolved == null && preview == null && link.isAlias) {
       setState(() {
         _stage = _RoomStage.failed;
-        _error =
-            'Couldn’t find ${link.roomIdOrAlias}. Check the address or try '
-            'again later.';
+        _error = ParallaxLocalizations.of(
+          context,
+        ).t('platform_room_not_found', {'room': link.roomIdOrAlias});
       });
       return;
     }
@@ -335,7 +344,7 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
       if (!_current(generation)) return;
       setState(() {
         _stage = _RoomStage.preview;
-        _error = _joinError(error);
+        _error = _joinError(error, ParallaxLocalizations.of(context));
       });
     }
   }
@@ -356,38 +365,40 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
       if (!_current(generation)) return;
       setState(() {
         _stage = _RoomStage.invited;
-        _error = 'Couldn’t accept the invitation. Try again.';
+        _error = ParallaxLocalizations.of(
+          context,
+        ).t('platform_invite_accept_error');
       });
     }
   }
 
-  static String _joinError(Object error) {
+  static String _joinError(Object error, ParallaxLocalizations l10n) {
     if (error is TimeoutException) {
-      return 'Joining is taking longer than expected. The room will appear in '
-          'your list once your server confirms it.';
+      return l10n.t('platform_join_timeout');
     }
     if (error is matrix.MatrixException) {
       if (error.errcode == 'M_FORBIDDEN') {
-        return 'You can’t join this room. It may need an invitation.';
+        return l10n.t('platform_join_forbidden');
       }
       if (error.errcode == 'M_NOT_FOUND' ||
           error.errcode == 'M_UNKNOWN' &&
               error.errorMessage.contains('No known servers')) {
-        return 'This room couldn’t be found from your server.';
+        return l10n.t('platform_join_not_found');
       }
     }
-    return 'Couldn’t join this room. Check your connection and try again.';
+    return l10n.t('platform_join_error');
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final link = widget.link;
     final preview = _preview;
     final title =
         preview?.name ??
         preview?.alias ??
-        (link.isAlias ? link.roomIdOrAlias : 'Room');
+        (link.isAlias ? link.roomIdOrAlias : l10n.t('platform_room_fallback'));
     final subtitle =
         preview?.alias ?? (link.isAlias ? null : _shortId(link.roomIdOrAlias));
     final busy = _stage == _RoomStage.loading || _stage == _RoomStage.joining;
@@ -395,7 +406,9 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
       palette: p,
       children: [
         Eyebrow(
-          preview?.isSpace == true ? 'Space link' : 'Room link',
+          preview?.isSpace == true
+              ? l10n.t('platform_space_link')
+              : l10n.t('platform_room_link'),
           palette: p,
         ),
         const SizedBox(height: 14),
@@ -430,7 +443,7 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
                     ),
                   if (preview?.members case final members?)
                     Text(
-                      members == 1 ? '1 member' : '$members members',
+                      l10n.t('platform_member_count', {'count': members}),
                       style: TextStyle(color: p.muted, fontSize: 13),
                     ),
                 ],
@@ -450,22 +463,21 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
         if (link.eventId != null) ...[
           const SizedBox(height: 10),
           Text(
-            'This link points to a message in this room.',
+            l10n.t('platform_link_points_to_message'),
             style: TextStyle(color: p.muted, fontSize: 12),
           ),
         ],
         if (_stage == _RoomStage.preview && preview?.joinRule == 'invite') ...[
           const SizedBox(height: 10),
           Text(
-            'This room is invite-only, so joining may not work without an '
-            'invitation.',
+            l10n.t('platform_room_invite_only'),
             style: TextStyle(color: p.muted, fontSize: 12),
           ),
         ],
         if (_stage == _RoomStage.invited) ...[
           const SizedBox(height: 10),
           Text(
-            'You’ve been invited to this room.',
+            l10n.t('platform_room_invited'),
             style: TextStyle(color: p.muted),
           ),
         ],
@@ -487,28 +499,34 @@ class _RoomLinkSheetState extends State<RoomLinkSheet> {
         else if (_stage == _RoomStage.failed)
           AccentButton(
             palette: p,
-            label: 'Try again',
+            label: l10n.t('common_try_again'),
             icon: Icons.refresh_rounded,
             onPressed: () => unawaited(_load()),
           )
         else if (_stage == _RoomStage.invited)
           AccentButton(
             palette: p,
-            label: 'Accept invitation',
+            label: l10n.t('platform_accept_invitation'),
             icon: Icons.check_rounded,
             onPressed: () => unawaited(_accept()),
           )
         else
           AccentButton(
             palette: p,
-            label: preview?.isSpace == true ? 'Join space' : 'Join room',
+            label: preview?.isSpace == true
+                ? l10n.t('platform_join_space')
+                : l10n.t('platform_join_room'),
             icon: Icons.login_rounded,
             onPressed: () => unawaited(_join()),
           ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(_stage == _RoomStage.joining ? 'Close' : 'Cancel'),
+          child: Text(
+            _stage == _RoomStage.joining
+                ? l10n.t('common_close')
+                : l10n.t('common_cancel'),
+          ),
         ),
       ],
     );
@@ -593,7 +611,7 @@ class _UserLinkSheetState extends State<UserLinkSheet> {
       if (!mounted || !_owner.isCurrent) return;
       setState(() {
         _starting = false;
-        _error = 'Couldn’t start this conversation. Try again.';
+        _error = ParallaxLocalizations.of(context).t('platform_start_dm_error');
       });
     }
   }
@@ -601,11 +619,12 @@ class _UserLinkSheetState extends State<UserLinkSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final label = _profile?.label ?? widget.userId;
     return _SheetFrame(
       palette: p,
       children: [
-        Eyebrow('Matrix user', palette: p),
+        Eyebrow(l10n.t('platform_matrix_user'), palette: p),
         const SizedBox(height: 14),
         Row(
           children: [
@@ -656,14 +675,14 @@ class _UserLinkSheetState extends State<UserLinkSheet> {
         else
           AccentButton(
             palette: p,
-            label: 'Message',
+            label: l10n.t('common_message'),
             icon: Icons.chat_bubble_outline_rounded,
             onPressed: () => unawaited(_message()),
           ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('common_cancel')),
         ),
       ],
     );

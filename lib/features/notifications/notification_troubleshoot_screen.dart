@@ -6,17 +6,19 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import '../platform/background_connection.dart';
 
 enum _Status { ok, warn, fail, info, pending }
 
 class _Check {
-  _Check(this.title);
-  final String title;
+  _Check(this.titleKey);
+  final String titleKey;
   _Status status = _Status.pending;
-  String detail = '';
-  String? fixLabel;
+  String? detailKey;
+  Map<String, Object?>? detailParams;
+  String? fixLabelKey;
   Future<void> Function()? onFix;
 }
 
@@ -40,10 +42,10 @@ class _NotificationTroubleshootScreenState
     extends State<NotificationTroubleshootScreen> {
   final _connection = const MethodChannelBackgroundConnection();
   late final List<_Check> _checks = [
-    _Check('Notification permission'),
-    _Check('Background connection'),
-    _Check('Battery optimisation'),
-    _Check('Homeserver pushers'),
+    _Check('notifs_check_permission_title'),
+    _Check('notifs_check_connection_title'),
+    _Check('notifs_check_battery_title'),
+    _Check('notifs_check_pushers_title'),
   ];
   bool _testing = false;
 
@@ -63,16 +65,18 @@ class _NotificationTroubleshootScreenState
   void _update(
     int i,
     _Status status,
-    String detail, {
-    String? fixLabel,
+    String detailKey, {
+    Map<String, Object?>? detailParams,
+    String? fixLabelKey,
     Future<void> Function()? onFix,
   }) {
     if (!mounted) return;
     setState(() {
       _checks[i]
         ..status = status
-        ..detail = detail
-        ..fixLabel = fixLabel
+        ..detailKey = detailKey
+        ..detailParams = detailParams
+        ..fixLabelKey = fixLabelKey
         ..onFix = onFix;
     });
   }
@@ -85,19 +89,19 @@ class _NotificationTroubleshootScreenState
 
   Future<void> _checkPermission() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      _update(0, _Status.info, 'Managed by the platform on this device.');
+      _update(0, _Status.info, 'notifs_check_permission_platform');
       return;
     }
     try {
       final enabled = await _android?.areNotificationsEnabled() ?? false;
       if (enabled) {
-        _update(0, _Status.ok, 'Notifications are allowed.');
+        _update(0, _Status.ok, 'notifs_check_permission_allowed');
       } else {
         _update(
           0,
           _Status.fail,
-          'Notifications are blocked for Parallax.',
-          fixLabel: 'Allow',
+          'notifs_check_permission_blocked',
+          fixLabelKey: 'notifs_check_permission_fix',
           onFix: () async {
             await _android?.requestNotificationsPermission();
             await _checkPermission();
@@ -105,7 +109,7 @@ class _NotificationTroubleshootScreenState
         );
       }
     } catch (_) {
-      _update(0, _Status.info, 'Could not read the permission state.');
+      _update(0, _Status.info, 'notifs_check_permission_error');
     }
   }
 
@@ -113,13 +117,13 @@ class _NotificationTroubleshootScreenState
     try {
       final running = await _connection.isRunning();
       if (running) {
-        _update(1, _Status.ok, 'The background connection is running.');
+        _update(1, _Status.ok, 'notifs_check_connection_running');
       } else {
         _update(
           1,
           _Status.warn,
-          'The background connection is not running.',
-          fixLabel: 'Start',
+          'notifs_check_connection_stopped',
+          fixLabelKey: 'notifs_check_connection_fix',
           onFix: () async {
             await _connection.start();
             await _checkConnection();
@@ -127,25 +131,25 @@ class _NotificationTroubleshootScreenState
         );
       }
     } catch (_) {
-      _update(1, _Status.info, 'Not applicable on this platform.');
+      _update(1, _Status.info, 'notifs_check_connection_na');
     }
   }
 
   Future<void> _checkBattery() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      _update(2, _Status.info, 'No battery optimisation on this platform.');
+      _update(2, _Status.info, 'notifs_check_battery_na');
       return;
     }
     try {
       final exempt = await _connection.isIgnoringBatteryOptimizations();
       if (exempt) {
-        _update(2, _Status.ok, 'Parallax is exempt from battery optimisation.');
+        _update(2, _Status.ok, 'notifs_check_battery_exempt');
       } else {
         _update(
           2,
           _Status.warn,
-          'Android may stop Parallax in the background.',
-          fixLabel: 'Exempt',
+          'notifs_check_battery_restricted',
+          fixLabelKey: 'notifs_check_battery_fix',
           onFix: () async {
             await _connection.requestIgnoreBatteryOptimizations();
             await _checkBattery();
@@ -153,7 +157,7 @@ class _NotificationTroubleshootScreenState
         );
       }
     } catch (_) {
-      _update(2, _Status.info, 'Could not read battery optimisation state.');
+      _update(2, _Status.info, 'notifs_check_battery_error');
     }
   }
 
@@ -162,7 +166,7 @@ class _NotificationTroubleshootScreenState
         ? (widget.backend as MatrixSdkAccess).sdkClient
         : null;
     if (sdk == null) {
-      _update(3, _Status.info, 'Sign in to check pushers.');
+      _update(3, _Status.info, 'notifs_check_pushers_signed_out');
       return;
     }
     try {
@@ -172,42 +176,35 @@ class _NotificationTroubleshootScreenState
         _update(
           3,
           _Status.ok,
-          '$count pusher(s) registered with your homeserver.',
+          'notifs_check_pushers_count',
+          detailParams: {'count': count},
         );
       } else {
-        _update(
-          3,
-          _Status.info,
-          'No pushers registered — the built-in connection delivers notifications.',
-        );
+        _update(3, _Status.info, 'notifs_check_pushers_none');
       }
     } catch (_) {
-      _update(
-        3,
-        _Status.warn,
-        'Could not reach the homeserver to list pushers.',
-      );
+      _update(3, _Status.warn, 'notifs_check_pushers_error');
     }
   }
 
   Future<void> _testNotification() async {
+    final l10n = ParallaxLocalizations.of(context);
     setState(() => _testing = true);
     try {
       final plugin = FlutterLocalNotificationsPlugin();
       await plugin.show(
         id: 0x7E57,
-        title: 'Parallax test notification',
-        body: 'If you can see this, notifications are working.',
-        notificationDetails: const NotificationDetails(
+        title: l10n.t('notifs_test_title'),
+        body: l10n.t('notifs_test_body'),
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'parallax_troubleshoot_test',
-            'Troubleshooting test',
-            channelDescription:
-                'Test notifications from the troubleshooting screen',
+            l10n.t('notifs_test_channel_name'),
+            channelDescription: l10n.t('notifs_test_channel_desc'),
             importance: Importance.high,
             priority: Priority.high,
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
       );
     } catch (_) {
@@ -239,15 +236,16 @@ class _NotificationTroubleshootScreenState
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Troubleshoot notifications'),
+        title: Text(l10n.t('notifs_troubleshoot_title')),
         backgroundColor: p.background,
         actions: [
           IconButton(
             key: const ValueKey('notif-troubleshoot-refresh'),
-            tooltip: 'Re-run checks',
+            tooltip: l10n.t('notifs_troubleshoot_rerun'),
             onPressed: () {
               for (final c in _checks) {
                 c.status = _Status.pending;
@@ -263,7 +261,7 @@ class _NotificationTroubleshootScreenState
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            'Live checks of how this device receives notifications.',
+            l10n.t('notifs_troubleshoot_intro'),
             style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 16),
@@ -277,18 +275,21 @@ class _NotificationTroubleshootScreenState
               ),
               child: ListTile(
                 leading: Icon(_icon(check.status), color: _color(check.status)),
-                title: Text(check.title, style: TextStyle(color: p.foreground)),
-                subtitle: check.detail.isEmpty
+                title: Text(
+                  l10n.t(check.titleKey),
+                  style: TextStyle(color: p.foreground),
+                ),
+                subtitle: check.detailKey == null
                     ? null
                     : Text(
-                        check.detail,
+                        l10n.t(check.detailKey!, check.detailParams),
                         style: TextStyle(color: p.muted, fontSize: 12.5),
                       ),
-                trailing: check.fixLabel == null
+                trailing: check.fixLabelKey == null
                     ? null
                     : TextButton(
                         onPressed: () => unawaited(check.onFix?.call()),
-                        child: Text(check.fixLabel!),
+                        child: Text(l10n.t(check.fixLabelKey!)),
                       ),
               ),
             ),
@@ -297,7 +298,11 @@ class _NotificationTroubleshootScreenState
             key: const ValueKey('notif-troubleshoot-test'),
             onPressed: _testing ? null : _testNotification,
             icon: const Icon(Icons.notifications_active_outlined),
-            label: Text(_testing ? 'Sending…' : 'Send test notification'),
+            label: Text(
+              _testing
+                  ? l10n.t('notifs_troubleshoot_sending')
+                  : l10n.t('notifs_troubleshoot_send_test'),
+            ),
           ),
         ],
       ),

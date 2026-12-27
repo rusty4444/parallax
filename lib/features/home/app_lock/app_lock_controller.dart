@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:flutter/widgets.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../secure_store.dart';
 import 'pin_hash.dart';
 
@@ -140,7 +141,7 @@ class AppLockController extends ChangeNotifier {
       _locked = pin != null;
     } catch (_) {
       if (_disposed) return;
-      _loadError = 'Screen lock settings could not be read.';
+      _loadError = ParallaxLocalizations.current.t('home_app_lock_load_error');
     } finally {
       _loaded = true;
       _notify();
@@ -218,7 +219,9 @@ class AppLockController extends ChangeNotifier {
     if (enabled) {
       if (!_biometricAvailable) return false;
       final ok = await _guardedAuthenticate(
-        'Confirm biometric to unlock Parallax',
+        ParallaxLocalizations.current.t(
+          'home_app_lock_biometric_confirm_reason',
+        ),
       );
       if (!ok) return false;
     }
@@ -230,7 +233,9 @@ class AppLockController extends ChangeNotifier {
 
   Future<bool> unlockWithBiometrics() async {
     if (!biometricEnabled || !_locked) return false;
-    final ok = await _guardedAuthenticate('Unlock Parallax');
+    final ok = await _guardedAuthenticate(
+      ParallaxLocalizations.current.t('home_app_lock_biometric_unlock_reason'),
+    );
     if (ok && !_disposed) {
       _locked = false;
       _backgroundedAt = null;

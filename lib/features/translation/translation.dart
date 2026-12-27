@@ -1,12 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Thrown when on-device translation is unavailable on this platform.
 class TranslationUnavailable implements Exception {
-  const TranslationUnavailable([
-    this.message = 'On-device translation is unavailable here.',
-  ]);
-  final String message;
+  const TranslationUnavailable([String? message]) : _message = message;
+  final String? _message;
+  String get message =>
+      _message ?? ParallaxLocalizations.current.t('translation_unavailable');
   @override
   String toString() => message;
 }
@@ -23,7 +25,8 @@ class TranslationTools {
       throw const TranslationUnavailable();
     } on PlatformException catch (error) {
       throw TranslationUnavailable(
-        error.message ?? 'Language detection failed.',
+        error.message ??
+            ParallaxLocalizations.current.t('translation_detect_failed'),
       );
     }
   }
@@ -40,13 +43,17 @@ class TranslationTools {
         'target': target,
       });
       if (result == null) {
-        throw const TranslationUnavailable('No translation returned.');
+        throw TranslationUnavailable(
+          ParallaxLocalizations.current.t('translation_no_result'),
+        );
       }
       return result;
     } on MissingPluginException {
       throw const TranslationUnavailable();
     } on PlatformException catch (error) {
-      throw TranslationUnavailable(error.message ?? 'Translation failed.');
+      throw TranslationUnavailable(
+        error.message ?? ParallaxLocalizations.current.t('translation_failed'),
+      );
     }
   }
 }
@@ -67,11 +74,23 @@ const translationLanguages = <(String, String)>[
   ('hi', 'Hindi'),
 ];
 
-String languageName(String code) {
-  for (final (c, name) in translationLanguages) {
-    if (c == code) return name;
-  }
-  return code;
+String languageName(String code, [ParallaxLocalizations? l10n]) {
+  final t = l10n ?? ParallaxLocalizations.current;
+  return switch (code) {
+    'en' => t.t('translation_lang_en'),
+    'es' => t.t('translation_lang_es'),
+    'fr' => t.t('translation_lang_fr'),
+    'de' => t.t('translation_lang_de'),
+    'pt' => t.t('translation_lang_pt'),
+    'it' => t.t('translation_lang_it'),
+    'nl' => t.t('translation_lang_nl'),
+    'ja' => t.t('translation_lang_ja'),
+    'zh' => t.t('translation_lang_zh'),
+    'ru' => t.t('translation_lang_ru'),
+    'ar' => t.t('translation_lang_ar'),
+    'hi' => t.t('translation_lang_hi'),
+    _ => code,
+  };
 }
 
 /// One-time consent: the first translation of a language downloads its model.

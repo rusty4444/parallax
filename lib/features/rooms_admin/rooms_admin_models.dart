@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart' show MatrixIdExtension;
 import '../../chat_backend.dart' show RoomNotificationMode;
+import '../../l10n/app_localizations.dart';
 
 export '../../chat_backend.dart' show RoomNotificationMode;
 
@@ -12,11 +13,17 @@ export '../../chat_backend.dart' show RoomNotificationMode;
 // Shared with the home module's room projection (lib/chat_backend.dart).
 
 extension RoomNotificationModeLabel on RoomNotificationMode {
-  String get label => switch (this) {
-    RoomNotificationMode.allMessages => 'All messages',
-    RoomNotificationMode.mentionsAndKeywords => 'Mentions and keywords only',
-    RoomNotificationMode.mute => 'Mute',
+  String labelFor(ParallaxLocalizations l10n) => switch (this) {
+    RoomNotificationMode.allMessages => l10n.t(
+      'rooms_admin_notif_all_messages',
+    ),
+    RoomNotificationMode.mentionsAndKeywords => l10n.t(
+      'rooms_admin_notif_mentions_and_keywords',
+    ),
+    RoomNotificationMode.mute => l10n.t('rooms_admin_notif_mute'),
   };
+
+  String get label => labelFor(ParallaxLocalizations.current);
 }
 
 @immutable
@@ -347,31 +354,55 @@ class PermissionItem {
   final String? state;
 }
 
-const permissionSections = <(String, List<PermissionItem>)>[
+List<(String, List<PermissionItem>)> permissionSectionsFor(
+  ParallaxLocalizations l10n,
+) => [
   (
-    'Edit details',
+    l10n.t('rooms_admin_edit_details'),
     [
-      PermissionItem(null, 'Change name', 50, state: 'm.room.name'),
-      PermissionItem(null, 'Change avatar', 50, state: 'm.room.avatar'),
-      PermissionItem(null, 'Change topic', 50, state: 'm.room.topic'),
+      PermissionItem(
+        null,
+        l10n.t('rooms_admin_perm_change_name'),
+        50,
+        state: 'm.room.name',
+      ),
+      PermissionItem(
+        null,
+        l10n.t('rooms_admin_perm_change_avatar'),
+        50,
+        state: 'm.room.avatar',
+      ),
+      PermissionItem(
+        null,
+        l10n.t('rooms_admin_perm_change_topic'),
+        50,
+        state: 'm.room.topic',
+      ),
     ],
   ),
   (
-    'Messages and content',
+    l10n.t('rooms_admin_perm_section_messages'),
     [
-      PermissionItem('events_default', 'Send messages', 0),
-      PermissionItem('redact', 'Remove messages', 50),
+      PermissionItem(
+        'events_default',
+        l10n.t('rooms_admin_perm_send_messages'),
+        0,
+      ),
+      PermissionItem('redact', l10n.t('rooms_admin_perm_remove_messages'), 50),
     ],
   ),
   (
-    'Manage members',
+    l10n.t('rooms_admin_perm_section_members'),
     [
-      PermissionItem('invite', 'Invite people', 0),
-      PermissionItem('kick', 'Remove people', 50),
-      PermissionItem('ban', 'Ban people', 50),
+      PermissionItem('invite', l10n.t('rooms_admin_invite_people'), 0),
+      PermissionItem('kick', l10n.t('rooms_admin_perm_remove_people'), 50),
+      PermissionItem('ban', l10n.t('rooms_admin_perm_ban_people'), 50),
     ],
   ),
 ];
+
+List<(String, List<PermissionItem>)> get permissionSections =>
+    permissionSectionsFor(ParallaxLocalizations.current);
 
 int permissionLevel(Map<String, Object?>? levels, PermissionItem item) {
   if (item.state case final type?) {
@@ -452,9 +483,12 @@ Map<String, Object?> withDefaultPermissions(Map<String, Object?>? levels) {
   return next;
 }
 
-String roleLevelLabel(int level) => switch (level) {
-  100 => 'Admin',
-  50 => 'Moderator',
-  0 => 'Member',
-  _ => 'Custom ($level)',
-};
+String roleLevelLabel(int level, [ParallaxLocalizations? l10n]) {
+  final t = l10n ?? ParallaxLocalizations.current;
+  return switch (level) {
+    100 => t.t('rooms_admin_role_admin'),
+    50 => t.t('rooms_admin_role_moderator'),
+    0 => t.t('rooms_admin_role_member'),
+    _ => t.t('rooms_admin_role_custom', {'level': level}),
+  };
+}

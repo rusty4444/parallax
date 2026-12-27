@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../appearance_preferences.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../widgets.dart';
 import '../chat_lock/chat_lock_gate.dart';
@@ -69,18 +70,21 @@ class RoomListTile extends StatelessWidget {
     final today = DateTime(current.year, current.month, current.day);
     final day = DateTime(local.year, local.month, local.day);
     final age = today.difference(day).inDays;
+    final l10n = ParallaxLocalizations.of(context);
     if (age == 0) return TimeOfDay.fromDateTime(local).format(context);
-    if (age == 1) return 'Yesterday';
+    if (age == 1) return l10n.t('home_time_yesterday');
     if (age > 1 && age < 7) {
-      return const [
-        'Mon',
-        'Tue',
-        'Wed',
-        'Thu',
-        'Fri',
-        'Sat',
-        'Sun',
-      ][local.weekday - 1];
+      return l10n.t(
+        const [
+          'home_weekday_mon',
+          'home_weekday_tue',
+          'home_weekday_wed',
+          'home_weekday_thu',
+          'home_weekday_fri',
+          'home_weekday_sat',
+          'home_weekday_sun',
+        ][local.weekday - 1],
+      );
     }
     if (local.year == current.year) return '${local.day}/${local.month}';
     return '${local.day}/${local.month}/${local.year % 100}';
@@ -88,6 +92,7 @@ class RoomListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     // The people named in this row are checked with the server once.
     if (!room.invited) backend.roomShown(room.id);
     final p = palette;
@@ -112,11 +117,13 @@ class RoomListTile extends StatelessWidget {
         ? room.previewCode
         : null;
     final previewText = chatLocked
-        ? 'Locked chat'
+        ? l10n.t('home_tile_locked_chat')
         : room.invited
-        ? (room.isDirect ? 'Invited you to chat' : 'Invited you to join')
+        ? (room.isDirect
+              ? l10n.t('home_tile_invited_dm')
+              : l10n.t('home_tile_invited_room'))
         : room.preview.isEmpty
-        ? 'No messages yet'
+        ? l10n.t('home_tile_no_messages')
         : room.previewIncludesSender
         ? room.preview
         : room.previewSender == null
@@ -137,7 +144,7 @@ class RoomListTile extends StatelessWidget {
         ? [
             const SizedBox(width: 8),
             Text(
-              'INVITE',
+              l10n.t('home_tile_invite_badge'),
               style: TextStyle(
                 color: p.secondary,
                 fontSize: 10,
@@ -149,7 +156,7 @@ class RoomListTile extends StatelessWidget {
             if (mentioned) ...[
               const SizedBox(width: 8),
               Tooltip(
-                message: 'Mentioned',
+                message: l10n.t('home_tile_mentioned_tooltip'),
                 child: _Badge(
                   colour: badgeColour,
                   palette: p,
@@ -200,17 +207,17 @@ class RoomListTile extends StatelessWidget {
         if (favourite) Icon(Icons.star_rounded, size: 16, color: p.accent),
         if (room.isBroadcastChannel)
           Tooltip(
-            message: 'Broadcast channel',
+            message: l10n.t('home_tile_broadcast_tooltip'),
             child: Icon(Icons.campaign_outlined, size: 16, color: p.secondary),
           ),
         if (failedSend)
           Tooltip(
-            message: 'Message not sent',
+            message: l10n.t('home_tile_failed_send_tooltip'),
             child: Icon(Icons.error_outline, size: 16, color: p.accent),
           ),
         if (room.muted)
           Tooltip(
-            message: 'Notifications muted',
+            message: l10n.t('home_tile_muted_tooltip'),
             child: Icon(
               Icons.notifications_off_outlined,
               size: 15,
@@ -304,11 +311,11 @@ class RoomListTile extends StatelessWidget {
                       foregroundColor: p.foreground,
                       side: BorderSide(color: p.stroke),
                     ),
-                    child: const Text('Decline'),
+                    child: Text(l10n.t('common_decline')),
                   ),
                   FilledButton(
                     onPressed: busy ? null : onAccept,
-                    child: const Text('Accept'),
+                    child: Text(l10n.t('common_accept')),
                   ),
                 ],
               ),
@@ -401,50 +408,53 @@ class _CopyCodeButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Copy code $code',
-    excludeSemantics: true,
-    child: Material(
-      color: palette.accent.withValues(alpha: 0.14),
-      shape: StadiumBorder(
-        side: BorderSide(color: palette.accent.withValues(alpha: 0.5)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.content_copy_rounded,
-                  size: 15,
-                  color: palette.accent,
-                ),
-                const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    'Copy ‘$code’',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.foreground,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l10n.t('home_tile_copy_code_semantic', {'code': code}),
+      excludeSemantics: true,
+      child: Material(
+        color: palette.accent.withValues(alpha: 0.14),
+        shape: StadiumBorder(
+          side: BorderSide(color: palette.accent.withValues(alpha: 0.5)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.content_copy_rounded,
+                    size: 15,
+                    color: palette.accent,
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      l10n.t('home_tile_copy_code_button', {'code': code}),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.foreground,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Badge extends StatelessWidget {

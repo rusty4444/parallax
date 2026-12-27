@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../attachment_picker.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'media_actions.dart';
 import 'media_bubbles.dart';
 import 'media_features.dart';
@@ -69,12 +70,13 @@ List<MessageActionItem> mediaMessageActions(
 ) {
   final entry = ctx.entry;
   if (entry.redacted || !_isMedia(entry.kind)) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   final kind = entry.kind;
   return [
     MessageActionItem(
       id: 'media.share',
       icon: Icons.share_outlined,
-      label: 'Share',
+      label: l10n.t('common_share'),
       onSelected: (context) => shareMedia(
         context,
         backend: ctx.backend,
@@ -86,7 +88,7 @@ List<MessageActionItem> mediaMessageActions(
       MessageActionItem(
         id: 'media.save',
         icon: Icons.download_rounded,
-        label: 'Save image',
+        label: l10n.t('media_save_image'),
         onSelected: (context) async {
           await saveAttachment(
             context,
@@ -100,7 +102,7 @@ List<MessageActionItem> mediaMessageActions(
     MessageActionItem(
       id: 'media.info',
       icon: Icons.info_outline_rounded,
-      label: 'File info',
+      label: l10n.t('media_file_info'),
       onSelected: (context) => showMediaInfo(context, entry),
     ),
   ];
@@ -112,12 +114,13 @@ List<Widget> mediaRoomDetailsSections(
 ) {
   final features = mediaFeaturesOf(ctx.backend);
   if (features == null) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ListTile(
       key: const ValueKey('media.gallery'),
       leading: Icon(Icons.photo_library_outlined, color: ctx.palette.secondary),
-      title: const Text('Media and files'),
-      subtitle: const Text('Images, videos, files and voice messages'),
+      title: Text(l10n.t('media_and_files')),
+      subtitle: Text(l10n.t('media_and_files_subtitle')),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => unawaited(
         Navigator.of(context).push<void>(

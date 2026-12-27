@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app_theme.dart';
 import '../../../chat_backend.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../widgets.dart';
 import 'app_lock_controller.dart';
 import 'pin_pad.dart';
@@ -183,23 +184,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
       if (!mounted) return;
       setState(() {
         _signingOut = false;
-        _error = 'Couldn’t sign out. Check your connection and try again.';
+        _error = ParallaxLocalizations.of(
+          context,
+        ).t('home_app_lock_sign_out_error');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final remaining = widget.controller.remainingAttempts;
     final subtitle = _signingOut
-        ? 'Signing out…'
+        ? l10n.t('home_app_lock_signing_out')
         : remaining == 0
-        ? 'Too many wrong attempts. You need to sign in again.'
+        ? l10n.t('home_app_lock_too_many_attempts')
         : _wrong
-        ? 'Wrong PIN. You have $remaining more '
-              '${remaining == 1 ? 'chance' : 'chances'}'
-        : 'Enter your PIN to unlock Parallax';
+        ? l10n.t('home_app_lock_wrong_pin_chances', {'count': remaining})
+        : l10n.t('home_app_lock_enter_pin');
     return Material(
       color: p.background,
       child: GlowBackdrop(
@@ -214,7 +217,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   BrandMark(palette: p, size: 64),
                   const SizedBox(height: 18),
                   Text(
-                    'Parallax is locked',
+                    l10n.t('home_app_lock_locked_title'),
                     style: TextStyle(
                       color: p.foreground,
                       fontSize: 24,
@@ -260,7 +263,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       onPressed: _signingOut
                           ? null
                           : () => setState(() => _confirmSignOut = true),
-                      child: const Text('Forgot PIN?'),
+                      child: Text(l10n.t('home_app_lock_forgot_pin')),
                     ),
                   ],
                 ],
@@ -288,44 +291,49 @@ class _SignOutPanel extends StatelessWidget {
   final VoidCallback onSignOut;
 
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(maxWidth: 420),
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: palette.surface,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: palette.stroke),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          forced ? 'This device is being removed' : 'Forgot your PIN?',
-          style: TextStyle(
-            color: palette.foreground,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 420),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: palette.stroke),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            forced
+                ? l10n.t('home_app_lock_device_removing')
+                : l10n.t('home_app_lock_forgot_pin_title'),
+            style: TextStyle(
+              color: palette.foreground,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'You’ll need to sign in again and create a new PIN to proceed. '
-          'Make sure you have your recovery key so you can read encrypted '
-          'history afterwards.',
-          style: TextStyle(color: palette.muted, height: 1.4),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: busy ? null : onSignOut,
-          child: Text(busy ? 'Signing out…' : 'Sign out'),
-        ),
-        if (!forced)
-          TextButton(
-            onPressed: busy ? null : onCancel,
-            child: const Text('Cancel'),
+          const SizedBox(height: 8),
+          Text(
+            l10n.t('home_app_lock_forgot_pin_body'),
+            style: TextStyle(color: palette.muted, height: 1.4),
           ),
-      ],
-    ),
-  );
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: busy ? null : onSignOut,
+            child: Text(
+              busy ? l10n.t('home_app_lock_signing_out') : l10n.t('signOut'),
+            ),
+          ),
+          if (!forced)
+            TextButton(
+              onPressed: busy ? null : onCancel,
+              child: Text(l10n.t('common_cancel')),
+            ),
+        ],
+      ),
+    );
+  }
 }

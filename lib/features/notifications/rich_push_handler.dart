@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../push_notifications.dart';
 import 'notification_content.dart';
 import 'notification_model.dart';
@@ -341,8 +342,9 @@ class RichPushHandler {
 }
 
 /// Failure line appended when a quick reply could not be sent.
-const quickReplyFailedLine =
-    'Couldn’t send your reply. Open the room to try again.';
+String get quickReplyFailedLine =>
+    ParallaxLocalizations.current.t('notifs_quick_reply_failed');
 
 /// Line appended when a quick reply waits for Parallax to open.
-const quickReplyPendingLine = 'Reply not sent yet. Open Parallax to send it.';
+String get quickReplyPendingLine =>
+    ParallaxLocalizations.current.t('notifs_quick_reply_pending');

@@ -21,6 +21,7 @@ import 'features/spaces_admin/space_options_sheet.dart' show openLeaveSpace;
 import 'features/spaces_admin/spaces_admin_features.dart';
 import 'features/spaces_admin/spaces_admin_hooks.dart';
 import 'hooks/registry.dart';
+import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'room_avatar.dart';
 import 'room_details.dart';
@@ -99,10 +100,10 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
       }
     } catch (_) {
       if (mounted && _owner.isCurrent && generation == _generation) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(() {
           _details = null; // Never retain stale permissions on fetch failure.
-          _error =
-              'Couldn’t load room details. Check your connection and retry.';
+          _error = l10n.t('room_media_could_not_load_room_details');
         });
       }
     } finally {
@@ -166,9 +167,10 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
     );
     if (!mounted || !_owner.isCurrent) return;
     if (invited != null && invited > 0) {
+      final l10n = ParallaxLocalizations.of(context);
       showAdminMessage(
         context,
-        invited == 1 ? 'Invitation sent.' : '$invited invitations sent.',
+        l10n.t('room_media_invitations_sent', {'count': invited}),
       );
     }
     await _load();
@@ -184,7 +186,12 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
       await shareText(link, subject: details.name);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t open sharing.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('room_media_could_not_open_sharing'),
+        );
       }
     }
   }
@@ -193,8 +200,9 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
     final messaging = _messaging;
     if (messaging == null) return;
     final favourite = _isFavourite;
+    final l10n = ParallaxLocalizations.of(context);
     await _run(
-      'Couldn’t update favourites. Try again.',
+      l10n.t('room_media_could_not_update_favourites'),
       () => messaging.setFavourite(widget.roomId, !favourite),
     );
   }
@@ -212,10 +220,11 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
     final settings = _notifications;
     if (admin == null || settings == null) return;
     final muted = settings.effectiveMode == RoomNotificationMode.mute;
+    final l10n = ParallaxLocalizations.of(context);
     await _run(
       muted
-          ? 'Failed unmuting this room, please try again.'
-          : 'Failed muting this room, please try again.',
+          ? l10n.t('room_media_failed_unmuting_room')
+          : l10n.t('room_media_failed_muting_room'),
       () => admin.setNotificationMode(
         widget.roomId,
         muted ? null : RoomNotificationMode.mute,
@@ -257,19 +266,24 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final details = _details;
     final idle = !_busy && !_loading;
     final space = details?.isSpace ?? false;
     return AdminPage(
       palette: p,
-      title: space ? 'Space settings' : 'Room info',
-      backTooltip: space ? 'Back' : 'Back to room',
+      title: space
+          ? l10n.t('room_media_space_settings')
+          : l10n.t('room_media_room_info'),
+      backTooltip: space
+          ? l10n.t('common_back')
+          : l10n.t('room_media_back_to_room'),
       busy: _loading || _busy,
       actions: [
         if (details != null && details.canEditDetails && idle)
           IconButton(
-            tooltip: 'Edit details',
+            tooltip: l10n.t('room_media_edit_details'),
             onPressed: () => _push(
               EditRoomDetailsScreen(
                 backend: widget.backend,
@@ -281,7 +295,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
             icon: const Icon(Icons.edit_outlined),
           ),
         IconButton(
-          tooltip: 'Refresh room details',
+          tooltip: l10n.t('room_media_refresh_room_details'),
           onPressed: idle ? _load : null,
           icon: const Icon(Icons.refresh_rounded),
         ),
@@ -292,7 +306,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'Room details unavailable',
+                    title: l10n.t('room_media_room_details_unavailable'),
                     message: _error,
                     onRetry: _load,
                   ))
@@ -315,6 +329,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
   }
 
   Widget _header(RoomDetails details, bool idle) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final room = _room;
     final space = details.isSpace;
@@ -361,9 +376,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            details.joinedCount == 1
-                ? '1 person'
-                : '${details.joinedCount} people',
+            l10n.t('room_media_people_count', {'count': details.joinedCount}),
             style: TextStyle(color: p.muted, fontSize: 13),
           ),
           const SizedBox(height: 12),
@@ -376,7 +389,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
                 AdminBadge(
                   palette: p,
                   icon: Icons.workspaces_outline,
-                  label: 'Space',
+                  label: l10n.t('room_media_badge_space'),
                 )
               else
                 AdminBadge(
@@ -384,14 +397,18 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
                   icon: details.encrypted
                       ? Icons.lock_outline_rounded
                       : Icons.lock_open_rounded,
-                  label: details.encrypted ? 'Encrypted' : 'Not encrypted',
+                  label: details.encrypted
+                      ? l10n.t('room_media_encrypted')
+                      : l10n.t('room_media_not_encrypted'),
                   highlight: details.encrypted,
                 ),
               if (details.isPublic)
                 AdminBadge(
                   palette: p,
                   icon: Icons.public_rounded,
-                  label: space ? 'Public space' : 'Public room',
+                  label: space
+                      ? l10n.t('room_media_public_space')
+                      : l10n.t('room_media_public_room'),
                 ),
             ],
           ),
@@ -407,7 +424,9 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
                   icon: _isFavourite
                       ? Icons.star_rounded
                       : Icons.star_border_rounded,
-                  label: _isFavourite ? 'Unfavourite' : 'Favourite',
+                  label: _isFavourite
+                      ? l10n.t('room_media_unfavourite')
+                      : l10n.t('room_media_favourite'),
                   onPressed: idle ? _toggleFavourite : null,
                 ),
               if (notifications != null)
@@ -418,28 +437,28 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
                       : Icons.notifications_none_rounded,
                   label:
                       notifications.effectiveMode == RoomNotificationMode.mute
-                      ? 'Unmute'
-                      : 'Mute',
+                      ? l10n.t('room_media_unmute')
+                      : l10n.t('room_media_mute'),
                   onPressed: idle ? _toggleMute : null,
                 ),
               if (call != null)
                 HeaderAction(
                   palette: p,
                   icon: Icons.call_outlined,
-                  label: 'Call',
+                  label: l10n.t('room_media_call'),
                   onPressed: () => call(context),
                 ),
               if (details.can(RoomAction.invite))
                 HeaderAction(
                   palette: p,
                   icon: Icons.person_add_alt_1_outlined,
-                  label: 'Invite',
+                  label: l10n.t('room_media_invite'),
                   onPressed: idle ? _invite : null,
                 ),
               HeaderAction(
                 palette: p,
                 icon: Icons.share_outlined,
-                label: 'Share',
+                label: l10n.t('common_share'),
                 onPressed: () => _share(details),
               ),
             ],
@@ -450,6 +469,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
   }
 
   List<Widget> _sections(RoomDetails details, bool idle) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final admin = _admin;
     final direct = _room?.isDirect ?? false;
@@ -460,7 +480,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
       if (details.topic.isNotEmpty || details.can(RoomAction.topic))
         AdminSection(
           palette: p,
-          title: 'Topic',
+          title: l10n.t('room_media_topic'),
           children: [
             if (details.topic.isNotEmpty)
               Padding(
@@ -477,7 +497,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
               AdminTile(
                 palette: p,
                 icon: Icons.short_text_rounded,
-                title: 'Add topic',
+                title: l10n.t('room_media_add_topic'),
                 onTap: idle
                     ? () => _push(
                         EditRoomDetailsScreen(
@@ -497,7 +517,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
           AdminTile(
             palette: p,
             icon: Icons.groups_2_outlined,
-            title: 'People',
+            title: l10n.t('room_media_people'),
             trailing: Text(
               '${details.joinedCount}',
               style: TextStyle(color: p.muted),
@@ -516,7 +536,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
             AdminTile(
               palette: p,
               icon: Icons.front_hand_outlined,
-              title: 'Requests to join',
+              title: l10n.t('room_media_requests_to_join'),
               trailing: knocks == 0
                   ? null
                   : Badge(
@@ -538,7 +558,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
             AdminTile(
               palette: p,
               icon: Icons.admin_panel_settings_outlined,
-              title: 'Roles & permissions',
+              title: l10n.t('room_media_roles_permissions'),
               onTap: idle
                   ? () => _push(
                       RolesPermissionsScreen(
@@ -559,12 +579,16 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
               AdminTile(
                 palette: p,
                 icon: Icons.notifications_none_rounded,
-                title: 'Notifications',
+                title: l10n.t('notifications'),
                 subtitle: notifications == null
                     ? null
                     : notifications.isDefault
-                    ? 'Default · ${notifications.defaultMode.label}'
-                    : 'Custom · ${notifications.customMode!.label}',
+                    ? l10n.t('room_media_notifications_default', {
+                        'mode': notifications.defaultMode.labelFor(l10n),
+                      })
+                    : l10n.t('room_media_notifications_custom', {
+                        'mode': notifications.customMode!.labelFor(l10n),
+                      }),
                 onTap: idle
                     ? () => _push(
                         RoomNotificationsScreen(
@@ -579,7 +603,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
               AdminTile(
                 palette: p,
                 icon: Icons.shield_outlined,
-                title: 'Security & privacy',
+                title: l10n.t('room_media_security_privacy'),
                 onTap: idle
                     ? () => _push(
                         SecurityPrivacyScreen(
@@ -595,15 +619,13 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
       if (details.encrypted && !space)
         AdminSection(
           palette: p,
-          title: 'Security',
+          title: l10n.t('security'),
           children: [
             AdminTile(
               palette: p,
               icon: Icons.lock_outline_rounded,
-              title: 'Message encryption enabled',
-              subtitle:
-                  'Messages are secured with locks. Only you and the '
-                  'recipients have the unique keys to unlock them.',
+              title: l10n.t('room_media_message_encryption_enabled'),
+              subtitle: l10n.t('room_media_message_encryption_subtitle'),
             ),
           ],
         ),
@@ -614,7 +636,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
             AdminTile(
               palette: p,
               icon: Icons.flag_outlined,
-              title: 'Report room',
+              title: l10n.t('room_media_report_room'),
               destructive: true,
               onTap: idle
                   ? () => _push(
@@ -631,10 +653,10 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
             palette: p,
             icon: Icons.logout_rounded,
             title: space
-                ? 'Leave space'
+                ? l10n.t('room_media_leave_space')
                 : direct
-                ? 'Leave conversation'
-                : 'Leave room',
+                ? l10n.t('room_media_leave_conversation')
+                : l10n.t('room_media_leave_room'),
             destructive: true,
             onTap: idle ? () => _leave(details) : null,
           ),

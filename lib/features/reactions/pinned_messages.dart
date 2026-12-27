@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'forward_content.dart';
 import 'forward_screen.dart';
@@ -21,6 +22,7 @@ Future<bool> setMessagePinned(
   required String eventId,
   required bool pinned,
 }) async {
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     await features.setPinned(roomId, eventId, pinned: pinned);
@@ -31,9 +33,9 @@ Future<bool> setMessagePinned(
       ..showSnackBar(
         SnackBar(
           content: Text(
-            pinned
-                ? 'Couldn’t pin this message.'
-                : 'Couldn’t unpin this message.',
+            l10n.t(
+              pinned ? 'reactions_could_not_pin' : 'reactions_could_not_unpin',
+            ),
           ),
         ),
       );
@@ -230,16 +232,17 @@ class _PinnedMessagesBannerState extends State<PinnedMessagesBanner>
       return const SizedBox.shrink();
     }
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final id = _ids[_index];
     final entry = entryFor(id);
     final count = _ids.length;
     final preview = entry != null
-        ? messagePreviewText(entry)
+        ? messagePreviewText(entry, l10n)
         : isMissing(id)
-        ? 'Message not available'
+        ? l10n.t('reactions_message_not_available')
         : hasFailed(id)
-        ? 'Couldn’t load this message. Tap to retry.'
-        : 'Loading message…';
+        ? l10n.t('reactions_could_not_load_message_retry')
+        : l10n.t('reactions_loading_message');
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: Material(
@@ -271,8 +274,11 @@ class _PinnedMessagesBannerState extends State<PinnedMessagesBanner>
                       children: [
                         Text(
                           count > 1
-                              ? 'Pinned message · ${_index + 1} of $count'
-                              : 'Pinned message',
+                              ? l10n.t('reactions_pinned_message_of', {
+                                  'current': _index + 1,
+                                  'total': count,
+                                })
+                              : l10n.t('reactions_pinned_message'),
                           style: TextStyle(
                             color: p.accent,
                             fontSize: 12,
@@ -300,7 +306,7 @@ class _PinnedMessagesBannerState extends State<PinnedMessagesBanner>
                     roomId: widget.roomId,
                     palette: p,
                   ),
-                  child: const Text('View all'),
+                  child: Text(l10n.t('reactions_view_all')),
                 ),
                 const SizedBox(width: 4),
               ],
@@ -391,6 +397,7 @@ Future<void> showPinnedMessagePreview(
     backgroundColor: palette.surface,
     builder: (sheetContext) {
       final canPin = features.permissions(roomId).canPin;
+      final l10n = ParallaxLocalizations.of(sheetContext);
       return SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -402,7 +409,7 @@ Future<void> showPinnedMessagePreview(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Eyebrow('Pinned message', palette: palette),
+                Eyebrow(l10n.t('reactions_pinned_message'), palette: palette),
                 const SizedBox(height: 10),
                 _PinnedCardContent(
                   entry: entry,
@@ -417,19 +424,19 @@ Future<void> showPinnedMessagePreview(
                     TextButton.icon(
                       onPressed: () => Navigator.pop(sheetContext, 'all'),
                       icon: const Icon(Icons.list_rounded),
-                      label: const Text('View all'),
+                      label: Text(l10n.t('reactions_view_all')),
                     ),
                     if (canForward(entry))
                       TextButton.icon(
                         onPressed: () => Navigator.pop(sheetContext, 'forward'),
                         icon: const Icon(Icons.forward_rounded),
-                        label: const Text('Forward'),
+                        label: Text(l10n.t('common_forward')),
                       ),
                     if (canPin)
                       TextButton.icon(
                         onPressed: () => Navigator.pop(sheetContext, 'unpin'),
                         icon: const Icon(Icons.push_pin_outlined),
-                        label: const Text('Unpin'),
+                        label: Text(l10n.t('reactions_unpin')),
                       ),
                   ],
                 ),
@@ -516,7 +523,7 @@ class _PinnedCardContent extends StatelessWidget {
                   entry.kind == EntryKind.notice ||
                   entry.kind == EntryKind.emote
               ? entry.body
-              : messagePreviewText(entry),
+              : messagePreviewText(entry, ParallaxLocalizations.of(context)),
           maxLines: maxLines,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: p.foreground, height: 1.35),
@@ -601,6 +608,7 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final expired = !_owner.isCurrent;
     final count = _ids.length;
     final canPin =
@@ -617,18 +625,16 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        count == 0
-                            ? 'Pinned messages'
-                            : count == 1
-                            ? '1 Pinned message'
-                            : '$count Pinned messages',
+                        l10n.t('reactions_pinned_messages_title', {
+                          'count': count,
+                        }),
                         style: TextStyle(
                           color: p.foreground,
                           fontWeight: FontWeight.w700,
@@ -643,19 +649,19 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
                 child: expired
                     ? Center(
                         child: Text(
-                          'Account changed. Reopen this room.',
+                          l10n.t('reactions_account_changed_reopen_room'),
                           style: TextStyle(color: p.muted),
                         ),
                       )
                     : count == 0
-                    ? _empty(p)
+                    ? _empty(p, l10n)
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
                         // Newest pin first.
                         itemCount: count,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) =>
-                            _item(_ids[count - 1 - index], p, canPin),
+                            _item(_ids[count - 1 - index], p, canPin, l10n),
                       ),
               ),
             ],
@@ -665,7 +671,7 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
     );
   }
 
-  Widget _empty(AppPalette p) => Center(
+  Widget _empty(AppPalette p, ParallaxLocalizations l10n) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -674,7 +680,7 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
           Icon(Icons.push_pin_outlined, size: 40, color: p.secondary),
           const SizedBox(height: 14),
           Text(
-            'Pin important messages so that they can be easily discovered',
+            l10n.t('reactions_pinned_empty_title'),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: p.foreground,
@@ -684,7 +690,7 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Press on a message and choose “Pin” to include here.',
+            l10n.t('reactions_pinned_empty_subtitle'),
             textAlign: TextAlign.center,
             style: TextStyle(color: p.muted),
           ),
@@ -693,7 +699,12 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
     ),
   );
 
-  Widget _item(String id, AppPalette p, bool canPin) {
+  Widget _item(
+    String id,
+    AppPalette p,
+    bool canPin,
+    ParallaxLocalizations l10n,
+  ) {
     final entry = entryFor(id);
     final busy = _busy.contains(id);
     return Container(
@@ -724,11 +735,13 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
                 child: entry != null
                     ? _PinnedCardContent(entry: entry, palette: p)
                     : Text(
-                        isMissing(id)
-                            ? 'Message not available'
-                            : hasFailed(id)
-                            ? 'Couldn’t load this message. Tap to retry.'
-                            : 'Loading message…',
+                        l10n.t(
+                          isMissing(id)
+                              ? 'reactions_message_not_available'
+                              : hasFailed(id)
+                              ? 'reactions_could_not_load_message_retry'
+                              : 'reactions_loading_message',
+                        ),
                         style: TextStyle(color: p.muted),
                       ),
               ),
@@ -743,7 +756,7 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
                 )
               else if (canPin || (entry != null && canForward(entry)))
                 PopupMenuButton<String>(
-                  tooltip: 'Pinned message options',
+                  tooltip: l10n.t('reactions_pinned_options'),
                   onSelected: (value) {
                     if (value == 'unpin') {
                       _unpin(id);
@@ -759,12 +772,15 @@ class _PinnedMessagesScreenState extends State<PinnedMessagesScreen>
                   },
                   itemBuilder: (_) => [
                     if (entry != null && canForward(entry))
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'forward',
-                        child: Text('Forward'),
+                        child: Text(l10n.t('common_forward')),
                       ),
                     if (canPin)
-                      const PopupMenuItem(value: 'unpin', child: Text('Unpin')),
+                      PopupMenuItem(
+                        value: 'unpin',
+                        child: Text(l10n.t('reactions_unpin')),
+                      ),
                   ],
                 ),
             ],
@@ -795,10 +811,11 @@ class PinnedMessagesDetailsTile extends StatelessWidget {
     listenable: backend,
     builder: (context, _) {
       final count = features.pinnedEventIds(roomId).length;
+      final l10n = ParallaxLocalizations.of(context);
       return ListTile(
         key: const ValueKey('room-details-pinned'),
         leading: Icon(Icons.push_pin_outlined, color: palette.secondary),
-        title: const Text('Pinned messages'),
+        title: Text(l10n.t('reactions_pinned_messages')),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

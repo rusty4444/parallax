@@ -100,6 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _profileCard(AppPalette p) {
+    final l10n = ParallaxLocalizations.of(context);
     Widget card({
       required Widget avatar,
       required String title,
@@ -143,7 +144,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                     const SizedBox(height: 3),
                     Text(
-                      'CONNECTED TO MATRIX',
+                      l10n.t('settings_connected_to_matrix'),
                       style: TextStyle(
                         color: p.secondary,
                         fontSize: 10,
@@ -162,7 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     final account = _account;
-    final userId = widget.backend.userId ?? 'Matrix account';
+    final userId = widget.backend.userId ?? l10n.t('settings_matrix_account');
     if (account == null) {
       return card(
         avatar: BrandMark(palette: p),
@@ -211,38 +212,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
   );
 
   /// Security row: says when this device's encryption needs attention.
-  Widget _securityRow() => FutureBuilder<CryptoStatus>(
-    future: _cryptoFuture,
-    builder: (context, snapshot) {
-      final availability = snapshot.data?.setupAvailability;
-      final attention =
-          availability != null &&
-          availability != CryptoSetupAvailability.connected;
-      return _category(
-        key: const ValueKey('settings.security'),
-        icon: attention ? Icons.gpp_maybe_outlined : Icons.shield_outlined,
-        iconColor: attention ? Theme.of(context).colorScheme.error : null,
-        title: 'Security',
-        subtitle: Text(switch (availability) {
-          CryptoSetupAvailability.restore => 'Recovery required on this device',
-          CryptoSetupAvailability.create =>
-            'Set up encryption for this account',
-          CryptoSetupAvailability.repair => 'Finish setting up your identity',
-          CryptoSetupAvailability.needsSingleDevice ||
-          CryptoSetupAvailability.blocked => 'Encryption needs attention',
-          _ => 'Keys, recovery, verification',
-        }),
-        onTap: () => _push(
-          (palette) => SecuritySettingsPage(
-            backend: widget.backend,
-            palette: palette,
-            setSecureWindow: widget.setSecureWindow,
+  Widget _securityRow() {
+    final l10n = ParallaxLocalizations.of(context);
+    return FutureBuilder<CryptoStatus>(
+      future: _cryptoFuture,
+      builder: (context, snapshot) {
+        final availability = snapshot.data?.setupAvailability;
+        final attention =
+            availability != null &&
+            availability != CryptoSetupAvailability.connected;
+        return _category(
+          key: const ValueKey('settings.security'),
+          icon: attention ? Icons.gpp_maybe_outlined : Icons.shield_outlined,
+          iconColor: attention ? Theme.of(context).colorScheme.error : null,
+          title: l10n.security,
+          subtitle: Text(switch (availability) {
+            CryptoSetupAvailability.restore => l10n.t(
+              'settings_security_restore_required',
+            ),
+            CryptoSetupAvailability.create => l10n.t(
+              'settings_security_setup_account',
+            ),
+            CryptoSetupAvailability.repair => l10n.t(
+              'settings_security_finish_identity',
+            ),
+            CryptoSetupAvailability.needsSingleDevice ||
+            CryptoSetupAvailability.blocked => l10n.t(
+              'settings_security_needs_attention',
+            ),
+            _ => l10n.t('settings_security_subtitle'),
+          }),
+          onTap: () => _push(
+            (palette) => SecuritySettingsPage(
+              backend: widget.backend,
+              palette: palette,
+              setSecureWindow: widget.setSecureWindow,
+            ),
+            refreshCrypto: true,
           ),
-          refreshCrypto: true,
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 
   void _setTheme(VisualTheme style) {
     if (mounted) {
@@ -300,13 +311,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: IconButton(
-                  tooltip: 'Back',
+                  tooltip: l10n.t('common_back'),
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
               ),
               const SizedBox(height: 18),
-              Eyebrow('Make it yours', palette: p),
+              Eyebrow(l10n.t('settings_eyebrow'), palette: p),
               const SizedBox(height: 4),
               Text(
                 l10n.settings,
@@ -328,7 +339,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       key: const ValueKey('settings.account'),
                       icon: Icons.person_outline_rounded,
                       title: l10n.account,
-                      subtitle: const Text('Profile, devices, deletion'),
+                      subtitle: Text(l10n.t('settings_account_subtitle')),
                       onTap: () => _push(
                         (palette) => AccountSettingsPage(
                           backend: widget.backend,
@@ -343,7 +354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: Icons.notifications_outlined,
                     title: l10n.notifications,
                     subtitle: notifications == null
-                        ? const Text('Chats, mentions and calls')
+                        ? Text(l10n.t('settings_notifications_subtitle'))
                         : ListenableBuilder(
                             listenable: notifications,
                             builder: (context, _) => Text(
@@ -372,7 +383,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: Icons.palette_outlined,
                     title: l10n.appearance,
                     subtitle: Text(
-                      'Theme: ${_followSystem ? 'Match system' : _style.label}',
+                      l10n.t('settings_appearance_theme_summary', {
+                        'theme': _followSystem
+                            ? l10n.t('appearance_match_system')
+                            : _style.localizedLabel(l10n),
+                      }),
                     ),
                     onTap: () => _push(
                       (_) => AppearanceSettingsScreen(
@@ -390,7 +405,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     key: const ValueKey('settings.chats'),
                     icon: Icons.chat_bubble_outline_rounded,
                     title: l10n.chats,
-                    subtitle: const Text('Undo send, reactions, emoji'),
+                    subtitle: Text(l10n.t('settings_chats_subtitle')),
                     onTap: () => _push(
                       (palette) => ChatsSettingsPage(
                         backend: widget.backend,
@@ -403,7 +418,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     key: const ValueKey('settings.media'),
                     icon: Icons.perm_media_outlined,
                     title: l10n.media,
-                    subtitle: const Text('Thumbnails and upload quality'),
+                    subtitle: Text(l10n.t('settings_media_subtitle')),
                     onTap: () => _push(
                       (palette) => MediaSettingsPage(
                         backend: widget.backend,
@@ -422,7 +437,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       key: const ValueKey('settings.privacy'),
                       icon: Icons.visibility_off_outlined,
                       title: l10n.privacy,
-                      subtitle: const Text('Screen lock, read receipts'),
+                      subtitle: Text(l10n.t('settings_privacy_subtitle')),
                       onTap: () => _push(
                         (palette) => PrivacySettingsPage(
                           backend: widget.backend,
@@ -442,7 +457,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     key: const ValueKey('settings.advanced'),
                     icon: Icons.tune_rounded,
                     title: l10n.advanced,
-                    subtitle: const Text('Calls, links and server setup'),
+                    subtitle: Text(l10n.t('settings_advanced_subtitle')),
                     onTap: () => _push(
                       (palette) => AdvancedSettingsPage(
                         backend: widget.backend,
@@ -454,7 +469,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     key: const ValueKey('settings.about'),
                     icon: Icons.info_outline_rounded,
                     title: l10n.about,
-                    subtitle: const Text('Version, licences, feedback'),
+                    subtitle: Text(l10n.t('settings_about_subtitle')),
                     onTap: () =>
                         _push((palette) => AboutScreen(palette: palette)),
                   ),
@@ -473,7 +488,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Parallax $parallaxVersion · Every angle of the conversation.',
+                l10n.t('settings_version_footer', {'version': parallaxVersion}),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.muted, fontSize: 12),
               ),

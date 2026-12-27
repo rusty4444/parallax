@@ -2,6 +2,7 @@
 // by the live (main isolate) and background resolvers.
 import 'package:matrix/matrix.dart' as matrix;
 
+import '../../l10n/app_localizations.dart';
 import '../../timeline_kinds.dart' show chatThemeEventType;
 
 import 'notification_content.dart';
@@ -112,13 +113,15 @@ Future<ResolvedPushEvent> projectPushEvent({
         memberRefreshes?.refresh(room, id) ?? room.refreshMemberFromServer(id),
     ]).timeout(const Duration(seconds: 3));
   } catch (_) {}
+  final l10n = ParallaxLocalizations.current;
   final sender = event.senderFromMemoryOrFallback;
   final senderName =
       sanitiseNotificationName(sender.calcDisplayname()) ??
       sanitiseNotificationName(event.senderId) ??
-      'Someone';
+      l10n.t('notifs_someone');
   final roomName =
-      sanitiseNotificationName(room.parallaxName) ?? 'Conversation';
+      sanitiseNotificationName(room.parallaxName) ??
+      l10n.t('notifs_conversation');
   final description = describeNotificationEvent(
     type: event.type,
     content: Map<String, Object?>.from(event.content),
@@ -196,11 +199,12 @@ Future<ResolvedPushEvent> projectInvite({
     throw const UndescribablePushEvent();
   }
   await room.loadMissingMembers([member.senderId]);
+  final l10n = ParallaxLocalizations.current;
   final inviter = room.unsafeGetUserFromMemoryOrFallback(member.senderId);
   final senderName =
       sanitiseNotificationName(inviter.calcDisplayname()) ??
       sanitiseNotificationName(member.senderId) ??
-      'Someone';
+      l10n.t('notifs_someone');
   final roomName = sanitiseNotificationName(room.parallaxName);
   final isDirect = member.content['is_direct'] == true;
   final description = describeNotificationEvent(
@@ -218,7 +222,7 @@ Future<ResolvedPushEvent> projectInvite({
     roomId: room.id,
     eventId: eventId,
     kind: NotifiableEventKind.invite,
-    roomName: roomName ?? 'Conversation',
+    roomName: roomName ?? l10n.t('notifs_conversation'),
     isDirect: isDirect,
     line: NotificationLine(
       eventId: eventId,

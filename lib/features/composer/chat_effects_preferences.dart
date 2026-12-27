@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 
 /// "Show chat effects" (Element Web's `showChatEffects`), stored on this
@@ -110,8 +111,9 @@ class _ChatEffectsSettingsSectionState
       await _prefs.setShowChatEffects(value);
     } catch (_) {
       if (mounted) {
+        final l10n = ParallaxLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t save this setting.')),
+          SnackBar(content: Text(l10n.t('common_could_not_save_setting'))),
         );
       }
     } finally {
@@ -122,10 +124,11 @@ class _ChatEffectsSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Eyebrow('Chat effects', palette: p),
+        Eyebrow(l10n.t('composer_chat_effects'), palette: p),
         const SizedBox(height: 10),
         Material(
           color: p.surface,
@@ -139,12 +142,8 @@ class _ChatEffectsSettingsSectionState
             value: _prefs.showChatEffects,
             onChanged: _saving ? null : _set,
             secondary: Icon(Icons.celebration_outlined, color: p.secondary),
-            title: const Text('Show chat effects'),
-            subtitle: const Text(
-              'Play animations such as confetti when a message like '
-              '/confetti or 🎉 arrives. Off while your device’s reduce '
-              'motion setting is on.',
-            ),
+            title: Text(l10n.t('composer_show_chat_effects')),
+            subtitle: Text(l10n.t('composer_show_chat_effects_subtitle')),
           ),
         ),
         // Same spacing as SettingsGroup on the settings pages.

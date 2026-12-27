@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// One signed-in (or pending) account slot. The `default` slot keeps the
 /// original database and client name so existing sessions are untouched.
 @immutable
@@ -25,7 +27,10 @@ class AccountSlot {
 
   String get displayName => label?.trim().isNotEmpty == true
       ? label!.trim()
-      : userId ?? (pending ? 'New account' : 'Account');
+      : userId ??
+            (pending
+                ? ParallaxLocalizations.current.t('accounts_new_account')
+                : ParallaxLocalizations.current.t('account'));
 
   String get databaseFileName =>
       isDefault ? 'parallax.db' : 'parallax_acct_$id.db';

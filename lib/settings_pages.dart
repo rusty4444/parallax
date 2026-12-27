@@ -20,6 +20,7 @@ import 'features/home/sessions_screen.dart';
 import 'features/home/settings_widgets.dart';
 import 'features/home/sign_out.dart';
 import 'hooks/registry.dart';
+import 'l10n/app_localizations.dart';
 
 /// Settings → Account: profile and password (or the provider's account page),
 /// signed-in devices, linking a new device, and deleting the account.
@@ -74,12 +75,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       FutureBuilder<AccountManagement>(
         future: _managementFuture,
         builder: (context, snapshot) {
+          final l10n = ParallaxLocalizations.of(context);
           if (snapshot.data?.url case final url?) {
             // Delegated (OIDC) accounts change their password with the
             // provider; the profile itself is on the Settings profile card.
             return ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),
-              title: const Text('Manage account'),
+              title: Text(l10n.t('settings_account_manage')),
               subtitle: Text(url.host),
               trailing: const Icon(Icons.open_in_new_rounded),
               onTap: () => openExternalLink(context, url),
@@ -87,8 +89,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           }
           return ListTile(
             leading: const Icon(Icons.person_outline_rounded),
-            title: const Text('Profile and password'),
-            subtitle: const Text('Display name, avatar and password'),
+            title: Text(l10n.t('settings_account_profile_password')),
+            subtitle: Text(l10n.t('settings_account_profile_password_sub')),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _push(
               ProfileScreen(
@@ -104,28 +106,29 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final account = widget.account;
     final error = Theme.of(context).colorScheme.error;
     return SettingsPage(
       palette: p,
-      eyebrow: 'Who you are',
-      title: 'Account',
+      eyebrow: l10n.t('settings_account_eyebrow'),
+      title: l10n.account,
       children: [
         if (account != null)
           SettingsGroup(
             palette: p,
-            title: 'Profile',
+            title: l10n.t('settings_account_profile_group'),
             children: [_profileTile(account)],
           ),
         SettingsGroup(
           palette: p,
-          title: 'Devices',
+          title: l10n.t('settings_account_devices_group'),
           children: [
             if (account != null)
               ListTile(
                 leading: const Icon(Icons.devices_rounded),
-                title: const Text('Devices'),
-                subtitle: const Text('This and other sessions'),
+                title: Text(l10n.t('settings_account_devices_group')),
+                subtitle: Text(l10n.t('settings_account_devices_sub')),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _push(
                   SessionsScreen(
@@ -144,17 +147,16 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         if (account != null)
           SettingsGroup(
             palette: p,
-            title: 'Danger zone',
-            footer:
-                'Deleting your account can’t be undone. To switch accounts, '
-                'sign out from the main Settings screen instead.',
+            title: l10n.t('settings_account_danger_zone'),
+            footer: l10n.t('settings_account_danger_footer'),
             children: [
               ListTile(
                 leading: Icon(Icons.delete_forever_outlined, color: error),
-                title: Text('Delete account', style: TextStyle(color: error)),
-                subtitle: const Text(
-                  'Permanently deactivate your account on this homeserver',
+                title: Text(
+                  l10n.t('settings_account_delete'),
+                  style: TextStyle(color: error),
                 ),
+                subtitle: Text(l10n.t('settings_account_delete_sub')),
                 onTap: () => _push(
                   DeactivateAccountScreen(
                     backend: widget.backend,
@@ -188,18 +190,19 @@ class ChatsSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final l10n = ParallaxLocalizations.of(context);
     final preferences = this.preferences;
     return SettingsPage(
       palette: p,
-      eyebrow: 'Say it your way',
-      title: 'Chats',
+      eyebrow: l10n.t('settings_chats_eyebrow'),
+      title: l10n.chats,
       children: [
         if (preferences != null)
           ListenableBuilder(
             listenable: preferences,
             builder: (context, _) => SettingsGroup(
               palette: p,
-              title: 'Touch',
+              title: l10n.t('settings_chats_touch_group'),
               children: PreferenceRows(
                 context,
                 preferences,
@@ -232,18 +235,19 @@ class MediaSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final l10n = ParallaxLocalizations.of(context);
     final preferences = this.preferences;
     return SettingsPage(
       palette: p,
-      eyebrow: 'Photos, videos and files',
-      title: 'Media',
+      eyebrow: l10n.t('settings_media_eyebrow'),
+      title: l10n.media,
       children: [
         if (preferences != null)
           ListenableBuilder(
             listenable: preferences,
             builder: (context, _) => SettingsGroup(
               palette: p,
-              title: 'In chats',
+              title: l10n.t('settings_media_in_chats_group'),
               children: [
                 PreferenceRows(
                   context,
@@ -299,28 +303,29 @@ class PrivacySettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final l10n = ParallaxLocalizations.of(context);
     final preferences = this.preferences;
     final account = this.account;
     final appLock = AppLockScope.maybeOf(context);
     Widget page(PreferenceRows? rows) => SettingsPage(
       palette: p,
-      eyebrow: 'Your business',
-      title: 'Privacy',
+      eyebrow: l10n.t('settings_privacy_eyebrow'),
+      title: l10n.privacy,
       children: [
         if (appLock != null)
           SettingsGroup(
             palette: p,
-            title: 'This device',
+            title: l10n.t('settings_privacy_this_device_group'),
             children: [
               ListTile(
                 leading: const Icon(Icons.lock_outline_rounded),
-                title: const Text('Screen lock'),
+                title: Text(l10n.t('settings_privacy_screen_lock')),
                 subtitle: Text(
                   appLock.pinSet
                       ? appLock.biometricEnabled
-                            ? 'PIN and biometric unlock'
-                            : 'PIN'
-                      : 'Off',
+                            ? l10n.t('settings_privacy_pin_biometric')
+                            : l10n.t('settings_privacy_pin')
+                      : l10n.t('common_off'),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push<void>(
@@ -335,19 +340,19 @@ class PrivacySettingsPage extends StatelessWidget {
         if (rows != null)
           SettingsGroup(
             palette: p,
-            title: 'Activity',
+            title: l10n.t('settings_privacy_activity_group'),
             children: rows.activity(),
           ),
         SettingsGroup(
           palette: p,
-          title: 'Invites and blocking',
+          title: l10n.t('settings_privacy_invites_blocking_group'),
           children: [
             ?rows?.inviteAvatars(),
             if (account != null)
               ListTile(
                 leading: const Icon(Icons.block_rounded),
-                title: const Text('Blocked users'),
-                subtitle: const Text('People whose messages you don’t see'),
+                title: Text(l10n.t('settings_privacy_blocked_users')),
+                subtitle: Text(l10n.t('settings_privacy_blocked_users_sub')),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
@@ -394,34 +399,33 @@ class AdvancedSettingsPage extends StatelessWidget {
   final AppPalette palette;
 
   @override
-  Widget build(BuildContext context) => SettingsPage(
-    palette: palette,
-    eyebrow: 'Under the hood',
-    title: 'Advanced',
-    children: [
-      SettingsGroup(
-        palette: palette,
-        title: 'Required for advanced features',
-        footer:
-            'Optional additions for your own homeserver. Normal chats do not '
-            'require a custom server.',
-        children: [
-          ListTile(
-            key: const ValueKey('settings.advanced.serverSetup'),
-            leading: const Icon(Icons.hub_outlined),
-            title: const Text('Server & bridge setup'),
-            subtitle: const Text(
-              'Video thumbnails, compatibility and setup instructions',
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return SettingsPage(
+      palette: palette,
+      eyebrow: l10n.t('settings_advanced_eyebrow'),
+      title: l10n.advanced,
+      children: [
+        SettingsGroup(
+          palette: palette,
+          title: l10n.t('settings_advanced_required_group'),
+          footer: l10n.t('settings_advanced_required_footer'),
+          children: [
+            ListTile(
+              key: const ValueKey('settings.advanced.serverSetup'),
+              leading: const Icon(Icons.hub_outlined),
+              title: Text(l10n.t('settings_advanced_server_setup')),
+              subtitle: Text(l10n.t('settings_advanced_server_setup_sub')),
+              trailing: const Icon(Icons.open_in_new_rounded),
+              onTap: () => openExternalLink(context, parallaxServerSetupUrl),
             ),
-            trailing: const Icon(Icons.open_in_new_rounded),
-            onTap: () => openExternalLink(context, parallaxServerSetupUrl),
-          ),
-        ],
-      ),
-      ...advancedSettingsSectionsFor(
-        context,
-        SettingsHookContext(backend: backend, palette: palette),
-      ),
-    ],
-  );
+          ],
+        ),
+        ...advancedSettingsSectionsFor(
+          context,
+          SettingsHookContext(backend: backend, palette: palette),
+        ),
+      ],
+    );
+  }
 }

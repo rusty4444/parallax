@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Chat effects compatible with Element Web (`src/effects/index.ts`): the
 /// same commands, message types and trigger emoji, so effects sent from
@@ -21,7 +22,7 @@ class ChatEffect {
     required this.command,
     required this.msgType,
     required this.emojis,
-    required this.description,
+    required this.descriptionKey,
     required this.fallbackMessage,
   });
   final ChatEffectKind kind;
@@ -34,7 +35,12 @@ class ChatEffect {
 
   /// Any of these in a message body also triggers the effect.
   final List<String> emojis;
-  final String description;
+  final String descriptionKey;
+
+  /// Localised description shown in command suggestions.
+  String get description => ParallaxLocalizations.current.t(descriptionKey);
+
+  String descriptionFor(ParallaxLocalizations l10n) => l10n.t(descriptionKey);
 
   /// Emote body sent by `/command` without a message.
   final String fallbackMessage;
@@ -47,7 +53,7 @@ const chatEffects = <ChatEffect>[
     command: 'confetti',
     msgType: 'nic.custom.confetti',
     emojis: ['🎊', '🎉'],
-    description: 'Sends the given message with confetti',
+    descriptionKey: 'composer_effect_confetti_desc',
     fallbackMessage: 'sends confetti 🎉',
   ),
   ChatEffect(
@@ -55,7 +61,7 @@ const chatEffects = <ChatEffect>[
     command: 'fireworks',
     msgType: 'nic.custom.fireworks',
     emojis: ['🎆'],
-    description: 'Sends the given message with fireworks',
+    descriptionKey: 'composer_effect_fireworks_desc',
     fallbackMessage: 'sends fireworks 🎆',
   ),
   ChatEffect(
@@ -63,7 +69,7 @@ const chatEffects = <ChatEffect>[
     command: 'rainfall',
     msgType: 'io.element.effect.rainfall',
     emojis: ['🌧️', '⛈️', '🌦️'],
-    description: 'Sends the given message with rainfall',
+    descriptionKey: 'composer_effect_rainfall_desc',
     fallbackMessage: 'sends rainfall 🌧️',
   ),
   ChatEffect(
@@ -71,7 +77,7 @@ const chatEffects = <ChatEffect>[
     command: 'snowfall',
     msgType: 'io.element.effect.snowfall',
     emojis: ['❄', '🌨'],
-    description: 'Sends the given message with snowfall',
+    descriptionKey: 'composer_effect_snowfall_desc',
     fallbackMessage: 'sends snowfall ❄',
   ),
   ChatEffect(
@@ -79,7 +85,7 @@ const chatEffects = <ChatEffect>[
     command: 'spaceinvaders',
     msgType: 'io.element.effects.space_invaders',
     emojis: ['👾', '🌌'],
-    description: 'Sends the given message with a space themed effect',
+    descriptionKey: 'composer_effect_space_invaders_desc',
     fallbackMessage: 'sends space invaders 👾',
   ),
   ChatEffect(
@@ -87,7 +93,7 @@ const chatEffects = <ChatEffect>[
     command: 'hearts',
     msgType: 'io.element.effect.hearts',
     emojis: ['💝'],
-    description: 'Sends the given message with hearts',
+    descriptionKey: 'composer_effect_hearts_desc',
     fallbackMessage: 'sends hearts 💝',
   ),
 ];

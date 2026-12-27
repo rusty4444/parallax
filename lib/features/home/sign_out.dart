@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'app_lock/app_lock_controller.dart';
 import 'home_features.dart';
 import 'settings_widgets.dart';
@@ -45,7 +46,11 @@ Future<bool> runSignOutFlow(
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t sign out. Try again.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('home_sign_out_error'),
+            ),
+          ),
         );
       }
       return false;
@@ -65,29 +70,26 @@ class _SignOutDialog extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<CryptoStatus?>(
     future: status,
     builder: (context, snapshot) {
+      final l10n = ParallaxLocalizations.of(context);
       final checking = snapshot.connectionState != ConnectionState.done;
       final risk = signOutRiskFor(snapshot.data);
       final (title, body) = checking
-          ? ('Sign out?', 'Checking your key backup…')
+          ? (
+              l10n.t('home_sign_out_title'),
+              l10n.t('home_sign_out_checking_backup'),
+            )
           : switch (risk) {
               SignOutRisk.none => (
-                'Sign out?',
-                'Make sure you always have access to another verified device '
-                    'or your recovery key to avoid losing your encrypted chat '
-                    'history.',
+                l10n.t('home_sign_out_title'),
+                l10n.t('home_sign_out_backup_ok_body'),
               ),
               SignOutRisk.noBackup => (
-                'You’re about to lose access to your encrypted chats',
-                'Key backup is not turned on. If you sign out, you’ll need a '
-                    'recovery key to confirm your digital identity and restore '
-                    'your encrypted chats the next time you sign in. Set up '
-                    'recovery in Settings → Security first.',
+                l10n.t('home_sign_out_no_backup_title'),
+                l10n.t('home_sign_out_no_backup_body'),
               ),
               SignOutRisk.unknown => (
-                'Sign out?',
-                'Parallax couldn’t check your key backup. Make sure you have '
-                    'your recovery key before signing out, or you may lose '
-                    'access to encrypted history.',
+                l10n.t('home_sign_out_title'),
+                l10n.t('home_sign_out_unknown_backup_body'),
               ),
             };
       return AlertDialog(
@@ -96,14 +98,14 @@ class _SignOutDialog extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('common_cancel')),
           ),
           FilledButton(
             onPressed: checking ? null : () => Navigator.pop(context, true),
             child: Text(
               risk == SignOutRisk.none || checking
-                  ? 'Sign out'
-                  : 'Sign out anyway',
+                  ? l10n.t('signOut')
+                  : l10n.t('home_sign_out_anyway'),
             ),
           ),
         ],
@@ -170,27 +172,27 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
     if (_busy || _password.text.isEmpty || !_owner.isCurrent) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete account'),
-        content: const Text(
-          'Please confirm that you want to delete your account. '
-          'This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.t('home_delete_account_title')),
+          content: Text(l10n.t('home_delete_account_confirm_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('common_delete')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || !_owner.isCurrent) return;
     setState(() {
@@ -206,9 +208,9 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error =
-              'Your homeserver needs a different confirmation step. Delete '
-              'your account from your provider’s account page instead.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('home_delete_account_unsupported_auth');
         });
       }
       return;
@@ -216,7 +218,9 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'Couldn’t delete your account. Check your password.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('home_delete_account_error');
         });
       }
       return;
@@ -234,9 +238,14 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final error = Theme.of(context).colorScheme.error;
     final delegated = _management?.delegated ?? false;
+    final introParts = l10n
+        .t('home_delete_account_intro', {'emphasis': '\u0000'})
+        .split('\u0000');
+    final emphasis = l10n.t('home_delete_account_irreversible_word');
     Widget bullet(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -252,46 +261,40 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
     );
     return SettingsPage(
       palette: p,
-      eyebrow: 'Danger zone',
-      title: 'Delete account',
+      eyebrow: l10n.t('home_delete_account_eyebrow'),
+      title: l10n.t('home_delete_account_title'),
       children: [
         Text.rich(
           TextSpan(
-            text: 'Deleting your account is ',
+            text: introParts.first,
             children: [
-              TextSpan(
-                text: 'irreversible',
-                style: TextStyle(color: error, fontWeight: FontWeight.w800),
-              ),
-              const TextSpan(text: ', it will:'),
+              if (introParts.length > 1) ...[
+                TextSpan(
+                  text: emphasis,
+                  style: TextStyle(color: error, fontWeight: FontWeight.w800),
+                ),
+                TextSpan(text: introParts.sublist(1).join()),
+              ],
             ],
           ),
           style: TextStyle(color: p.foreground, fontSize: 16),
         ),
         const SizedBox(height: 14),
-        bullet(
-          'Permanently disable your account (you can’t log back in, and your '
-          'ID can’t be reused).',
-        ),
-        bullet('Remove you from all chat rooms.'),
-        bullet('Delete your account information from your identity server.'),
-        bullet(
-          'Make your messages invisible to future members if you choose to '
-          'delete them. Existing members can still see them.',
-        ),
+        bullet(l10n.t('home_delete_account_bullet_disable')),
+        bullet(l10n.t('home_delete_account_bullet_rooms')),
+        bullet(l10n.t('home_delete_account_bullet_identity')),
+        bullet(l10n.t('home_delete_account_bullet_messages')),
         const SizedBox(height: 10),
         if (!_checked)
           const Center(child: CircularProgressIndicator())
         else if (delegated)
           SettingsGroup(
             palette: p,
-            footer:
-                'Your account is managed by your provider, so it must be '
-                'deleted there.',
+            footer: l10n.t('home_delete_account_delegated_footer'),
             children: [
               ListTile(
                 leading: const Icon(Icons.open_in_new_rounded),
-                title: const Text('Open account page'),
+                title: Text(l10n.t('home_delete_account_open_page')),
                 onTap: () {
                   final url = _management?.deactivateUrl();
                   if (url != null) openExternalLink(context, url);
@@ -304,10 +307,8 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
             palette: p,
             children: [
               SwitchListTile(
-                title: const Text('Delete all my messages'),
-                subtitle: const Text(
-                  'Warning: future users may see incomplete conversations.',
-                ),
+                title: Text(l10n.t('home_delete_account_erase_title')),
+                subtitle: Text(l10n.t('home_delete_account_erase_subtitle')),
                 value: _erase,
                 onChanged: _busy ? null : (v) => setState(() => _erase = v),
               ),
@@ -320,7 +321,7 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
             autocorrect: false,
             enableSuggestions: false,
             keyboardType: TextInputType.visiblePassword,
-            decoration: const InputDecoration(labelText: 'Password'),
+            decoration: InputDecoration(labelText: l10n.t('common_password')),
             onChanged: (_) => setState(() {}),
           ),
           if (_error != null)
@@ -337,7 +338,11 @@ class _DeactivateAccountScreenState extends State<DeactivateAccountScreen> {
             ),
             onPressed: _busy || _password.text.isEmpty ? null : _deactivate,
             icon: const Icon(Icons.delete_forever_outlined),
-            label: Text(_busy ? 'Deleting…' : 'Delete account'),
+            label: Text(
+              _busy
+                  ? l10n.t('home_delete_account_deleting')
+                  : l10n.t('home_delete_account_title'),
+            ),
           ),
         ],
       ],

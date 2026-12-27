@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../home/settings_widgets.dart';
 import 'emoticon_transform.dart';
 import 'pack_features.dart';
@@ -56,11 +57,12 @@ List<ComposerAttachmentAction> packsComposerAttachments(
   final features = packsFeaturesOf(ctx.backend);
   if (features == null) return const [];
   features.ensurePacksLoaded(ctx.roomId);
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ComposerAttachmentAction(
       id: 'packs-sticker',
       icon: Icons.sticky_note_2_outlined,
-      label: 'Sticker',
+      label: l10n.t('packs_usage_sticker'),
       onSelected: (context) => pickAndSendSticker(context, ctx, features),
     ),
   ];
@@ -78,17 +80,16 @@ List<Widget> packsRoomDetailsSections(
       key: const ValueKey('packs-room-details'),
       listenable: features.packUpdates,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final count = features.roomPacks(ctx.roomId).length;
         return ListTile(
           key: const ValueKey('packs-room-details-tile'),
           leading: const Icon(Icons.emoji_emotions_outlined),
-          title: const Text('Emoji & stickers'),
+          title: Text(l10n.t('packs_title')),
           subtitle: Text(
             count == 0
-                ? 'Custom emoji and sticker packs'
-                : count == 1
-                ? '1 pack'
-                : '$count packs',
+                ? l10n.t('packs_room_details_empty')
+                : l10n.t('packs_pack_count', {'count': count}),
           ),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(
@@ -120,25 +121,22 @@ List<Widget> packsSettingsSections(
       key: const ValueKey('packs-settings'),
       listenable: features.packUpdates,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final personal = features.personalPack().images.length;
         final global = features.globalPacks().length;
         return SettingsGroup(
           palette: p,
-          title: 'Emoji & stickers',
+          title: l10n.t('packs_title'),
           children: [
             ListTile(
               key: const ValueKey('packs-settings-tile'),
               leading: const Icon(Icons.emoji_emotions_outlined),
-              title: const Text('Custom emoji & stickers'),
+              title: Text(l10n.t('packs_settings_tile_title')),
               subtitle: Text(
                 [
-                  personal == 1
-                      ? '1 image in your pack'
-                      : '$personal images in your pack',
+                  l10n.t('packs_personal_image_count', {'count': personal}),
                   if (global > 0)
-                    global == 1
-                        ? '1 room pack everywhere'
-                        : '$global room packs everywhere',
+                    l10n.t('packs_global_pack_count', {'count': global}),
                 ].join(' · '),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import 'post_story_screen.dart';
 import 'stories.dart';
 import 'story_viewer_screen.dart';
@@ -95,6 +96,7 @@ class _AddStoryRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     return Padding(
       padding: const EdgeInsets.only(right: 14),
@@ -111,7 +113,10 @@ class _AddStoryRing extends StatelessWidget {
               child: const Icon(Icons.add_rounded, size: 28),
             ),
             const SizedBox(height: 4),
-            Text('Add story', style: TextStyle(color: p.muted, fontSize: 11)),
+            Text(
+              l10n.t('stories_add_story'),
+              style: TextStyle(color: p.muted, fontSize: 11),
+            ),
           ],
         ),
       ),

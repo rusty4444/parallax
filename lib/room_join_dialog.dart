@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'chat_backend.dart';
+import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'room_join.dart';
 import 'send_cancellation.dart';
@@ -113,28 +114,36 @@ class _RoomJoinDialogState extends State<_RoomJoinDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(
-      _expired
-          ? 'Account changed'
-          : _busy
-          ? 'Joining room…'
-          : 'Join not confirmed',
-    ),
-    content: Text(
-      _expired
-          ? 'Close this window and reopen the room for your current account.'
-          : _busy
-          ? 'Waiting up to 30 seconds for delivery and room sync. You can stop waiting.'
-          : 'The request may already have reached your server. Check again to recover the existing join. A server rejection may require an invitation.',
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(_busy ? 'Stop waiting' : 'Close'),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(
+        _expired
+            ? l10n.t('room_media_account_changed')
+            : _busy
+            ? l10n.t('room_media_joining_room')
+            : l10n.t('room_media_join_not_confirmed'),
       ),
-      if (!_busy && !_expired)
-        TextButton(onPressed: _start, child: const Text('Check again')),
-    ],
-  );
+      content: Text(
+        _expired
+            ? l10n.t('room_media_join_account_changed_body')
+            : _busy
+            ? l10n.t('room_media_join_waiting_body')
+            : l10n.t('room_media_join_unconfirmed_body'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(
+            _busy ? l10n.t('room_media_stop_waiting') : l10n.t('common_close'),
+          ),
+        ),
+        if (!_busy && !_expired)
+          TextButton(
+            onPressed: _start,
+            child: Text(l10n.t('common_check_again')),
+          ),
+      ],
+    );
+  }
 }

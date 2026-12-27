@@ -5,24 +5,30 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../home/settings_widgets.dart';
 import '../settings_sync/settings_sync.dart';
 import 'emoji_picker_sheet.dart';
 
 /// How the quick reaction row (long-press a message) is ordered.
 enum QuickReactionMode {
-  mostUsed('Most used'),
-  recent('Recent'),
-  manual('Manual');
+  mostUsed('reactions_quick_mode_most_used'),
+  recent('reactions_quick_mode_recent'),
+  manual('reactions_quick_mode_manual');
 
-  const QuickReactionMode(this.label);
-  final String label;
+  const QuickReactionMode(this._labelKey);
+  final String _labelKey;
 
-  String get description => switch (this) {
-    mostUsed => 'Your most used reactions, left to right.',
-    recent => 'Your most recently used reactions first.',
-    manual => 'A list you choose yourself.',
+  String labelFor(ParallaxLocalizations l10n) => l10n.t(_labelKey);
+  String get label => labelFor(ParallaxLocalizations.current);
+
+  String descriptionFor(ParallaxLocalizations l10n) => switch (this) {
+    mostUsed => l10n.t('reactions_quick_mode_most_used_desc'),
+    recent => l10n.t('reactions_quick_mode_recent_desc'),
+    manual => l10n.t('reactions_quick_mode_manual_desc'),
   };
+
+  String get description => descriptionFor(ParallaxLocalizations.current);
 }
 
 /// The quick reaction row shows six emojis.
@@ -178,11 +184,12 @@ class _QuickReactionSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return SettingsGroup(
       key: const ValueKey('quick-reaction-settings'),
       palette: p,
-      title: 'Quick reactions',
-      footer: 'The emoji row shown when you long-press a message.',
+      title: l10n.t('reactions_quick_reactions'),
+      footer: l10n.t('reactions_quick_reactions_footer'),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -191,7 +198,7 @@ class _QuickReactionSettingsSectionState
             showSelectedIcon: false,
             segments: [
               for (final mode in QuickReactionMode.values)
-                ButtonSegment(value: mode, label: Text(mode.label)),
+                ButtonSegment(value: mode, label: Text(mode.labelFor(l10n))),
             ],
             selected: {_mode},
             onSelectionChanged: _loaded
@@ -202,7 +209,7 @@ class _QuickReactionSettingsSectionState
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Text(
-            _mode.description,
+            _mode.descriptionFor(l10n),
             style: TextStyle(color: p.muted, fontSize: 12),
           ),
         ),
@@ -224,7 +231,7 @@ class _QuickReactionSettingsSectionState
                   ActionChip(
                     key: const ValueKey('manual-reaction-add'),
                     avatar: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add'),
+                    label: Text(l10n.t('common_add')),
                     onPressed: () => unawaited(_addEmoji()),
                   ),
               ],

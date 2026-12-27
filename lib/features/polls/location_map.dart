@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'location_model.dart';
 
 /// OpenStreetMap standard tiles. The OSM tile usage policy requires a
@@ -72,6 +73,7 @@ class OsmAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final label = DecoratedBox(
       decoration: BoxDecoration(
         color: palette.background.withValues(alpha: 0.78),
@@ -80,7 +82,7 @@ class OsmAttribution extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
-          osmAttribution,
+          l10n.t('polls_osm_attribution'),
           style: TextStyle(color: palette.foreground, fontSize: 10),
         ),
       ),
@@ -119,9 +121,10 @@ class LocationMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     if (asset == LocationAsset.pin) {
       return Semantics(
-        label: 'Pinned location',
+        label: l10n.t('polls_pinned_location'),
         child: Icon(
           Icons.location_on_rounded,
           size: 44,
@@ -132,7 +135,7 @@ class LocationMarker extends StatelessWidget {
     }
     final name = senderName?.trim() ?? '';
     return Semantics(
-      label: 'Sender location',
+      label: l10n.t('polls_sender_location'),
       child: Container(
         width: 36,
         height: 36,

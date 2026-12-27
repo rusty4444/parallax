@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import 'message_composition.dart';
 import 'rich_timeline_features.dart';
@@ -159,12 +160,17 @@ MentionSource? roomMentionSource({
       labelCounts[label] = (labelCounts[label] ?? 0) + 1;
     }
     final members = rankMembers(allMembers, query);
+    final everyoneLabel = ParallaxLocalizations.current.t(
+      'rich_timeline_mention_everyone',
+    );
     return [
       if (features.canMentionRoom(roomId) &&
-          ('room'.startsWith(needle) || 'everyone'.startsWith(needle)))
+          ('room'.startsWith(needle) ||
+              'everyone'.startsWith(needle) ||
+              everyoneLabel.toLowerCase().startsWith(needle)))
         MentionSuggestion(
           id: '@room',
-          label: 'Everyone',
+          label: everyoneLabel,
           subtitle: '@room',
           insertText: '@room ',
           leading: CircleAvatar(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import '../media/media_content.dart';
 import '../media/phone_landscape.dart';
@@ -185,6 +186,7 @@ class _LinkVideoFullScreenPageState extends State<_LinkVideoFullScreenPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     // A phone held sideways has no height to spare for an app bar: the video
     // takes the whole screen and Close sits on top of it.
     final immersive = isPhoneLandscape(context);
@@ -218,7 +220,7 @@ class _LinkVideoFullScreenPageState extends State<_LinkVideoFullScreenPage> {
                     left: 4,
                     child: SafeArea(
                       child: IconButton.filledTonal(
-                        tooltip: 'Close full screen video',
+                        tooltip: l10n.t('link_preview_close_fullscreen'),
                         onPressed: close,
                         icon: const Icon(Icons.close),
                       ),
@@ -233,7 +235,7 @@ class _LinkVideoFullScreenPageState extends State<_LinkVideoFullScreenPage> {
                 backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
                 leading: IconButton(
-                  tooltip: 'Close full screen video',
+                  tooltip: l10n.t('link_preview_close_fullscreen'),
                   onPressed: close,
                   icon: const Icon(Icons.close),
                 ),
@@ -428,6 +430,7 @@ class _LinkVideoPlayerState extends State<LinkVideoPlayer>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final controller = _controller;
     final ready = controller?.isInitialized == true;
     final playing = _activelyPlaying;
@@ -471,14 +474,14 @@ class _LinkVideoPlayerState extends State<LinkVideoPlayer>
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_failed)
-              const IgnorePointer(
+              IgnorePointer(
                 child: Center(
                   child: Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
                     child: Text(
-                      'Couldn’t play this video. Open the link instead.',
+                      l10n.t('link_preview_video_error'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Colors.white),
                     ),
                   ),
                 ),
@@ -495,7 +498,9 @@ class _LinkVideoPlayerState extends State<LinkVideoPlayer>
                     );
                   },
                   child: IconButton.filled(
-                    tooltip: playing ? 'Pause video' : 'Play video',
+                    tooltip: playing
+                        ? l10n.t('link_preview_pause_video')
+                        : l10n.t('link_preview_play_video'),
                     onPressed: _toggle,
                     icon: Icon(
                       playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
@@ -509,7 +514,7 @@ class _LinkVideoPlayerState extends State<LinkVideoPlayer>
                 top: 4,
                 right: 4,
                 child: IconButton.filledTonal(
-                  tooltip: 'Full screen video',
+                  tooltip: l10n.t('link_preview_fullscreen_video'),
                   onPressed: _openFullScreen,
                   icon: const Icon(Icons.fullscreen_rounded),
                 ),

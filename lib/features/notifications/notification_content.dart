@@ -5,6 +5,8 @@
 // main isolate, background isolates and tests share exactly the same wording.
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Longest message text kept for a notification line.
 const maxNotificationTextLength = 600;
 
@@ -124,7 +126,9 @@ NotificationEventText? describeNotificationEvent({
   DateTime? originServerTs,
   DateTime? now,
 }) {
-  final sender = sanitiseNotificationName(senderName) ?? 'Someone';
+  final l10n = ParallaxLocalizations.current;
+  final sender =
+      sanitiseNotificationName(senderName) ?? l10n.t('notifs_someone');
   if (type == 'm.room.member') {
     if (content['membership'] != 'invite' ||
         myUserId == null ||
@@ -135,39 +139,45 @@ NotificationEventText? describeNotificationEvent({
     final direct = isDirect || content['is_direct'] == true;
     return NotificationEventText(
       direct || room == null
-          ? '$sender invited you to chat'
-          : '$sender invited you to $room',
+          ? l10n.t('notifs_invited_chat', {'sender': sender})
+          : l10n.t('notifs_invited_room', {'sender': sender, 'room': room}),
       kind: NotifiableEventKind.invite,
     );
   }
-  if (redacted) return const NotificationEventText('Message removed');
+  if (redacted) return NotificationEventText(l10n.t('common_message_removed'));
   if (type == 'm.room.encrypted') return null;
   if (callNotificationEventTypes.contains(type)) {
     return _describeCall(type, content, originServerTs, now ?? DateTime.now());
   }
   if (type == 'm.sticker') {
     return NotificationEventText(
-      'Sticker',
+      l10n.t('notifs_sticker'),
       media: notificationMediaFor(type: type, content: content),
     );
   }
   if (_pollStartTypes.contains(type)) {
     final question = _pollQuestion(content, type);
-    return NotificationEventText(question == null ? 'Poll' : 'Poll: $question');
+    return NotificationEventText(
+      question == null
+          ? l10n.t('notifs_poll')
+          : l10n.t('notifs_poll_question', {'question': question}),
+    );
   }
   if (_pollEndTypes.contains(type)) {
-    return const NotificationEventText('Poll ended');
+    return NotificationEventText(l10n.t('notifs_poll_ended'));
   }
   if (_beaconInfoTypes.contains(type)) {
     return content['live'] == true
-        ? const NotificationEventText('Started sharing their live location')
+        ? NotificationEventText(l10n.t('notifs_started_live_location'))
         : null;
   }
   if (type == 'm.reaction') {
     final relation = content['m.relates_to'];
     final key = relation is Map ? relation['key'] : null;
     if (key is! String || key.trim().isEmpty) return null;
-    return NotificationEventText('Reacted with ${_clip(_singleLine(key), 32)}');
+    return NotificationEventText(
+      l10n.t('notifs_reacted_with', {'reaction': _clip(_singleLine(key), 32)}),
+    );
   }
   if (type != 'm.room.message') return null;
 
@@ -187,12 +197,12 @@ NotificationEventText? describeNotificationEvent({
       return NotificationEventText('* $sender ${text ?? ''}'.trimRight());
     case 'm.image':
       return NotificationEventText(
-        caption ?? 'Image',
+        caption ?? l10n.t('notifs_image'),
         media: notificationMediaFor(type: type, content: effective),
       );
     case 'm.video':
       return NotificationEventText(
-        caption ?? 'Video',
+        caption ?? l10n.t('notifs_video'),
         media: notificationMediaFor(type: type, content: effective),
       );
     case 'm.audio':
@@ -200,17 +210,19 @@ NotificationEventText? describeNotificationEvent({
           effective.containsKey('org.matrix.msc3245.voice') ||
           effective.containsKey('m.voice');
       return NotificationEventText(
-        voice ? 'Voice message' : (caption ?? 'Audio'),
+        voice
+            ? l10n.t('notifs_voice_message')
+            : (caption ?? l10n.t('notifs_audio')),
       );
     case 'm.file':
       final name = sanitiseNotificationName(
         _string(effective['filename']) ?? body ?? '',
       );
-      return NotificationEventText('📎 ${name ?? 'File'}');
+      return NotificationEventText('📎 ${name ?? l10n.t('notifs_file')}');
     case 'm.location':
-      return const NotificationEventText('📍 Location');
+      return NotificationEventText(l10n.t('notifs_location'));
     case 'm.key.verification.request':
-      return const NotificationEventText('Verification request');
+      return NotificationEventText(l10n.t('notifs_verification_request'));
     default:
       final text = sanitiseNotificationText(body ?? '');
       return text == null ? null : NotificationEventText(text);
@@ -223,13 +235,14 @@ NotificationEventText _describeCall(
   DateTime? sentAt,
   DateTime now,
 ) {
+  final l10n = ParallaxLocalizations.current;
   final ring = switch (type) {
     'm.call.invite' => true,
     'm.rtc.notification' || 'org.matrix.msc4075.rtc.notification' =>
       content['notification_type'] == 'ring',
     _ => content['notify_type'] == 'ring',
   };
-  if (!ring) return const NotificationEventText('Call started');
+  if (!ring) return NotificationEventText(l10n.t('notifs_call_started'));
   final lifetimeMs = content['lifetime'];
   final lifetime = lifetimeMs is int && lifetimeMs > 0 && lifetimeMs < 600000
       ? Duration(milliseconds: lifetimeMs)
@@ -240,12 +253,12 @@ NotificationEventText _describeCall(
       : sentAt;
   final expired = started != null && now.difference(started) > lifetime;
   return expired
-      ? const NotificationEventText(
-          'Missed call',
+      ? NotificationEventText(
+          l10n.t('notifs_missed_call'),
           kind: NotifiableEventKind.call,
         )
-      : const NotificationEventText(
-          'Incoming call',
+      : NotificationEventText(
+          l10n.t('notifs_incoming_call'),
           kind: NotifiableEventKind.call,
           ringing: true,
         );

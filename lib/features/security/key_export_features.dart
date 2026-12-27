@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../matrix_backend.dart';
 import 'key_export_format.dart';
 import 'key_export_matrix.dart';
@@ -265,7 +266,7 @@ class PlatformKeyFileAccess implements KeyFileAccess {
   @override
   Future<PickedKeyFile?> pick() async {
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Choose a room key file',
+      dialogTitle: ParallaxLocalizations.current.t('sec_choose_room_key_file'),
     );
     if (file == null) return null;
     final length = await file.length();

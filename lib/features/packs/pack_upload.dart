@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'pack_model.dart';
 
 /// Largest image accepted for a pack (emoji or sticker).
@@ -60,13 +61,16 @@ String? sniffPackImageType(Uint8List bytes) {
 /// Validates type, size and dimensions (header only; pixels are not
 /// decoded). Throws [FormatException] with a user-facing message.
 PreparedPackImage preparePackImage(Uint8List bytes, String fileName) {
-  if (bytes.isEmpty) throw const FormatException('The image is empty.');
+  final l10n = ParallaxLocalizations.current;
+  if (bytes.isEmpty) {
+    throw FormatException(l10n.t('packs_error_image_empty'));
+  }
   if (bytes.length > maxPackImageBytes) {
-    throw const FormatException('Images must be 2 MB or smaller.');
+    throw FormatException(l10n.t('packs_error_image_too_large'));
   }
   final mime = sniffPackImageType(bytes);
   if (mime == null) {
-    throw const FormatException('Use a PNG, GIF, WebP or JPEG image.');
+    throw FormatException(l10n.t('packs_error_image_type'));
   }
   int? width;
   int? height;
@@ -89,7 +93,7 @@ PreparedPackImage preparePackImage(Uint8List bytes, String fileName) {
       height < 1 ||
       width > maxPackImageDimension ||
       height > maxPackImageDimension) {
-    throw const FormatException('This image couldn’t be read.');
+    throw FormatException(l10n.t('packs_error_image_unreadable'));
   }
   final base = fileName.contains('.')
       ? fileName.substring(0, fileName.lastIndexOf('.'))
@@ -115,7 +119,9 @@ PreparedPackImage preparePackImage(Uint8List bytes, String fileName) {
 Future<PreparedPackImage> readPackImage(XFile file) async {
   final length = await file.length();
   if (length > maxPackImageBytes) {
-    throw const FormatException('Images must be 2 MB or smaller.');
+    throw FormatException(
+      ParallaxLocalizations.current.t('packs_error_image_too_large'),
+    );
   }
   final bytes = await file.readAsBytes();
   return preparePackImage(bytes, file.name);

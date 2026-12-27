@@ -4,11 +4,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
+
 class TranscriptionUnavailable implements Exception {
-  const TranscriptionUnavailable([
-    this.message = 'On-device transcription is unavailable here.',
-  ]);
-  final String message;
+  const TranscriptionUnavailable([String? message]) : _message = message;
+  final String? _message;
+  String get message =>
+      _message ?? ParallaxLocalizations.current.t('transcription_unavailable');
   @override
   String toString() => message;
 }
@@ -48,9 +50,10 @@ class SpeechTools {
             throw _unavailable(retry);
           }
         }
-        throw const TranscriptionUnavailable(
-          'Android’s speech recogniser needs microphone access, even though '
-          'nothing is recorded.',
+        throw TranscriptionUnavailable(
+          ParallaxLocalizations.current.t(
+            'transcription_mic_permission_needed',
+          ),
         );
       }
       throw _unavailable(error);
@@ -67,23 +70,26 @@ class SpeechTools {
     return result ?? '';
   }
 
-  static TranscriptionUnavailable _unavailable(
-    PlatformException error,
-  ) => switch (error.code) {
-    'UNSUPPORTED' => const TranscriptionUnavailable(
-      'This device has no on-device speech recogniser.',
-    ),
-    'NO_SPEECH' => const TranscriptionUnavailable('No speech was recognised.'),
-    'NO_PERMISSION' => const TranscriptionUnavailable(
-      'Android’s speech recogniser needs microphone access, even though '
-      'nothing is recorded.',
-    ),
-    'LANGUAGE' => TranscriptionUnavailable(
-      '${error.message ?? 'This language isn’t available'}. '
-      'Try again in a little while.',
-    ),
-    _ => const TranscriptionUnavailable('Couldn’t transcribe this message.'),
-  };
+  static TranscriptionUnavailable _unavailable(PlatformException error) {
+    final l10n = ParallaxLocalizations.current;
+    return switch (error.code) {
+      'UNSUPPORTED' => TranscriptionUnavailable(
+        l10n.t('transcription_no_recognizer'),
+      ),
+      'NO_SPEECH' => TranscriptionUnavailable(
+        l10n.t('transcription_no_speech'),
+      ),
+      'NO_PERMISSION' => TranscriptionUnavailable(
+        l10n.t('transcription_mic_permission_needed'),
+      ),
+      'LANGUAGE' => TranscriptionUnavailable(
+        l10n.t('transcription_language_unavailable', {
+          'reason': error.message ?? l10n.t('transcription_language_fallback'),
+        }),
+      ),
+      _ => TranscriptionUnavailable(l10n.t('transcription_failed')),
+    };
+  }
 }
 
 /// Cached transcripts, per account and event (deleted with the account key).

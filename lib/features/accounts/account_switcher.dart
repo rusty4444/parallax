@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'account_store.dart';
 
 /// Bottom sheet to switch between accounts, add a new one, or remove one.
@@ -22,6 +23,7 @@ class _AccountSwitcherSheet extends StatelessWidget {
     return ListenableBuilder(
       listenable: AccountStore.instance,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final store = AccountStore.instance;
         final slots = store.slots.where((s) => !s.pending).toList();
         return SafeArea(
@@ -31,9 +33,12 @@ class _AccountSwitcherSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Accounts',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                Text(
+                  l10n.t('accounts_title'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 for (final slot in slots)
@@ -71,7 +76,7 @@ class _AccountSwitcherSheet extends StatelessWidget {
                     if (context.mounted) Navigator.pop(context);
                   },
                   icon: const Icon(Icons.person_add_alt_rounded),
-                  label: const Text('Add account'),
+                  label: Text(l10n.t('accounts_add')),
                 ),
               ],
             ),

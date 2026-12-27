@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'home_features.dart';
 import 'settings_widgets.dart';
 
@@ -63,7 +64,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
       _sessions = sessions;
       _management ??= await widget.features.accountManagement();
     } catch (_) {
-      if (_current(generation)) _error = 'Couldn’t load your sessions.';
+      if (mounted && _current(generation)) {
+        _error = ParallaxLocalizations.of(
+          context,
+        ).t('home_sessions_load_error');
+      }
     } finally {
       if (_current(generation)) setState(() => _loading = false);
     }
@@ -73,21 +78,26 @@ class _SessionsScreenState extends State<SessionsScreen> {
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
 
-  String _lastSeen(HomeSession session) {
+  String _lastSeen(ParallaxLocalizations l10n, HomeSession session) {
     final seen = session.lastSeen;
-    if (session.current) return 'This device';
-    if (seen == null) return 'Last activity unknown';
+    if (session.current) return l10n.t('home_this_device');
+    if (seen == null) return l10n.t('home_sessions_last_activity_unknown');
     final age = DateTime.now().difference(seen);
-    final when = age.inMinutes < 1
-        ? 'just now'
-        : age.inHours < 1
-        ? '${age.inMinutes} min ago'
-        : age.inDays < 1
-        ? '${age.inHours} h ago'
-        : age.inDays < 90
-        ? '${age.inDays} days ago'
-        : 'over 90 days ago (inactive)';
-    return 'Last active $when';
+    if (age.inMinutes < 1) {
+      return l10n.t('home_sessions_last_active_just_now');
+    }
+    if (age.inHours < 1) {
+      return l10n.t('home_sessions_last_active_minutes', {
+        'count': age.inMinutes,
+      });
+    }
+    if (age.inDays < 1) {
+      return l10n.t('home_sessions_last_active_hours', {'count': age.inHours});
+    }
+    if (age.inDays < 90) {
+      return l10n.t('home_sessions_last_active_days', {'count': age.inDays});
+    }
+    return l10n.t('home_sessions_last_active_inactive');
   }
 
   Future<void> _rename(HomeSession session) async {
@@ -95,26 +105,31 @@ class _SessionsScreenState extends State<SessionsScreen> {
     try {
       final name = await showDialog<String>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Rename session'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: 100,
-            decoration: const InputDecoration(labelText: 'Session name'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n.t('home_sessions_rename_title')),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 100,
+              decoration: InputDecoration(
+                labelText: l10n.t('home_sessions_rename_label'),
+              ),
             ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, controller.text.trim()),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.t('common_cancel')),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, controller.text.trim()),
+                child: Text(l10n.t('common_save')),
+              ),
+            ],
+          );
+        },
       );
       if (name == null || name.isEmpty || !mounted || !_owner.isCurrent) {
         return;
@@ -124,7 +139,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
         await widget.features.renameSession(session.id, name);
         if (mounted && _owner.isCurrent) await _load();
       } catch (_) {
-        if (mounted && _owner.isCurrent) _snack('Couldn’t rename the session.');
+        if (mounted && _owner.isCurrent) {
+          _snack(
+            ParallaxLocalizations.of(context).t('home_sessions_rename_error'),
+          );
+        }
       } finally {
         if (mounted) setState(() => _busy = false);
       }
@@ -146,29 +165,38 @@ class _SessionsScreenState extends State<SessionsScreen> {
     final single = sessions.length == 1;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          single ? 'Sign out ${sessions.single.label}?' : 'Sign out others?',
-        ),
-        content: Text(
-          single
-              ? 'This session will be signed out and lose access to '
-                    'encrypted messages unless its keys are backed up.'
-              : 'All ${sessions.length} other sessions will be signed out.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(
+            single
+                ? l10n.t('home_sessions_sign_out_one_title', {
+                    'name': sessions.single.label,
+                  })
+                : l10n.t('home_sessions_sign_out_others_title'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sign out'),
+          content: Text(
+            single
+                ? l10n.t('home_sessions_sign_out_one_body')
+                : l10n.t('home_sessions_sign_out_others_body', {
+                    'count': sessions.length,
+                  }),
           ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('signOut')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || !_owner.isCurrent) return;
+    final l10n = ParallaxLocalizations.of(context);
     final ids = [for (final session in sessions) session.id];
     setState(() => _busy = true);
     try {
@@ -178,34 +206,35 @@ class _SessionsScreenState extends State<SessionsScreen> {
         if (!mounted || !_owner.isCurrent) return;
         final password = await askAccountPassword(
           context,
-          title: 'Confirm it’s you',
-          message: 'Enter your account password to sign out sessions.',
-          action: 'Sign out',
+          title: l10n.t('home_sessions_confirm_password_title'),
+          message: l10n.t('home_sessions_confirm_password_body'),
+          action: l10n.t('signOut'),
         );
         if (password == null || !mounted || !_owner.isCurrent) return;
         await widget.features.signOutSessions(ids, password: password);
       }
       if (mounted && _owner.isCurrent) {
-        _snack(single ? 'Session signed out.' : 'Other sessions signed out.');
+        _snack(
+          single
+              ? l10n.t('home_sessions_signed_out_one')
+              : l10n.t('home_sessions_signed_out_others'),
+        );
         await _load();
       }
     } on UnsupportedAuthentication {
       if (mounted && _owner.isCurrent) {
-        _snack(
-          'Your homeserver needs a different sign-in step. '
-          'Use another client or your account page.',
-        );
+        _snack(l10n.t('home_sessions_unsupported_auth'));
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _snack('Couldn’t sign out. Check your password and try again.');
+        _snack(l10n.t('home_sessions_sign_out_error'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Widget _tile(HomeSession session) => ListTile(
+  Widget _tile(ParallaxLocalizations l10n, HomeSession session) => ListTile(
     key: ValueKey('session-${session.id}'),
     leading: Icon(
       session.current ? Icons.smartphone_rounded : Icons.devices_other_rounded,
@@ -213,37 +242,41 @@ class _SessionsScreenState extends State<SessionsScreen> {
     title: Text(session.label, maxLines: 1, overflow: TextOverflow.ellipsis),
     subtitle: Text(
       [
-        _lastSeen(session),
+        _lastSeen(l10n, session),
         session.id,
-        if (session.verified == true) 'Verified',
-        if (session.verified == false) 'Not verified',
+        if (session.verified == true) l10n.t('home_sessions_verified'),
+        if (session.verified == false) l10n.t('home_sessions_not_verified'),
       ].join(' · '),
     ),
     trailing: PopupMenuButton<String>(
-      tooltip: 'Session options',
+      tooltip: l10n.t('home_sessions_options_tooltip'),
       enabled: !_busy,
       onSelected: (choice) =>
           choice == 'rename' ? _rename(session) : _signOut([session]),
       itemBuilder: (_) => [
-        const PopupMenuItem(value: 'rename', child: Text('Rename')),
+        PopupMenuItem(
+          value: 'rename',
+          child: Text(l10n.t('home_sessions_rename')),
+        ),
         if (!session.current)
-          const PopupMenuItem(value: 'signout', child: Text('Sign out')),
+          PopupMenuItem(value: 'signout', child: Text(l10n.t('signOut'))),
       ],
     ),
   );
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final sessions = _sessions;
     final current = sessions?.where((s) => s.current).toList() ?? const [];
     final others = sessions?.where((s) => !s.current).toList() ?? const [];
     return SettingsPage(
       palette: p,
-      eyebrow: 'Account',
-      title: 'Devices',
+      eyebrow: l10n.t('account'),
+      title: l10n.t('home_sessions_title'),
       trailing: IconButton(
-        tooltip: 'Refresh sessions',
+        tooltip: l10n.t('home_sessions_refresh_tooltip'),
         onPressed: _loading ? null : _load,
         icon: const Icon(Icons.refresh_rounded),
       ),
@@ -255,10 +288,10 @@ class _SessionsScreenState extends State<SessionsScreen> {
             palette: p,
             children: [
               ListTile(
-                title: Text(_error ?? 'Unavailable'),
+                title: Text(_error ?? l10n.t('home_unavailable')),
                 trailing: TextButton(
                   onPressed: _load,
-                  child: const Text('Retry'),
+                  child: Text(l10n.t('common_retry')),
                 ),
               ),
             ],
@@ -266,28 +299,27 @@ class _SessionsScreenState extends State<SessionsScreen> {
         else ...[
           SettingsGroup(
             palette: p,
-            title: 'Current session',
-            children: [for (final session in current) _tile(session)],
+            title: l10n.t('home_sessions_current_section'),
+            children: [for (final session in current) _tile(l10n, session)],
           ),
           SettingsGroup(
             palette: p,
-            title: 'Other sessions',
+            title: l10n.t('home_sessions_other_section'),
             footer: (_management?.delegated ?? false)
-                ? 'Your account provider manages sign-outs; you’ll be taken '
-                      'to its page.'
-                : 'Sign out any session you don’t recognise.',
+                ? l10n.t('home_sessions_delegated_footer')
+                : l10n.t('home_sessions_other_footer'),
             children: [
               if (others.isEmpty)
-                const ListTile(title: Text('No other sessions'))
+                ListTile(title: Text(l10n.t('home_sessions_no_others')))
               else
-                for (final session in others) _tile(session),
+                for (final session in others) _tile(l10n, session),
             ],
           ),
           if (others.length > 1)
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _signOut(others),
               icon: const Icon(Icons.logout_rounded),
-              label: const Text('Sign out of all other sessions'),
+              label: Text(l10n.t('home_sessions_sign_out_all_others')),
             ),
         ],
       ],

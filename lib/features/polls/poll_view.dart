@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'create_poll_screen.dart';
 import 'poll_features.dart';
 import 'poll_model.dart';
@@ -93,7 +94,11 @@ class _PollBodyState extends State<PollBody> {
     } catch (_) {
       if (mounted && pollId == widget.pollId) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(content: Text('Couldn’t send your vote. Try again.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('polls_error_vote'),
+            ),
+          ),
         );
       }
     } finally {
@@ -110,6 +115,7 @@ class _PollBodyState extends State<PollBody> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.features.pollUpdates,
     builder: (context, _) {
+      final l10n = ParallaxLocalizations.of(context);
       final results = pollResultsFor(
         features: widget.features,
         roomId: widget.roomId,
@@ -120,7 +126,7 @@ class _PollBodyState extends State<PollBody> {
       );
       if (results == null) {
         return Text(
-          'This poll can’t be displayed.',
+          l10n.t('polls_cannot_display'),
           style: TextStyle(color: widget.foreground),
         );
       }
@@ -128,12 +134,13 @@ class _PollBodyState extends State<PollBody> {
         widget.roomId,
         widget.pollId,
       );
-      return _buildPoll(context, results, snapshot?.state);
+      return _buildPoll(context, l10n, results, snapshot?.state);
     },
   );
 
   Widget _buildPoll(
     BuildContext context,
+    ParallaxLocalizations l10n,
     PollResults results,
     PollLoadState? state,
   ) {
@@ -156,7 +163,9 @@ class _PollBodyState extends State<PollBody> {
       constraints: const BoxConstraints(maxWidth: 340),
       child: Semantics(
         container: true,
-        label: results.ended ? 'Ended poll' : 'Poll',
+        label: results.ended
+            ? l10n.t('polls_ended_poll')
+            : l10n.t('polls_poll'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -195,7 +204,7 @@ class _PollBodyState extends State<PollBody> {
               Padding(
                 padding: const EdgeInsets.only(left: 28),
                 child: Text(
-                  'Choose up to ${poll.maxSelections} options',
+                  l10n.t('polls_choose_up_to', {'count': poll.maxSelections}),
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
               ),
@@ -232,13 +241,13 @@ class _PollBodyState extends State<PollBody> {
                 ],
                 Expanded(
                   child: Text(
-                    _footer(results),
+                    _footer(l10n, results),
                     style: TextStyle(color: muted, fontSize: 12),
                   ),
                 ),
                 if (results.edited)
                   Text(
-                    '(edited)',
+                    l10n.t('polls_edited_tag'),
                     style: TextStyle(color: muted, fontSize: 11),
                   ),
               ],
@@ -258,7 +267,7 @@ class _PollBodyState extends State<PollBody> {
                     retry: true,
                   ),
                   icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Couldn’t load all votes. Retry'),
+                  label: Text(l10n.t('polls_error_load_votes')),
                 ),
               ),
             if (_isCreator && _remote && !results.ended) ...[
@@ -288,7 +297,11 @@ class _PollBodyState extends State<PollBody> {
                           roomId: widget.roomId,
                           pollId: widget.pollId,
                         ),
-                  child: Text(canEdit ? 'Edit poll' : 'End poll'),
+                  child: Text(
+                    canEdit
+                        ? l10n.t('polls_edit_poll')
+                        : l10n.t('polls_end_poll'),
+                  ),
                 ),
               ),
             ],
@@ -298,13 +311,14 @@ class _PollBodyState extends State<PollBody> {
     );
   }
 
-  String _footer(PollResults results) {
-    final votes = results.totalVotes == 1
-        ? '1 vote'
-        : '${results.totalVotes} votes';
-    if (results.ended) return 'Final results based on $votes';
-    if (results.poll.disclosed) return 'Total votes: ${results.totalVotes}';
-    return 'Results will show after the poll has ended';
+  String _footer(ParallaxLocalizations l10n, PollResults results) {
+    if (results.ended) {
+      return l10n.t('polls_final_results', {'count': results.totalVotes});
+    }
+    if (results.poll.disclosed) {
+      return l10n.t('polls_total_votes', {'count': results.totalVotes});
+    }
+    return l10n.t('polls_results_after_end');
   }
 }
 
@@ -340,6 +354,7 @@ class _AnswerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final fg = foreground;
     final IconData icon;
@@ -365,6 +380,7 @@ class _AnswerRow extends StatelessWidget {
         ? fg
         : p.accent;
     final percent = (fraction * 100).round();
+    final voteLabel = l10n.t('polls_vote_count', {'count': votes});
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: !multiple,
@@ -375,9 +391,9 @@ class _AnswerRow extends StatelessWidget {
       onTap: onTap,
       label: [
         answer.text,
-        if (showResults) '$votes ${votes == 1 ? 'vote' : 'votes'}',
-        if (showResults) '$percent percent of total votes',
-        if (ended && winner) 'This is the winning answer',
+        if (showResults) voteLabel,
+        if (showResults) l10n.t('polls_percent_of_votes', {'percent': percent}),
+        if (ended && winner) l10n.t('polls_winning_answer'),
       ].join(', '),
       excludeSemantics: true,
       child: InkWell(
@@ -411,7 +427,7 @@ class _AnswerRow extends StatelessWidget {
                   if (showResults) ...[
                     const SizedBox(width: 8),
                     Text(
-                      votes == 1 ? '1 vote' : '$votes votes',
+                      voteLabel,
                       style: TextStyle(
                         color: fg.withValues(alpha: 0.78),
                         fontSize: 12,
@@ -453,28 +469,30 @@ Future<void> confirmAndEndPoll(
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('End poll'),
-      content: const Text('Are you sure you want to end this poll?'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('End poll'),
-        ),
-      ],
-    ),
+    builder: (dialogContext) {
+      final l10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(l10n.t('polls_end_poll')),
+        content: Text(l10n.t('polls_end_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.t('common_cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.t('polls_end_poll')),
+          ),
+        ],
+      );
+    },
   );
   if (confirmed != true || !context.mounted) return;
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     await features.endPoll(roomId, pollId);
   } catch (_) {
-    messenger?.showSnackBar(
-      const SnackBar(content: Text('Couldn’t end this poll. Try again.')),
-    );
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.t('polls_error_end'))));
   }
 }

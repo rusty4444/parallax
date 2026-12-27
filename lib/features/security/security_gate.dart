@@ -6,6 +6,7 @@ import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../crypto_setup_policy.dart';
 import '../../crypto_setup_screen.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'reset_identity_screen.dart';
 import 'security_features.dart';
@@ -234,6 +235,7 @@ class _DeviceVerifiedPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     return PopScope(
       canPop: false,
@@ -256,7 +258,7 @@ class _DeviceVerifiedPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        'Device verified',
+                        l10n.t('sec_device_verified'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: p.foreground,
@@ -266,15 +268,14 @@ class _DeviceVerifiedPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Now you can read or send messages securely, and '
-                        'anyone you chat with can also trust this device.',
+                        l10n.t('sec_device_verified_body'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: p.muted, height: 1.4),
                       ),
                       const SizedBox(height: 28),
                       AccentButton(
                         palette: p,
-                        label: 'Continue',
+                        label: l10n.t('common_continue'),
                         onPressed: onContinue,
                       ),
                     ],
@@ -342,9 +343,9 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error ??=
-              'That didn’t work. Check your connection and try '
-              'again.',
+          () => _error ??= ParallaxLocalizations.of(
+            context,
+          ).t('sec_action_failed'),
         );
       }
     } finally {
@@ -370,9 +371,9 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
       } catch (_) {
         if (mounted) {
           setState(
-            () => _error =
-                'Incorrect recovery key, or the identity couldn’t be '
-                'confirmed. Please try again.',
+            () => _error = ParallaxLocalizations.of(
+              context,
+            ).t('sec_incorrect_recovery_key'),
           );
         }
         rethrow;
@@ -380,9 +381,9 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
       if (!mounted) return;
       if (!widget.security.thisDeviceVerified) {
         setState(
-          () => _message =
-              'Recovery key confirmed. Waiting for this device’s new '
-              'signature to sync…',
+          () => _message = ParallaxLocalizations.of(
+            context,
+          ).t('sec_recovery_key_confirmed_syncing'),
         );
         await widget.onRefresh();
       }
@@ -423,32 +424,30 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
     if (onLater == null || _busy) return;
     final skip = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm later?'),
-        content: const Text(
-          'Element X requires this step; Parallax lets you continue for now. '
-          'Until you confirm, this device can’t read encrypted history from '
-          'your other devices or key storage, and people you chat with may '
-          'see it as unverified. You’ll be asked again next time you open '
-          'Parallax, or confirm any time in Settings → Security.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Go back'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Continue without confirming'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('sec_confirm_later_title')),
+          content: Text(dialogL10n.t('sec_confirm_later_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('sec_go_back')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('sec_continue_without_confirming')),
+            ),
+          ],
+        );
+      },
     );
     if (skip == true && mounted) onLater();
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final state = widget.state;
     final hasIdentity = state?.accountHasIdentity ?? true;
@@ -471,7 +470,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: IconButton(
-                            tooltip: 'Back',
+                            tooltip: l10n.t('common_back'),
                             onPressed: _busy ? null : widget.onClose,
                             icon: const Icon(Icons.arrow_back_rounded),
                           ),
@@ -496,12 +495,12 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      Eyebrow('Secure messaging', palette: p),
+                      Eyebrow(l10n.t('sec_secure_messaging'), palette: p),
                       const SizedBox(height: 8),
                       Text(
                         hasIdentity
-                            ? 'Confirm your digital identity'
-                            : 'Set up secure messaging',
+                            ? l10n.t('sec_confirm_digital_identity')
+                            : l10n.t('sec_setup_secure_messaging'),
                         style: TextStyle(
                           color: p.foreground,
                           fontSize: 31,
@@ -513,9 +512,8 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                       const SizedBox(height: 12),
                       Text(
                         hasIdentity
-                            ? 'Choose how to verify to set up secure '
-                                  'messaging.'
-                            : _setupDescription(availability),
+                            ? l10n.t('sec_choose_how_to_verify')
+                            : _setupDescription(l10n, availability),
                         style: TextStyle(
                           color: p.muted,
                           fontSize: 15,
@@ -527,9 +525,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                         SecurityCard(
                           palette: p,
                           child: Text(
-                            'Open the app on another verified device and '
-                            'accept the request. Make sure both devices stay '
-                            'open while you compare emojis.',
+                            l10n.t('sec_waiting_for_other_device'),
                             style: TextStyle(color: p.foreground),
                           ),
                         ),
@@ -551,7 +547,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                       if (state == null)
                         const Center(child: CircularProgressIndicator())
                       else
-                        ..._actions(p, state),
+                        ..._actions(p, state, l10n),
                       if (_busy) ...[
                         const SizedBox(height: 16),
                         const Center(child: CircularProgressIndicator()),
@@ -567,26 +563,23 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
     );
   }
 
-  String _setupDescription(CryptoSetupAvailability? availability) =>
-      switch (availability) {
-        CryptoSetupAvailability.create =>
-          'Your account doesn’t have a digital identity yet. Create one to '
-              'verify your devices and back up your message keys. You’ll '
-              'save a recovery phrase first.',
-        CryptoSetupAvailability.needsSingleDevice =>
-          'Other devices are signed in to your account. A new identity can '
-              'only be created when this is your only signed-in device. Sign '
-              'out the others, then check again.',
-        CryptoSetupAvailability.repair =>
-          'Part of your identity already exists. Enter your recovery key or '
-              'passphrase to finish setting it up without replacing it.',
-        _ =>
-          'Existing keys can’t be completed safely here. Keep any recovery '
-              'phrase you have. If none of your devices or keys can be '
-              'recovered, you can reset your digital identity.',
-      };
+  String _setupDescription(
+    ParallaxLocalizations l10n,
+    CryptoSetupAvailability? availability,
+  ) => switch (availability) {
+    CryptoSetupAvailability.create => l10n.t('sec_setup_desc_create'),
+    CryptoSetupAvailability.needsSingleDevice => l10n.t(
+      'sec_setup_desc_single_device',
+    ),
+    CryptoSetupAvailability.repair => l10n.t('sec_setup_desc_repair'),
+    _ => l10n.t('sec_setup_desc_blocked'),
+  };
 
-  List<Widget> _actions(AppPalette p, SessionSecurityState state) {
+  List<Widget> _actions(
+    AppPalette p,
+    SessionSecurityState state,
+    ParallaxLocalizations l10n,
+  ) {
     final buttons = <Widget>[];
     void gap() => buttons.add(const SizedBox(height: 12));
     if (state.accountHasIdentity) {
@@ -594,7 +587,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
         buttons.add(
           AccentButton(
             palette: p,
-            label: 'Use another device',
+            label: l10n.t('sec_use_another_device'),
             icon: Icons.devices_rounded,
             onPressed: _busy ? null : _useAnotherDevice,
           ),
@@ -610,11 +603,11 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                   ),
                   onPressed: _busy ? null : _useRecoveryKey,
                   icon: const Icon(Icons.key_rounded),
-                  label: const Text('Use recovery key'),
+                  label: Text(l10n.t('sec_use_recovery_key')),
                 )
               : AccentButton(
                   palette: p,
-                  label: 'Use recovery key',
+                  label: l10n.t('sec_use_recovery_key'),
                   icon: Icons.key_rounded,
                   onPressed: _busy ? null : _useRecoveryKey,
                 ),
@@ -624,9 +617,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
       if (!state.canUseAnotherDevice && !state.canUseRecoveryKey) {
         buttons.add(
           Text(
-            'You don’t have access to any other verified devices or a '
-            'recovery key, so you’ll need to reset your digital identity to '
-            'use secure messaging on this device.',
+            l10n.t('sec_no_other_device_or_key'),
             style: TextStyle(color: p.foreground),
           ),
         );
@@ -638,7 +629,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
             minimumSize: const Size.fromHeight(52),
           ),
           onPressed: _busy ? null : _reset,
-          child: const Text('Can’t confirm?'),
+          child: Text(l10n.t('sec_cant_confirm')),
         ),
       );
     } else {
@@ -647,7 +638,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
           buttons.add(
             AccentButton(
               palette: p,
-              label: 'Set up encryption',
+              label: l10n.t('sec_setup_encryption'),
               icon: Icons.add_moderator_outlined,
               onPressed: _busy ? null : _setUp,
             ),
@@ -656,7 +647,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
           buttons.add(
             AccentButton(
               palette: p,
-              label: 'Use recovery key',
+              label: l10n.t('sec_use_recovery_key'),
               icon: Icons.key_rounded,
               onPressed: _busy ? null : _useRecoveryKey,
             ),
@@ -668,7 +659,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                 minimumSize: const Size.fromHeight(52),
               ),
               onPressed: _busy ? null : () => _run(widget.onRefresh),
-              child: const Text('Check again'),
+              child: Text(l10n.t('common_check_again')),
             ),
           );
         default:
@@ -678,7 +669,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
                 minimumSize: const Size.fromHeight(52),
               ),
               onPressed: _busy ? null : _reset,
-              child: const Text('Reset digital identity'),
+              child: Text(l10n.t('sec_reset_digital_identity')),
             ),
           );
       }
@@ -688,7 +679,7 @@ class _SecurityConfirmationPageState extends State<SecurityConfirmationPage> {
       buttons.add(
         TextButton(
           onPressed: _busy ? null : _later,
-          child: const Text('Later'),
+          child: Text(l10n.t('sec_later')),
         ),
       );
     }
@@ -744,9 +735,13 @@ class _ConfirmIdentityScreenState extends State<ConfirmIdentityScreen> {
       _closing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ScaffoldMessenger.maybeOf(
-          context,
-        )?.showSnackBar(const SnackBar(content: Text('Device verified')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('sec_device_verified'),
+            ),
+          ),
+        );
         Navigator.of(context).pop(true);
       });
       // A post-frame callback alone does not schedule a frame.
@@ -764,8 +759,10 @@ class _ConfirmIdentityScreenState extends State<ConfirmIdentityScreen> {
     } catch (_) {
       if (!mounted || generation != _generation) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('Couldn’t check your identity. Try again.'),
+        SnackBar(
+          content: Text(
+            ParallaxLocalizations.of(context).t('sec_could_not_check_identity'),
+          ),
         ),
       );
       Navigator.of(context).pop(false);

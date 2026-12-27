@@ -30,6 +30,7 @@ import 'features/notifications/background_push.dart'
 import 'features/rich_timeline/message_composition.dart';
 import 'homeserver_security.dart';
 import 'key_query_validation.dart';
+import 'l10n/app_localizations.dart';
 import 'media_disk_cache.dart';
 import 'media_download.dart';
 import 'matrix_send_guard.dart';
@@ -443,7 +444,9 @@ class MatrixBackend extends ChatBackend
           identical(_client, client) &&
           generation == _securityGeneration) {
         _requiresReauthentication = true;
-        _error = 'Sign in again to reconnect the existing Matrix session.';
+        _error = ParallaxLocalizations.current.t(
+          'backend_error_reauthenticate',
+        );
         _setStatus(SessionStatus.signedOut);
       }
       rethrow;
@@ -630,8 +633,9 @@ class MatrixBackend extends ChatBackend
             owner != _outboxIdentity) {
           return;
         }
-        _error =
-            'The encrypted outbox could not be opened. No saved messages were replaced.';
+        _error = ParallaxLocalizations.current.t(
+          'backend_error_outbox_open_failed',
+        );
         _outboxAccount = null;
         _outboxRestoring = null;
         notifyListeners();
@@ -1092,7 +1096,7 @@ class MatrixBackend extends ChatBackend
       _client = null;
       _sendGuard = null;
       if (_disposed) return;
-      _error = 'Could not initialise local Matrix storage or encryption.';
+      _error = ParallaxLocalizations.current.t('backend_error_init_storage');
       _setStatus(SessionStatus.offline);
     } finally {
       _initializing = false;
@@ -2302,8 +2306,8 @@ class MatrixBackend extends ChatBackend
   Future<String> createRoom(String name, {required bool encrypted}) async {
     final value = name.trim();
     if (value.isEmpty || value.length > 255) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Room name must be between 1 and 255 characters. Try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('backend_room_creation_invalid_name'),
       );
     }
     final client = _client;
@@ -2312,16 +2316,17 @@ class MatrixBackend extends ChatBackend
         _disposed ||
         _loggingOut ||
         !client.isLogged()) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Sign in and connect before creating a room, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('backend_room_creation_sign_in_first'),
       );
     }
     final userId = client.userID;
     final deviceId = client.deviceID;
     if (encrypted && !client.encryptionEnabled) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Encryption is unavailable. Set up encryption or explicitly turn off '
-        'Encrypted room, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t(
+          'backend_room_creation_encryption_unavailable',
+        ),
       );
     }
     final generation = _securityGeneration;
@@ -3343,8 +3348,9 @@ class MatrixBackend extends ChatBackend
       await action(request);
     } catch (_) {
       if (request == _verificationRequest && !_disposed) {
-        _verificationError =
-            'Could not complete this step. Try again or cancel.';
+        _verificationError = ParallaxLocalizations.current.t(
+          'backend_verification_step_failed',
+        );
       }
       rethrow;
     } finally {
@@ -4207,7 +4213,9 @@ class MatrixBackend extends ChatBackend
       return ChatRoom(
         id: room.id,
         name: room.id,
-        preview: 'Room details unavailable',
+        preview: ParallaxLocalizations.current.t(
+          'backend_room_details_unavailable',
+        ),
         lastActivity: null,
         invited: room.membership == matrix.Membership.invite,
       );
@@ -4248,6 +4256,7 @@ class MatrixBackend extends ChatBackend
     final isDirect = room.isDirectChatCached;
     // Cached membership only while projecting; missing members (lazy
     // loading) are fetched in the background and the room projected again.
+    final l10n = ParallaxLocalizations.current;
     String? previewSender;
     String? unresolvedSender;
     if (!isDirect &&
@@ -4256,7 +4265,7 @@ class MatrixBackend extends ChatBackend
             event.type == matrix.EventTypes.Encrypted ||
             event.type == matrix.EventTypes.Redaction)) {
       if (previewSenderId == client.userID) {
-        previewSender = 'You';
+        previewSender = l10n.t('backend_preview_sender_you');
       } else {
         final member = room.getState(
           matrix.EventTypes.RoomMember,
@@ -4367,23 +4376,33 @@ class MatrixBackend extends ChatBackend
       id: room.id,
       name: name,
       preview: isDeletion
-          ? 'Deleted a Message'
+          ? l10n.t('backend_preview_deleted_message')
           : mediaKind != null
           ? previewSender == null
                 ? switch (mediaKind) {
-                    'photo' => 'Photo',
-                    'video' => 'Video',
-                    _ => 'File',
+                    'photo' => l10n.t('backend_preview_photo'),
+                    'video' => l10n.t('backend_preview_video'),
+                    _ => l10n.t('backend_preview_file'),
                   }
-                : '$previewSender sent a $mediaKind'
+                : switch (mediaKind) {
+                    'photo' => l10n.t('backend_preview_sent_photo', {
+                      'sender': previewSender,
+                    }),
+                    'video' => l10n.t('backend_preview_sent_video', {
+                      'sender': previewSender,
+                    }),
+                    _ => l10n.t('backend_preview_sent_file', {
+                      'sender': previewSender,
+                    }),
+                  }
           : messagePreview != null
           // SDK body substitutes an "Unknown message format" error when an
           // uncaptioned media event has no body; text is the raw body or ''.
           ? room.withMentionNames(messagePreview)
           : event?.type == matrix.EventTypes.Encrypted
-          ? 'Encrypted message'
+          ? l10n.t('backend_preview_encrypted_message')
           : event?.type == chatThemeEventType
-          ? 'Chat theme changed'
+          ? l10n.t('backend_preview_chat_theme_changed')
           : '',
       lastActivity: event?.originServerTs,
       unread: unread,
@@ -4632,9 +4651,9 @@ class MatrixBackend extends ChatBackend
       id: event.eventId,
       sender: event.senderId,
       body: event.redacted
-          ? 'Message removed'
+          ? ParallaxLocalizations.current.t('common_message_removed')
           : display.type == matrix.EventTypes.Encrypted
-          ? '🔒 Unable to decrypt this message'
+          ? ParallaxLocalizations.current.t('backend_unable_to_decrypt')
           : kind == EntryKind.state || kind == EntryKind.call
           ? _fallbackBody(display)
           : visibleMessageBody(display.text, isReply: replyToId != null),

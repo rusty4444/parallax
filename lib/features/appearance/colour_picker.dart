@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'bubble_colours.dart';
 
 /// Swatches plus hue, saturation and brightness sliders and a hex field.
@@ -82,6 +83,7 @@ class _ColourPickerState extends State<ColourPicker> {
   }
 
   Widget _slider({
+    required String keyName,
     required String label,
     required double value,
     required double max,
@@ -89,9 +91,14 @@ class _ColourPickerState extends State<ColourPicker> {
     required ValueChanged<double> onChanged,
   }) => Row(
     children: [
-      SizedBox(
-        width: 82,
-        child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 82, maxWidth: 112),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ),
       Expanded(
         child: Stack(
@@ -114,7 +121,7 @@ class _ColourPickerState extends State<ColourPicker> {
                 trackHeight: 10,
               ),
               child: Slider(
-                key: ValueKey('colour-$label'),
+                key: ValueKey('colour-$keyName'),
                 value: value.clamp(0, max),
                 max: max,
                 semanticFormatterCallback: (v) => '$label ${v.round()}',
@@ -129,6 +136,7 @@ class _ColourPickerState extends State<ColourPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final selected = widget.value;
     final scheme = Theme.of(context).colorScheme;
     Widget swatch(Color? colour, {required String tooltip}) {
@@ -188,7 +196,8 @@ class _ColourPickerState extends State<ColourPicker> {
         ),
         const SizedBox(height: 16),
         _slider(
-          label: 'Hue',
+          keyName: 'Hue',
+          label: l10n.t('theme_custom_hue'),
           value: hue,
           max: 360,
           track: [
@@ -198,7 +207,8 @@ class _ColourPickerState extends State<ColourPicker> {
           onChanged: (v) => _set(_hsv.withHue(v)),
         ),
         _slider(
-          label: 'Saturation',
+          keyName: 'Saturation',
+          label: l10n.t('theme_custom_saturation'),
           value: _hsv.saturation * 100,
           max: 100,
           track: [
@@ -208,7 +218,8 @@ class _ColourPickerState extends State<ColourPicker> {
           onChanged: (v) => _set(_hsv.withSaturation(v / 100)),
         ),
         _slider(
-          label: 'Brightness',
+          keyName: 'Brightness',
+          label: l10n.t('theme_custom_brightness'),
           value: _hsv.value * 100,
           max: 100,
           track: [
@@ -222,7 +233,7 @@ class _ColourPickerState extends State<ColourPicker> {
           key: const ValueKey('colour-hex'),
           controller: _hex,
           decoration: InputDecoration(
-            labelText: 'Hex colour',
+            labelText: l10n.t('theme_custom_hex_colour'),
             hintText: '#0A7CFF',
             errorText: _hexError,
             prefixIcon: Padding(
@@ -241,7 +252,7 @@ class _ColourPickerState extends State<ColourPicker> {
           onSubmitted: (text) {
             final colour = colourFromHex(text);
             if (colour == null) {
-              setState(() => _hexError = 'Use #RRGGBB');
+              setState(() => _hexError = l10n.t('theme_custom_hex_error'));
               return;
             }
             _set(HSVColor.fromColor(colour));

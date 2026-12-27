@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'thumbnail_sync.dart';
 
@@ -42,23 +43,23 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
   Future<void> _clear() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Clear saved thumbnails?'),
-        content: const Text(
-          'Pictures and previews download again as you open chats, or the '
-          'next time you sync thumbnails.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('media_thumbnails_clear_title')),
+          content: Text(dialogL10n.t('media_thumbnails_clear_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('common_clear')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     setState(() => _clearing = true);
@@ -67,7 +68,13 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t clear saved thumbnails.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('media_thumbnails_clear_failed'),
+            ),
+          ),
         );
       }
     } finally {
@@ -77,6 +84,7 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final muted = TextStyle(color: p.muted, fontSize: 12, height: 1.35);
     return ListenableBuilder(
@@ -87,7 +95,7 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Eyebrow('Offline thumbnails', palette: p),
+            Eyebrow(l10n.t('media_thumbnails_section'), palette: p),
             const SizedBox(height: 10),
             Material(
               color: p.surface,
@@ -104,19 +112,14 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
                       Icons.download_for_offline_outlined,
                       color: p.secondary,
                     ),
-                    title: const Text('Sync thumbnails'),
-                    subtitle: const Text(
-                      'Save chat and profile pictures and photo, sticker and '
-                      'video previews from every chat on this device, so '
-                      'they show straight away, even offline. Uses data; '
-                      'best on Wi-Fi.',
-                    ),
+                    title: Text(l10n.t('media_thumbnails_sync_title')),
+                    subtitle: Text(l10n.t('media_thumbnails_sync_subtitle')),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                     child: state.running
-                        ? _progress(p, state, muted)
-                        : _idle(state, muted),
+                        ? _progress(l10n, p, state, muted)
+                        : _idle(l10n, state, muted),
                   ),
                   Divider(height: 1, color: p.stroke),
                   ListTile(
@@ -125,15 +128,17 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
                       Icons.sd_storage_outlined,
                       color: p.secondary,
                     ),
-                    title: const Text('Saved on this device'),
+                    title: Text(l10n.t('media_thumbnails_saved_on_device')),
                     subtitle: Text(
                       usage == null
-                          ? 'Checking…'
+                          ? l10n.t('media_thumbnails_checking')
                           : usage.files == 0
-                          ? 'Nothing saved yet'
-                          : '${formatBytes(usage.bytes)} · '
-                                '${formatCount(usage.files)} '
-                                '${usage.files == 1 ? 'file' : 'files'}',
+                          ? l10n.t('media_thumbnails_nothing_saved')
+                          : l10n.t('media_thumbnails_usage', {
+                              'size': formatBytes(usage.bytes),
+                              'count': usage.files,
+                              'formattedCount': formatCount(usage.files),
+                            }),
                     ),
                     trailing: TextButton(
                       key: const ValueKey('thumbnails.clear'),
@@ -144,7 +149,7 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
                               usage.files == 0
                           ? null
                           : _clear,
-                      child: const Text('Clear'),
+                      child: Text(l10n.t('common_clear')),
                     ),
                   ),
                 ],
@@ -153,9 +158,7 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
               child: Text(
-                'Pictures you see are saved automatically too. Previews '
-                'from encrypted chats stay encrypted on the device, and '
-                'everything saved is deleted when you sign out.',
+                l10n.t('media_thumbnails_footnote'),
                 style: TextStyle(color: p.muted, fontSize: 12),
               ),
             ),
@@ -166,47 +169,57 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
     );
   }
 
-  Widget _progress(AppPalette p, ThumbnailSyncState state, TextStyle muted) =>
-      Column(
-        key: const ValueKey('thumbnails.progress'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: state.fraction,
-              minHeight: 6,
-              color: p.accent,
-              backgroundColor: p.raised,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            state.roomsTotal == 0
-                ? 'Finding your chats…'
-                : '${formatCount(state.roomsDone)} of '
-                      '${formatCount(state.roomsTotal)} chats · '
-                      '${_counts(state)}',
-            style: muted,
-          ),
-          const SizedBox(height: 10),
-          Align(
-            // Same place as the start button, so it doesn't jump.
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              key: const ValueKey('thumbnails.stop'),
-              onPressed: widget.sync.stop,
-              icon: const Icon(Icons.stop_circle_outlined),
-              label: const Text('Stop'),
-            ),
-          ),
-        ],
-      );
+  Widget _progress(
+    ParallaxLocalizations l10n,
+    AppPalette p,
+    ThumbnailSyncState state,
+    TextStyle muted,
+  ) => Column(
+    key: const ValueKey('thumbnails.progress'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: LinearProgressIndicator(
+          value: state.fraction,
+          minHeight: 6,
+          color: p.accent,
+          backgroundColor: p.raised,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        state.roomsTotal == 0
+            ? l10n.t('media_thumbnails_finding_chats')
+            : l10n.t('media_thumbnails_progress_chats', {
+                'done': formatCount(state.roomsDone),
+                'total': formatCount(state.roomsTotal),
+                'counts': _counts(l10n, state),
+              }),
+        style: muted,
+      ),
+      const SizedBox(height: 10),
+      Align(
+        // Same place as the start button, so it doesn't jump.
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('thumbnails.stop'),
+          onPressed: widget.sync.stop,
+          icon: const Icon(Icons.stop_circle_outlined),
+          label: Text(l10n.t('media_thumbnails_stop')),
+        ),
+      ),
+    ],
+  );
 
-  Widget _idle(ThumbnailSyncState state, TextStyle muted) => Column(
+  Widget _idle(
+    ParallaxLocalizations l10n,
+    ThumbnailSyncState state,
+    TextStyle muted,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (_summary(state) case final summary?) ...[
+      if (_summary(l10n, state) case final summary?) ...[
         Text(summary, key: const ValueKey('thumbnails.summary'), style: muted),
         const SizedBox(height: 10),
       ],
@@ -215,32 +228,53 @@ class _ThumbnailSyncSectionState extends State<ThumbnailSyncSection> {
         onPressed: _clearing ? null : () => unawaited(widget.sync.start()),
         icon: const Icon(Icons.sync_rounded),
         label: Text(
-          state.finished || state.stopped ? 'Sync again' : 'Start sync',
+          state.finished || state.stopped
+              ? l10n.t('media_thumbnails_sync_again')
+              : l10n.t('media_thumbnails_start_sync'),
         ),
       ),
     ],
   );
 
-  static String _counts(ThumbnailSyncState state) => [
-    '${formatCount(state.saved)} saved',
-    if (state.alreadySaved > 0)
-      '${formatCount(state.alreadySaved)} already saved',
-    if (state.failed > 0) '${formatCount(state.failed)} failed',
-  ].join(' · ');
+  static String _counts(ParallaxLocalizations l10n, ThumbnailSyncState state) =>
+      [
+        l10n.t('media_thumbnails_count_saved', {
+          'count': formatCount(state.saved),
+        }),
+        if (state.alreadySaved > 0)
+          l10n.t('media_thumbnails_count_already_saved', {
+            'count': formatCount(state.alreadySaved),
+          }),
+        if (state.failed > 0)
+          l10n.t('media_thumbnails_count_failed', {
+            'count': formatCount(state.failed),
+          }),
+      ].join(' · ');
 
-  static String? _summary(ThumbnailSyncState state) {
+  static String? _summary(
+    ParallaxLocalizations l10n,
+    ThumbnailSyncState state,
+  ) {
     if (state.error case final error?) {
-      return state.roomsDone == 0 ? error : '$error ${_counts(state)}.';
+      return state.roomsDone == 0
+          ? error
+          : l10n.t('media_thumbnails_error_with_counts', {
+              'error': error,
+              'counts': _counts(l10n, state),
+            });
     }
     if (state.stopped) {
-      return 'Stopped after ${formatCount(state.roomsDone)} of '
-          '${formatCount(state.roomsTotal)} chats: ${_counts(state)}.';
+      return l10n.t('media_thumbnails_stopped_summary', {
+        'done': formatCount(state.roomsDone),
+        'total': formatCount(state.roomsTotal),
+        'counts': _counts(l10n, state),
+      });
     }
     if (state.finished) {
-      final failed = state.failed > 0
-          ? ' Failed ones are tried again next time.'
-          : '';
-      return 'Done: ${_counts(state)}.$failed';
+      final counts = _counts(l10n, state);
+      return state.failed > 0
+          ? l10n.t('media_thumbnails_done_with_failures', {'counts': counts})
+          : l10n.t('media_thumbnails_done', {'counts': counts});
     }
     return null;
   }

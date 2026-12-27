@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../polls/location_model.dart';
 
 /// Device location access, as far as live sharing is concerned.
@@ -53,9 +54,12 @@ abstract interface class LivePositionSource {
 }
 
 /// Notification shown by the Android foreground service while sharing.
-const liveLocationNotificationTitle = 'Parallax is sharing your live location';
-const liveLocationNotificationText = 'Open Parallax to stop sharing.';
-const liveLocationNotificationChannel = 'Live location sharing';
+String get liveLocationNotificationTitle =>
+    ParallaxLocalizations.current.t('live_loc_notif_title');
+String get liveLocationNotificationText =>
+    ParallaxLocalizations.current.t('live_loc_notif_text');
+String get liveLocationNotificationChannel =>
+    ParallaxLocalizations.current.t('live_loc_notif_channel');
 
 /// geolocator implementation.
 ///
@@ -121,11 +125,11 @@ class GeolocatorLivePositionSource implements LivePositionSource {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         intervalDuration: const Duration(seconds: 5),
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
+        foregroundNotificationConfig: ForegroundNotificationConfig(
           notificationTitle: liveLocationNotificationTitle,
           notificationText: liveLocationNotificationText,
           notificationChannelName: liveLocationNotificationChannel,
-          notificationIcon: AndroidResource(
+          notificationIcon: const AndroidResource(
             name: 'ic_stat_parallax',
             defType: 'drawable',
           ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'stories.dart';
 
 /// Full-screen, tap-through story viewer with 24-hour expiry.
@@ -49,7 +50,13 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
       setState(() => _stories = stories);
       _armAdvance();
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn’t load stories.');
+      if (mounted) {
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('stories_load_error'),
+        );
+      }
     }
   }
 
@@ -99,6 +106,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final stories = _stories;
     return Scaffold(
       backgroundColor: Colors.black,
@@ -113,14 +121,14 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'No active stories',
-                    style: TextStyle(color: Colors.white, fontSize: 18),
+                  Text(
+                    l10n.t('stories_no_active'),
+                    style: const TextStyle(color: Colors.white, fontSize: 18),
                   ),
                   const SizedBox(height: 12),
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
+                    child: Text(l10n.t('common_close')),
                   ),
                 ],
               ),

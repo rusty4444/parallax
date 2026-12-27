@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import 'gif_catalog.dart';
 import 'gif_picker.dart';
@@ -15,14 +16,17 @@ import 'gif_picker.dart';
 List<ComposerAttachmentAction> gifComposerTrailing(
   BuildContext context,
   RoomHookContext ctx,
-) => [
-  ComposerAttachmentAction(
-    id: 'animated-emoji',
-    icon: Icons.movie_outlined,
-    label: 'Animated emoji',
-    onSelected: (context) => pickAndSendGif(context, ctx),
-  ),
-];
+) {
+  final l10n = ParallaxLocalizations.of(context);
+  return [
+    ComposerAttachmentAction(
+      id: 'animated-emoji',
+      icon: Icons.movie_outlined,
+      label: l10n.t('gif_animated_emoji'),
+      onSelected: (context) => pickAndSendGif(context, ctx),
+    ),
+  ];
+}
 
 Future<void> pickAndSendGif(BuildContext context, RoomHookContext ctx) async {
   // Start ownership before the picker: signing out and back into the same
@@ -53,6 +57,7 @@ Future<void> sendGifResult(
   BackendSessionOwner? owner,
 }) async {
   final session = owner ?? BackendSessionOwner(ctx.backend);
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   void checkOwner() {
     if (!context.mounted || !session.isCurrent) {
@@ -93,9 +98,7 @@ Future<void> sendGifResult(
     if (context.mounted && session.isCurrent) {
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Couldn’t send this GIF.')),
-        );
+        ..showSnackBar(SnackBar(content: Text(l10n.t('gif_send_error'))));
     }
   } finally {
     if (owner == null) session.release();

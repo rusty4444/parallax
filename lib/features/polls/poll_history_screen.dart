@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'poll_features.dart';
 import 'poll_view.dart';
@@ -54,7 +55,13 @@ class _PollHistoryScreenState extends State<PollHistoryScreen> {
     try {
       await widget.backend.loadOlder(widget.roomId);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn’t load older polls.');
+      if (mounted) {
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('polls_error_load_older'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
@@ -62,6 +69,7 @@ class _PollHistoryScreenState extends State<PollHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Scaffold(
       body: GlowBackdrop(
@@ -100,13 +108,13 @@ class _PollHistoryScreenState extends State<PollHistoryScreen> {
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back',
+                        tooltip: l10n.t('common_back'),
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
                       Expanded(
                         child: Text(
-                          'Polls',
+                          l10n.t('polls_title'),
                           style: TextStyle(
                             color: p.foreground,
                             fontSize: 20,
@@ -120,14 +128,14 @@ class _PollHistoryScreenState extends State<PollHistoryScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     child: SegmentedButton<PollHistoryFilter>(
                       showSelectedIcon: false,
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: PollHistoryFilter.ongoing,
-                          label: Text('Ongoing'),
+                          label: Text(l10n.t('polls_filter_ongoing')),
                         ),
                         ButtonSegment(
                           value: PollHistoryFilter.past,
-                          label: Text('Past'),
+                          label: Text(l10n.t('polls_filter_past')),
                         ),
                       ],
                       selected: {_filter},
@@ -144,14 +152,14 @@ class _PollHistoryScreenState extends State<PollHistoryScreen> {
                         if (!_active)
                           _Message(
                             palette: p,
-                            text: 'Open this room to browse its polls.',
+                            text: l10n.t('polls_open_room_to_browse'),
                           )
                         else if (shown.isEmpty)
                           _Message(
                             palette: p,
                             text: _filter == PollHistoryFilter.ongoing
-                                ? 'Can’t find any ongoing polls.'
-                                : 'Can’t find any past polls.',
+                                ? l10n.t('polls_no_ongoing')
+                                : l10n.t('polls_no_past'),
                           ),
                         for (final entry in shown)
                           _PollCard(
@@ -186,7 +194,7 @@ class _PollHistoryScreenState extends State<PollHistoryScreen> {
                                 onPressed: _loadingMore
                                     ? null
                                     : () => unawaited(_loadMore()),
-                                child: const Text('Load more'),
+                                child: Text(l10n.t('common_load_more')),
                               ),
                             ),
                           ),

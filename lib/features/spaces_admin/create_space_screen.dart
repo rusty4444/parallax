@@ -4,6 +4,7 @@ import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../created_room_wait.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_creation_request.dart';
 import '../../widgets.dart';
 import '../rooms_admin/admin_ui.dart';
@@ -61,7 +62,6 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
   bool get _inSpace => widget.parentSpaceId != null;
   SpacesAdminFeatures? get _spaces => spacesAdminFeaturesOf(widget.backend);
   bool get _current => mounted && _owner.isCurrent;
-  String get _noun => _inSpace ? 'room' : 'space';
 
   @override
   void initState() {
@@ -201,51 +201,63 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
       if (image != null && mounted) setState(() => _avatar = image);
     } catch (_) {
       if (mounted) {
-        showAdminMessage(context, 'Couldn’t use that image. Try another.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('spaces_admin_avatar_pick_failed'),
+        );
       }
     }
   }
 
-  List<(SpaceCreationAccess, String, String)> get _options {
+  List<(SpaceCreationAccess, String, String)> _options(
+    ParallaxLocalizations l10n,
+  ) {
     final space = widget.parentSpaceName?.trim().isNotEmpty == true
         ? widget.parentSpaceName!.trim()
-        : 'the space';
+        : l10n.t('spaces_admin_the_space_fallback');
     if (_inSpace) {
       return [
         (
           SpaceCreationAccess.spaceMembers,
-          'Space members',
-          'Anyone in $space can join.',
+          l10n.t('spaces_admin_access_space_members'),
+          l10n.t('spaces_admin_access_space_members_desc', {'space': space}),
         ),
         (
           SpaceCreationAccess.askToJoinSpaceMembers,
-          'Ask to join',
-          'Anyone in $space can join but everyone else must request access.',
+          l10n.t('spaces_admin_access_ask_to_join'),
+          l10n.t('spaces_admin_access_ask_to_join_space_desc', {
+            'space': space,
+          }),
         ),
         (
           SpaceCreationAccess.private,
-          'Private',
-          'Only people invited can join. Messages are end-to-end encrypted.',
+          l10n.t('spaces_admin_access_private'),
+          l10n.t('spaces_admin_access_private_room_desc'),
         ),
         (
           SpaceCreationAccess.public,
-          'Public',
-          'Anyone can join, including people outside your organisation.',
+          l10n.t('spaces_admin_access_public'),
+          l10n.t('spaces_admin_access_public_desc'),
         ),
       ];
     }
-    return const [
-      (SpaceCreationAccess.private, 'Private', 'Only people invited can join.'),
+    return [
+      (
+        SpaceCreationAccess.private,
+        l10n.t('spaces_admin_access_private'),
+        l10n.t('spaces_admin_access_private_space_desc'),
+      ),
       (
         SpaceCreationAccess.askToJoin,
-        'Ask to join',
-        'Anyone can ask to join but an administrator or a moderator must '
-            'accept the request.',
+        l10n.t('spaces_admin_access_ask_to_join'),
+        l10n.t('spaces_admin_access_ask_to_join_space_root_desc'),
       ),
       (
         SpaceCreationAccess.public,
-        'Public',
-        'Anyone can join, including people outside your organisation.',
+        l10n.t('spaces_admin_access_public'),
+        l10n.t('spaces_admin_access_public_desc'),
       ),
     ];
   }
@@ -253,8 +265,10 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final spaces = _spaces;
-    final server = spaces?.homeserverName ?? 'your server';
+    final server =
+        spaces?.homeserverName ?? l10n.t('spaces_admin_your_server_fallback');
     final ours = _submitted;
     final pending = _request.active && !(ours && _syncPending);
     final failure = ours ? _request.failure : null;
@@ -263,13 +277,15 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
     final avatar = _avatar;
     return AdminPage(
       palette: p,
-      title: _inSpace ? 'New room' : 'New space',
+      title: _inSpace
+          ? l10n.t('spaces_admin_new_room_title')
+          : l10n.t('spaces_admin_new_space_title'),
       busy: pending || _waiting || _linking,
       body: spaces == null
           ? AdminPlaceholder(
               palette: p,
               icon: Icons.workspaces_outline,
-              title: 'Spaces are unavailable for this account.',
+              title: l10n.t('spaces_admin_spaces_unavailable'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
@@ -282,7 +298,9 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                         onTap: locked ? null : _pickAvatar,
                         child: Semantics(
                           button: true,
-                          label: 'Choose $_noun avatar',
+                          label: _inSpace
+                              ? l10n.t('spaces_admin_choose_room_avatar')
+                              : l10n.t('spaces_admin_choose_space_avatar'),
                           child: avatar == null
                               ? CircleAvatar(
                                   radius: 34,
@@ -317,8 +335,10 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                           autofocus: true,
                           maxLength: 255,
                           decoration: InputDecoration(
-                            labelText: _inSpace ? 'Room name' : 'Space name',
-                            hintText: 'Add name…',
+                            labelText: _inSpace
+                                ? l10n.t('spaces_admin_room_name_label')
+                                : l10n.t('spaces_admin_space_name_label'),
+                            hintText: l10n.t('spaces_admin_add_name_hint'),
                           ),
                         ),
                       ),
@@ -333,15 +353,15 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                     minLines: 1,
                     maxLines: 4,
                     maxLength: 1000,
-                    decoration: const InputDecoration(
-                      labelText: 'Topic (optional)',
-                      hintText: 'Add description…',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('spaces_admin_topic_label'),
+                      hintText: l10n.t('spaces_admin_add_description_hint'),
                     ),
                   ),
                 ),
                 AdminSection(
                   palette: p,
-                  title: 'Who has access',
+                  title: l10n.t('spaces_admin_who_has_access'),
                   children: [
                     RadioGroup<SpaceCreationAccess>(
                       groupValue: _access,
@@ -352,7 +372,7 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                       },
                       child: Column(
                         children: [
-                          for (final (value, title, subtitle) in _options)
+                          for (final (value, title, subtitle) in _options(l10n))
                             RadioListTile<SpaceCreationAccess>(
                               value: value,
                               enabled: !locked,
@@ -373,10 +393,8 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                 if (_access.needsAddress)
                   AdminSection(
                     palette: p,
-                    title: 'Address',
-                    footer:
-                        'You’ll need an address in order to make it visible '
-                        'in the public directory.',
+                    title: l10n.t('spaces_admin_address_section'),
+                    footer: l10n.t('spaces_admin_address_footer'),
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(12),
@@ -387,15 +405,15 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                           onChanged: (_) => _addressEdited = true,
                           decoration: InputDecoration(
                             labelText: _inSpace
-                                ? 'Room address'
-                                : 'Space address',
+                                ? l10n.t('spaces_admin_room_address_label')
+                                : l10n.t('spaces_admin_space_address_label'),
                             prefixText: '#',
                             suffixText: ':$server',
                             errorText:
                                 _address.text.isEmpty ||
                                     isValidAliasLocalpart(_address.text.trim())
                                 ? null
-                                : 'Not a valid address',
+                                : l10n.t('spaces_admin_invalid_address'),
                           ),
                         ),
                       ),
@@ -403,44 +421,47 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                   ),
                 if (failure != null)
                   _notice(
-                    _inSpace ? 'Room not created' : 'Space not created',
+                    _inSpace
+                        ? l10n.t('spaces_admin_room_not_created')
+                        : l10n.t('spaces_admin_space_not_created'),
                     failure.message,
                     Icons.error_outline_rounded,
                   ),
                 if (uncertain)
                   _notice(
-                    'Creation not confirmed',
-                    'The request may already have reached your server. Check '
-                        'your rooms before trying again.',
+                    l10n.t('spaces_admin_creation_not_confirmed'),
+                    l10n.t('spaces_admin_creation_not_confirmed_message'),
                     Icons.hourglass_bottom_rounded,
                   ),
                 if (_syncPending)
                   _notice(
-                    _inSpace ? 'Room created' : 'Space created',
-                    'Sync is not ready yet. Check again in a moment.',
+                    _inSpace
+                        ? l10n.t('spaces_admin_room_created')
+                        : l10n.t('spaces_admin_space_created'),
+                    l10n.t('spaces_admin_sync_not_ready'),
                     Icons.sync_rounded,
                     action: TextButton(
                       onPressed: () {
                         final id = _request.roomId;
                         if (id != null) _afterCreate(id);
                       },
-                      child: const Text('Check again'),
+                      child: Text(l10n.t('common_check_again')),
                     ),
                   ),
                 if (_linkFailedRoom case final roomId?)
                   _notice(
-                    'Room created',
-                    'It couldn’t be added to the space yet.',
+                    l10n.t('spaces_admin_room_created'),
+                    l10n.t('spaces_admin_room_link_failed'),
                     Icons.link_off_rounded,
                     action: TextButton(
                       onPressed: () => _link(widget.parentSpaceId!, roomId),
-                      child: const Text('Retry'),
+                      child: Text(l10n.t('common_retry')),
                     ),
                   ),
                 if (_request.active && !ours)
                   _notice(
-                    'A room is still being created',
-                    'Wait for the previous request to finish.',
+                    l10n.t('spaces_admin_creation_in_progress'),
+                    l10n.t('spaces_admin_creation_in_progress_message'),
                     Icons.hourglass_bottom_rounded,
                   ),
                 Padding(
@@ -448,8 +469,10 @@ class _CreateSpaceScreenState extends State<CreateSpaceScreen> {
                   child: AccentButton(
                     palette: p,
                     label: _waiting || _linking
-                        ? 'Creating…'
-                        : (_inSpace ? 'Create room' : 'Create space'),
+                        ? l10n.t('spaces_admin_creating')
+                        : (_inSpace
+                              ? l10n.t('spaces_admin_create_room')
+                              : l10n.t('spaces_admin_create_space')),
                     icon: Icons.check_rounded,
                     onPressed: _valid && !locked && _linkFailedRoom == null
                         ? _create

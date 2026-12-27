@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../chat_lock/chat_lock_gate.dart';
 import 'room_list_filters.dart';
 
@@ -65,6 +66,7 @@ Future<RoomMenuAction?> showRoomListMenu(
     showDragHandle: true,
     isScrollControlled: true,
     builder: (sheetContext) {
+      final l10n = ParallaxLocalizations.of(sheetContext);
       final chatLock = ChatLockScope.maybeOf(sheetContext);
       final chatLocked = chatLock?.isLocked(room.id) ?? false;
       Widget item(
@@ -95,37 +97,39 @@ Future<RoomMenuAction?> showRoomListMenu(
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text('Room actions'),
+                subtitle: Text(l10n.t('home_room_menu_subtitle')),
               ),
               if (unread)
                 item(
                   RoomMenuAction.markRead,
                   Icons.mark_email_read_outlined,
-                  'Mark as read',
+                  l10n.t('home_room_menu_mark_read'),
                 )
               else
                 item(
                   RoomMenuAction.markUnread,
                   Icons.mark_email_unread_outlined,
-                  'Mark as unread',
+                  l10n.t('home_room_menu_mark_unread'),
                 ),
               if (pinned != null)
                 pinned
                     ? item(
                         RoomMenuAction.unpin,
                         Icons.push_pin_outlined,
-                        'Unpin from top',
+                        l10n.t('home_room_menu_unpin'),
                       )
                     : item(
                         RoomMenuAction.pin,
                         Icons.push_pin_rounded,
-                        'Pin to top',
+                        l10n.t('home_room_menu_pin'),
                       ),
               if (capabilities.favourites)
                 item(
                   RoomMenuAction.favourite,
                   favourite ? Icons.star_rounded : Icons.star_border_rounded,
-                  favourite ? 'Remove favourite' : 'Add favourite',
+                  favourite
+                      ? l10n.t('home_room_menu_remove_favourite')
+                      : l10n.t('home_room_menu_add_favourite'),
                 ),
               if (capabilities.tags)
                 item(
@@ -134,31 +138,31 @@ Future<RoomMenuAction?> showRoomListMenu(
                       ? Icons.keyboard_double_arrow_up_rounded
                       : Icons.keyboard_double_arrow_down_rounded,
                   room.lowPriority
-                      ? 'Remove from low priority'
-                      : 'Mark as low priority',
+                      ? l10n.t('home_room_menu_remove_low_priority')
+                      : l10n.t('home_room_menu_mark_low_priority'),
                 ),
               if (capabilities.notifications)
                 room.muted
                     ? item(
                         RoomMenuAction.unmute,
                         Icons.notifications_active_outlined,
-                        'Unmute notifications',
+                        l10n.t('home_room_menu_unmute'),
                       )
                     : item(
                         RoomMenuAction.mute,
                         Icons.notifications_off_outlined,
-                        'Mute notifications',
+                        l10n.t('home_room_menu_mute'),
                       ),
               if (capabilities.folders)
                 item(
                   RoomMenuAction.addToFolder,
                   Icons.create_new_folder_outlined,
-                  'Add to folder…',
+                  l10n.t('home_room_menu_add_to_folder'),
                 ),
               item(
                 RoomMenuAction.chatPicture,
                 Icons.add_photo_alternate_outlined,
-                'Chat picture…',
+                l10n.t('home_room_menu_chat_picture'),
               ),
               if (chatLock != null && !room.invited)
                 item(
@@ -166,17 +170,21 @@ Future<RoomMenuAction?> showRoomListMenu(
                       ? RoomMenuAction.unlockChat
                       : RoomMenuAction.lockChat,
                   chatLocked ? Icons.lock_open_rounded : Icons.lock_rounded,
-                  chatLocked ? 'Unlock chat' : 'Lock chat',
+                  chatLocked
+                      ? l10n.t('home_room_menu_unlock_chat')
+                      : l10n.t('home_room_menu_lock_chat'),
                 ),
               item(
                 RoomMenuAction.copyLink,
                 Icons.link_rounded,
-                'Copy room link',
+                l10n.t('home_room_menu_copy_link'),
               ),
               item(
                 RoomMenuAction.leave,
                 Icons.exit_to_app_rounded,
-                room.isDirect ? 'Leave conversation' : 'Leave room',
+                room.isDirect
+                    ? l10n.t('home_room_menu_leave_conversation')
+                    : l10n.t('home_room_menu_leave_room'),
                 destructive: true,
               ),
             ],
@@ -191,27 +199,29 @@ Future<RoomMenuAction?> showRoomListMenu(
 Future<bool> confirmLeaveRoom(BuildContext context, ChatRoom room) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text('Leave ${room.name}?'),
-      content: Text(
-        room.isDirect
-            ? 'Are you sure you want to leave this conversation? This '
-                  'conversation is not public and you won’t be able to rejoin '
-                  'without an invite.'
-            : 'You will no longer see new messages in this room. '
-                  'You may need another invitation to rejoin.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Cancel'),
+    builder: (dialogContext) {
+      final l10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(
+          l10n.t('home_leave_room_confirm_title', {'name': room.name}),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('Leave'),
+        content: Text(
+          room.isDirect
+              ? l10n.t('home_leave_dm_confirm_body')
+              : l10n.t('home_leave_room_confirm_body'),
         ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.t('common_cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.t('common_leave')),
+          ),
+        ],
+      );
+    },
   );
   return confirmed == true;
 }

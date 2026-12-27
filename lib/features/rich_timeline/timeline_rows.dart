@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../message_groups.dart';
 
 /// Element X groups consecutive messages from one sender within 5 minutes.
@@ -74,36 +75,45 @@ class CollapsedRow extends TimelineRow {
   @override
   String get key => groupId;
 
-  String get label {
+  String get label => labelFor(ParallaxLocalizations.current);
+
+  String labelFor(ParallaxLocalizations l10n) {
     final count = entries.length;
     switch (kind) {
       case CollapsedKind.roomChanges:
-        return count == 1 ? '1 room change' : '$count room changes';
+        return l10n.t('rich_timeline_room_changes', {'count': count});
       case CollapsedKind.removedMessages:
-        final noun = count == 1 ? 'message' : 'messages';
         // Attribute to the redactor when every removal in the run has one
         // (Element Web's "[user] removed N messages").
         final redactors = entries.map((entry) => entry.redactedBy).toSet();
         if (redactors.length == 1 && redactors.first != null) {
           if (entries.every((entry) => entry.redactedByMe)) {
-            return 'You removed $count $noun';
+            return l10n.t('rich_timeline_you_removed_messages', {
+              'count': count,
+            });
           }
           final who = entries.first.redactedByName ?? redactors.first!;
-          return '$who removed $count $noun';
+          return l10n.t('rich_timeline_user_removed_messages', {
+            'who': who,
+            'count': count,
+          });
         }
         // Mixed or partially-known redactors: don't guess an attribution.
         if (redactors.any((redactor) => redactor != null)) {
-          return '$count removed $noun';
+          return l10n.t('rich_timeline_removed_messages', {'count': count});
         }
         // No redaction cause projected: fall back to the message sender.
         if (entries.every((entry) => entry.mine)) {
-          return 'You removed $count $noun';
+          return l10n.t('rich_timeline_you_removed_messages', {'count': count});
         }
         final senders = entries.map((entry) => entry.sender).toSet();
         if (senders.length == 1 && entries.first.sender.isNotEmpty) {
-          return '${entries.first.senderLabel} removed $count $noun';
+          return l10n.t('rich_timeline_user_removed_messages', {
+            'who': entries.first.senderLabel,
+            'count': count,
+          });
         }
-        return '$count removed $noun';
+        return l10n.t('rich_timeline_removed_messages', {'count': count});
     }
   }
 }
@@ -233,33 +243,34 @@ String resolveGroupId(Map<String, String> registry, List<ChatEntry> entries) {
   return id;
 }
 
-const _weekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+const _weekdayKeys = [
+  'rich_timeline_weekday_mon',
+  'rich_timeline_weekday_tue',
+  'rich_timeline_weekday_wed',
+  'rich_timeline_weekday_thu',
+  'rich_timeline_weekday_fri',
+  'rich_timeline_weekday_sat',
+  'rich_timeline_weekday_sun',
 ];
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+const _monthKeys = [
+  'rich_timeline_month_jan',
+  'rich_timeline_month_feb',
+  'rich_timeline_month_mar',
+  'rich_timeline_month_apr',
+  'rich_timeline_month_may',
+  'rich_timeline_month_jun',
+  'rich_timeline_month_jul',
+  'rich_timeline_month_aug',
+  'rich_timeline_month_sep',
+  'rich_timeline_month_oct',
+  'rich_timeline_month_nov',
+  'rich_timeline_month_dec',
 ];
 
 /// Day separator label: "Today", "Yesterday", "Monday 3 November" within a
 /// week, "3 November" this year, otherwise "3 November 2025".
-String dayLabel(DateTime day, {DateTime? now}) {
+String dayLabel(DateTime day, {DateTime? now, ParallaxLocalizations? l10n}) {
+  final t = l10n ?? ParallaxLocalizations.current;
   final current = (now ?? DateTime.now()).toLocal();
   final today = DateTime(current.year, current.month, current.day);
   final date = DateTime(day.year, day.month, day.day);
@@ -268,10 +279,25 @@ String dayLabel(DateTime day, {DateTime? now}) {
     today.month,
     today.day,
   ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
-  final dayMonth = '${date.day} ${_months[date.month - 1]}';
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  if (diff > 1 && diff < 7) return '${_weekdays[date.weekday - 1]} $dayMonth';
-  if (date.year == today.year) return dayMonth;
-  return '$dayMonth ${date.year}';
+  final month = t.t(_monthKeys[date.month - 1]);
+  if (diff == 0) return t.t('rich_timeline_today');
+  if (diff == 1) return t.t('rich_timeline_yesterday');
+  if (diff > 1 && diff < 7) {
+    return t.t('rich_timeline_date_weekday_day_month', {
+      'weekday': t.t(_weekdayKeys[date.weekday - 1]),
+      'day': date.day,
+      'month': month,
+    });
+  }
+  if (date.year == today.year) {
+    return t.t('rich_timeline_date_day_month', {
+      'day': date.day,
+      'month': month,
+    });
+  }
+  return t.t('rich_timeline_date_day_month_year', {
+    'day': date.day,
+    'month': month,
+    'year': date.year,
+  });
 }

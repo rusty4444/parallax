@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../thread_screen.dart';
 import 'thread_features.dart';
 import 'thread_models.dart';
@@ -159,7 +160,11 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
       if (_current(generation)) setState(() => _unsupported = true);
     } catch (_) {
       if (_current(generation) && !quiet) {
-        setState(() => _error = 'Couldn’t load threads. Try again.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('threads_load_error'),
+        );
       }
     } finally {
       if (_current(generation)) setState(() => _loading = false);
@@ -201,7 +206,11 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
       });
     } catch (_) {
       if (_current(generation)) {
-        setState(() => _pageError = 'Couldn’t load more threads.');
+        setState(
+          () => _pageError = ParallaxLocalizations.of(
+            context,
+          ).t('threads_load_more_error'),
+        );
       }
     } finally {
       if (_current(generation)) setState(() => _paging = false);
@@ -245,6 +254,7 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return Scaffold(
       body: GlowBackdrop(
         palette: p,
@@ -262,7 +272,7 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
@@ -270,13 +280,15 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
                     Expanded(
                       child: Semantics(
                         header: true,
-                        label: 'Threads in $_roomName',
+                        label: l10n.t('threads_in_room_semantics', {
+                          'room': _roomName,
+                        }),
                         child: ExcludeSemantics(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Threads',
+                                l10n.t('threads_title'),
                                 style: TextStyle(
                                   color: p.foreground,
                                   fontWeight: FontWeight.w700,
@@ -295,7 +307,7 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Refresh',
+                      tooltip: l10n.t('common_refresh'),
                       onPressed: _expired || _features == null
                           ? null
                           : () => _refresh(),
@@ -306,23 +318,31 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-                child: Row(
-                  children: [
-                    for (final (filter, label) in [
-                      (ThreadListFilter.all, 'All threads'),
-                      (ThreadListFilter.participated, 'My threads'),
-                    ]) ...[
-                      ChoiceChip(
-                        label: Text(label),
-                        selected: _filter == filter,
-                        onSelected: _expired ? null : (_) => _setFilter(filter),
-                      ),
-                      const SizedBox(width: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final (filter, label) in [
+                        (ThreadListFilter.all, l10n.t('threads_filter_all')),
+                        (
+                          ThreadListFilter.participated,
+                          l10n.t('threads_filter_mine'),
+                        ),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _filter == filter,
+                          onSelected: _expired
+                              ? null
+                              : (_) => _setFilter(filter),
+                        ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-              Expanded(child: _body(p)),
+              Expanded(child: _body(p, l10n)),
             ],
           ),
         ),
@@ -330,7 +350,12 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
     );
   }
 
-  Widget _message(AppPalette p, String text, {VoidCallback? retry}) => Center(
+  Widget _message(
+    AppPalette p,
+    ParallaxLocalizations l10n,
+    String text, {
+    VoidCallback? retry,
+  }) => Center(
     child: Padding(
       padding: const EdgeInsets.all(28),
       child: Column(
@@ -343,35 +368,32 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
           ),
           if (retry != null) ...[
             const SizedBox(height: 10),
-            TextButton(onPressed: retry, child: const Text('Retry')),
+            TextButton(onPressed: retry, child: Text(l10n.t('common_retry'))),
           ],
         ],
       ),
     ),
   );
 
-  Widget _body(AppPalette p) {
-    if (_expired) return _message(p, 'Account changed. Reopen this room.');
+  Widget _body(AppPalette p, ParallaxLocalizations l10n) {
+    if (_expired) return _message(p, l10n, l10n.t('threads_account_changed'));
     if (_features == null) {
-      return _message(p, 'Threads are unavailable for this account.');
+      return _message(p, l10n, l10n.t('threads_unavailable'));
     }
     if (_unsupported) {
-      return _message(
-        p,
-        'This homeserver doesn’t provide a threads list. '
-        'Open a thread from its message in the room instead.',
-      );
+      return _message(p, l10n, l10n.t('threads_unsupported'));
     }
     if (_loading) {
       return Center(child: CircularProgressIndicator(color: p.accent));
     }
-    if (_error != null) return _message(p, _error!, retry: _refresh);
+    if (_error != null) return _message(p, l10n, _error!, retry: _refresh);
     if (_threads.isEmpty) {
       return _message(
         p,
+        l10n,
         _filter == ThreadListFilter.participated
-            ? 'You haven’t taken part in any threads in this room yet.'
-            : 'No threads in this room yet. Start one from any message.',
+            ? l10n.t('threads_empty_mine')
+            : l10n.t('threads_empty_all'),
       );
     }
     return RefreshIndicator(
@@ -401,7 +423,7 @@ class _ThreadsListScreenState extends State<ThreadsListScreen> {
                       )
                     : TextButton(
                         onPressed: _more,
-                        child: Text(_pageError ?? 'Load more threads'),
+                        child: Text(_pageError ?? l10n.t('threads_load_more')),
                       ),
               );
             }

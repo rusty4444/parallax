@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../push_notifications.dart';
 import 'matrix_link_opener.dart';
 import 'platform_features.dart';
@@ -153,8 +154,9 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
     return null;
   }
 
-  void _snack(NavigatorState navigator, String message) {
+  void _snackKey(NavigatorState navigator, String key) {
     final context = navigator.overlay?.context ?? navigator.context;
+    final message = ParallaxLocalizations.of(context).t(key);
     ScaffoldMessenger.maybeOf(
       context,
     )?.showSnackBar(SnackBar(content: Text(message)));
@@ -178,11 +180,11 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
           uri,
         );
         if (!opened && _current) {
-          _snack(navigator, 'Parallax can’t open that link.');
+          _snackKey(navigator, 'platform_cant_open_link');
         }
       case DropIntent(:final files):
         if (files.isEmpty) {
-          _snack(navigator, 'Those files couldn’t be read.');
+          _snackKey(navigator, 'platform_files_unreadable');
           return;
         }
         final paths = files.map((file) => file.path).toList();
@@ -237,7 +239,7 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
     final found = await _joined(roomId);
     if (!_current || !navigator.mounted) return;
     if (!found) {
-      _snack(navigator, 'That chat is no longer available.');
+      _snackKey(navigator, 'platform_chat_unavailable');
       return;
     }
     navigator.popUntil((route) => route.isFirst);
@@ -254,11 +256,11 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
     _activeShare = share;
     try {
       if (share.isEmpty) {
-        _snack(
+        _snackKey(
           navigator,
           share.tooLarge > 0
-              ? 'Files must be 20 MB or smaller to share.'
-              : 'Nothing that was shared could be read.',
+              ? 'platform_share_too_large'
+              : 'platform_share_unreadable',
         );
         return;
       }
@@ -317,10 +319,10 @@ class _PlatformIntentsHostState extends State<PlatformIntentsHost> {
         publicReceipt: publicReceipt,
       );
       if (!_current || !request.isCurrent || navigator == null) return;
-      _snack(navigator, 'Marked as read.');
+      _snackKey(navigator, 'platform_marked_as_read');
     } catch (_) {
       if (!_current || !request.isCurrent || navigator == null) return;
-      _snack(navigator, 'Couldn’t mark that conversation as read.');
+      _snackKey(navigator, 'platform_mark_read_error');
     }
   }
 

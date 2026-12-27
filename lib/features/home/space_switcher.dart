@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../two_pane.dart';
 import '../spaces_admin/space_options_sheet.dart';
@@ -59,6 +60,7 @@ class SpaceSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final spacesAdmin = spacesAdminFeaturesOf(backend) != null;
     Widget pill({
@@ -115,7 +117,7 @@ class SpaceSwitcher extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         children: [
           pill(
-            label: 'All chats',
+            label: l10n.t('home_spaces_all_chats'),
             active: selected == null,
             onTap: () => onSelected(null),
             leading: Icon(Icons.forum_outlined, size: 18, color: p.secondary),
@@ -124,7 +126,7 @@ class SpaceSwitcher extends StatelessWidget {
             pill(
               label: space.name,
               active: space.id == selected,
-              tooltip: 'Long-press for Space options',
+              tooltip: l10n.t('home_spaces_options_tooltip'),
               onTap: () => onSelected(space.id == selected ? null : space.id),
               onLongPress: () =>
                   spacesAdmin ? _spaceMenu(context, space) : onOptions(space),
@@ -144,7 +146,7 @@ class SpaceSwitcher extends StatelessWidget {
             ),
           if (spacesAdmin)
             pill(
-              label: 'New space',
+              label: l10n.t('home_spaces_new_space'),
               active: false,
               onTap: () => _newSpace(context),
               leading: Icon(Icons.add_rounded, size: 18, color: p.secondary),

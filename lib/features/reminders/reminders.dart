@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../l10n/app_localizations.dart';
+
 /// A scheduled "remind me about this message" reminder.
 @immutable
 class Reminder {
@@ -178,26 +180,27 @@ class ReminderScheduler {
   Future<void> schedule(Reminder reminder) async {
     final plugin = await _ensure();
     if (plugin == null) return;
+    final l10n = ParallaxLocalizations.current;
     try {
       await plugin.zonedSchedule(
         id: reminder.notificationId,
-        title: 'Reminder',
+        title: l10n.t('reminders_notification_title'),
         body: reminder.snippet.isEmpty
-            ? 'You asked to be reminded'
+            ? l10n.t('reminders_notification_default_body')
             : reminder.snippet,
         scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(
           tz.UTC,
           reminder.fireAt.millisecondsSinceEpoch,
         ),
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
-            'Reminders',
-            channelDescription: 'Message reminders you set',
+            l10n.t('reminders_title'),
+            channelDescription: l10n.t('reminders_channel_description'),
             importance: Importance.high,
             priority: Priority.high,
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: '$_payloadPrefix${reminder.roomId}|${reminder.eventId}',

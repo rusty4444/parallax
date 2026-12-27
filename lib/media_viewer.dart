@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'chat_backend.dart';
 import 'features/media/animated_media_image.dart';
 import 'features/media/zoomable_picture.dart';
+import 'l10n/app_localizations.dart';
 import 'media_player_owner.dart';
 import 'messaging_features.dart';
 
@@ -332,6 +333,7 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
     double position,
     double duration,
   ) {
+    final l10n = ParallaxLocalizations.of(context);
     final value = player.value;
     return Stack(
       fit: StackFit.expand,
@@ -363,7 +365,9 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: value.playing ? 'Pause' : 'Play',
+                        tooltip: value.playing
+                            ? l10n.t('room_media_pause')
+                            : l10n.t('room_media_play'),
                         iconSize: 32,
                         onPressed: () {
                           if (!value.playing && !_foreground) return;
@@ -407,8 +411,9 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
   }
 
   Widget _contentBody() {
+    final l10n = ParallaxLocalizations.of(context);
     if (_ended) {
-      return const Center(child: Text('This media session has ended.'));
+      return Center(child: Text(l10n.t('room_media_session_ended')));
     }
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_failed) {
@@ -420,16 +425,16 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
             children: [
               const Icon(Icons.broken_image_outlined, size: 48),
               const SizedBox(height: 16),
-              const Text('Could not open media.'),
+              Text(l10n.t('room_media_could_not_open')),
               const SizedBox(height: 8),
-              const Text(
-                'The file may be unavailable, too large, or unsupported on this device.',
+              Text(
+                l10n.t('room_media_open_failed_detail'),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => unawaited(_load()),
-                child: const Text('Retry'),
+                child: Text(l10n.t('common_retry')),
               ),
             ],
           ),
@@ -439,7 +444,9 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
     final owner = _owner!;
     final image = owner.image;
     if (image != null) {
-      final label = 'Image: ${owner.name ?? 'Attachment'}. Pinch to zoom.';
+      final label = l10n.t('room_media_image_semantic_label', {
+        'name': owner.name ?? l10n.t('room_media_attachment_fallback'),
+      });
       final animated = owner.animatedSource;
       // Zooming uses the whole page, not just the picture's letterbox.
       return ZoomablePicture(
@@ -499,7 +506,9 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
               Row(
                 children: [
                   IconButton(
-                    tooltip: value.playing ? 'Pause' : 'Play',
+                    tooltip: value.playing
+                        ? l10n.t('room_media_pause')
+                        : l10n.t('room_media_play'),
                     iconSize: 40,
                     onPressed: () {
                       if (!value.playing && !_foreground) return;
@@ -521,33 +530,36 @@ class _MediaViewerState extends State<MediaViewer> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => widget.embedded
-      ? _content()
-      : PopScope<void>(
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) {
-              _shutdown();
-              if (mounted) setState(() {});
-            }
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                tooltip: 'Close media',
-                icon: const Icon(Icons.close),
-                onPressed: () {
-                  _shutdown();
-                  setState(() {});
-                  Navigator.of(context).maybePop();
-                },
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return widget.embedded
+        ? _content()
+        : PopScope<void>(
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) {
+                _shutdown();
+                if (mounted) setState(() {});
+              }
+            },
+            child: Scaffold(
+              appBar: AppBar(
+                leading: IconButton(
+                  tooltip: l10n.t('room_media_close_media'),
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _shutdown();
+                    setState(() {});
+                    Navigator.of(context).maybePop();
+                  },
+                ),
+                title: Text(
+                  _ended ? l10n.t('media') : _owner?.name ?? l10n.t('media'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              title: Text(
-                _ended ? 'Media' : _owner?.name ?? 'Media',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              body: SafeArea(bottom: false, child: _content()),
             ),
-            body: SafeArea(bottom: false, child: _content()),
-          ),
-        );
+          );
+  }
 }

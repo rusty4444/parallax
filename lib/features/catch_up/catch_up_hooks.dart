@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'catch_up.dart';
 import 'catch_up_sheet.dart';
 
@@ -46,6 +47,7 @@ class _CatchUpBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
@@ -78,7 +80,7 @@ class _CatchUpBanner extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Catch up on $unread unread messages',
+                    l10n.t('catch_up_banner', {'count': unread}),
                     style: TextStyle(
                       color: p.foreground,
                       fontSize: 12.5,

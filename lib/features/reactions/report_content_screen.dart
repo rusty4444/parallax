@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'message_action_features.dart';
 
@@ -74,9 +75,10 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
       );
     } catch (_) {
       if (mounted && _owner.isCurrent) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(() {
           _sending = false;
-          _error = 'Couldn’t send this report. Try again.';
+          _error = l10n.t('reactions_report_send_failed');
         });
       }
       return;
@@ -97,6 +99,7 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final canSend = _reason.text.trim().isNotEmpty && !_sending;
     return Scaffold(
       body: GlowBackdrop(
@@ -110,14 +113,14 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: _sending ? null : () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Report content',
+                        l10n.t('reactions_report_content'),
                         style: TextStyle(
                           color: p.foreground,
                           fontWeight: FontWeight.w700,
@@ -133,7 +136,9 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
                   padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
                   children: [
                     Eyebrow(
-                      'Message from ${widget.entry.senderLabel}',
+                      l10n.t('reactions_message_from', {
+                        'sender': widget.entry.senderLabel,
+                      }),
                       palette: p,
                     ),
                     const SizedBox(height: 8),
@@ -160,13 +165,10 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
                       maxLines: 6,
                       maxLength: maxReportReasonLength,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Reason for reporting this content',
+                      decoration: InputDecoration(
+                        hintText: l10n.t('reactions_report_reason_hint'),
                         helperMaxLines: 3,
-                        helperText:
-                            'This message will be reported to your account '
-                            'provider. They will not be able to read any '
-                            'encrypted messages.',
+                        helperText: l10n.t('reactions_report_helper'),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -182,13 +184,11 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
                           ? null
                           : (value) => setState(() => _block = value),
                       title: Text(
-                        'Block user',
+                        l10n.t('reactions_block_user'),
                         style: TextStyle(color: p.foreground),
                       ),
                       subtitle: Text(
-                        'Hide this person’s future messages from you. '
-                        'Messages already on this device may stay visible '
-                        'until the room reloads.',
+                        l10n.t('reactions_block_user_subtitle'),
                         style: TextStyle(color: p.muted, fontSize: 13),
                       ),
                     ),
@@ -202,7 +202,11 @@ class _ReportContentScreenState extends State<ReportContentScreen> {
                     const SizedBox(height: 24),
                     AccentButton(
                       palette: p,
-                      label: _sending ? 'Sending…' : 'Send report',
+                      label: l10n.t(
+                        _sending
+                            ? 'reactions_sending'
+                            : 'reactions_send_report',
+                      ),
                       icon: Icons.flag_outlined,
                       onPressed: canSend ? _send : null,
                     ),

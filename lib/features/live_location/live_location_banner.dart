@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import 'live_location_features.dart';
 import 'live_location_format.dart';
 import 'live_location_sharer.dart';
@@ -62,33 +63,47 @@ class _LiveLocationBannerState extends State<LiveLocationBanner> {
       if (own == null && device == null && others.isEmpty) {
         return const SizedBox.shrink();
       }
+      final l10n = ParallaxLocalizations.of(context);
       final use24 = use24HourOf(context);
       final sharing = own != null || device != null;
       final String title;
       final String subtitle;
       if (sharing) {
         title = starting
-            ? 'Starting live location…'
-            : 'You’re sharing your live location';
+            ? l10n.t('live_loc_starting')
+            : l10n.t('live_loc_you_are_sharing');
         final expiresAt = own?.info.expiresAt ?? device!.expiresAt;
         final parts = <String>[
           if (device?.retrying ?? false)
-            'Couldn’t send your location. Retrying…'
+            l10n.t('live_loc_send_retrying')
           else if (device == null)
-            'Shared from another device'
+            l10n.t('live_loc_shared_other_device')
           else if (!starting)
-            'Ends ${formatEndTime(expiresAt, now, use24Hour: use24)}',
+            l10n.t('live_loc_ends_at', {
+              'time': formatEndTime(
+                expiresAt,
+                now,
+                use24Hour: use24,
+                l10n: l10n,
+              ),
+            }),
           if (others.isNotEmpty)
-            others.length == 1
-                ? '1 other person sharing'
-                : '${others.length} others sharing',
+            l10n.t('live_loc_others_sharing', {'count': others.length}),
         ];
         subtitle = parts.join(' · ');
       } else {
-        title = peopleSharingLabel(others.length);
-        subtitle = others.length <= 2
-            ? others.map((s) => s.displayName).join(' and ')
-            : '${others.first.displayName} and ${others.length - 1} others';
+        title = peopleSharingLabel(others.length, l10n: l10n);
+        subtitle = others.length == 1
+            ? others.first.displayName
+            : others.length == 2
+            ? l10n.t('live_loc_two_sharers', {
+                'first': others[0].displayName,
+                'second': others[1].displayName,
+              })
+            : l10n.t('live_loc_first_and_others', {
+                'name': others.first.displayName,
+                'count': others.length - 1,
+              });
       }
       return _BannerCard(
         palette: widget.palette,
@@ -199,7 +214,9 @@ class _BannerCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text('Stop'),
+                    child: Text(
+                      ParallaxLocalizations.of(context).t('live_loc_stop'),
+                    ),
                   )
                 else
                   Icon(Icons.chevron_right_rounded, color: p.muted),

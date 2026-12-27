@@ -1,24 +1,26 @@
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 
 const _previewLimit = 200;
 final _whitespace = RegExp(r'\s+');
 
 /// One-line plain-text preview of a message (pinned banner, forward lists).
-String messagePreviewText(ChatEntry entry) {
+String messagePreviewText(ChatEntry entry, [ParallaxLocalizations? l10n]) {
+  final t = l10n ?? ParallaxLocalizations.current;
   final body = entry.body.replaceAll(_whitespace, ' ').trim();
   String withBody(String label) =>
       body.isEmpty || body == label ? label : '$label: $body';
   final text = switch (entry.kind) {
-    EntryKind.redacted => 'Message removed',
-    EntryKind.undecryptable => 'Unable to decrypt this message',
-    EntryKind.image => 'Image',
-    EntryKind.video => 'Video',
-    EntryKind.audio => withBody('Audio'),
-    EntryKind.voice => 'Voice message',
-    EntryKind.file => withBody('File'),
-    EntryKind.sticker => 'Sticker',
-    EntryKind.location => 'Location',
-    EntryKind.poll => withBody('Poll'),
+    EntryKind.redacted => t.t('common_message_removed'),
+    EntryKind.undecryptable => t.t('reactions_preview_undecryptable'),
+    EntryKind.image => t.t('reactions_preview_image'),
+    EntryKind.video => t.t('reactions_preview_video'),
+    EntryKind.audio => withBody(t.t('reactions_preview_audio')),
+    EntryKind.voice => t.t('reactions_preview_voice'),
+    EntryKind.file => withBody(t.t('reactions_preview_file')),
+    EntryKind.sticker => t.t('reactions_preview_sticker'),
+    EntryKind.location => t.t('reactions_preview_location'),
+    EntryKind.poll => withBody(t.t('reactions_preview_poll')),
     EntryKind.emote => '* ${entry.senderLabel} $body',
     _ => body,
   };

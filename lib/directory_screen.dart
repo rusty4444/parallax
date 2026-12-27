@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'chat_backend.dart';
+import 'l10n/app_localizations.dart';
 import 'room_join_dialog.dart';
 import 'widgets.dart';
 
@@ -78,7 +79,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       if (mounted && generation == _generation) {
         setState(() {
           _loading = false;
-          _error = 'Couldn’t search this server’s public rooms.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('directory_search_failed');
         });
       }
     }
@@ -107,7 +110,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     } catch (_) {
       if (mounted && generation == _generation) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t load more rooms.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('directory_load_more_failed'),
+            ),
+          ),
         );
       }
     } finally {
@@ -133,7 +140,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t join this room.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('directory_join_failed'),
+            ),
+          ),
         );
       }
     } finally {
@@ -144,6 +155,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return Scaffold(
       body: GlowBackdrop(
         palette: p,
@@ -158,14 +170,14 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Explore rooms',
+                        l10n.t('directory_explore_rooms'),
                         style: TextStyle(
                           color: p.foreground,
                           fontWeight: FontWeight.w700,
@@ -181,20 +193,19 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Eyebrow('Public room directory', palette: p),
+                    Eyebrow(l10n.t('directory_eyebrow'), palette: p),
                     const SizedBox(height: 8),
                     TextField(
                       autofocus: false,
                       onChanged: _queueSearch,
-                      decoration: const InputDecoration(
-                        hintText: 'Search published rooms',
-                        prefixIcon: Icon(Icons.travel_explore_rounded),
+                      decoration: InputDecoration(
+                        hintText: l10n.t('directory_search_hint'),
+                        prefixIcon: const Icon(Icons.travel_explore_rounded),
                       ),
                     ),
                     const SizedBox(height: 9),
                     Text(
-                      'Searches public rooms on your homeserver. Private '
-                      'rooms and encrypted messages are not indexed here.',
+                      l10n.t('directory_privacy_note'),
                       style: TextStyle(
                         color: p.muted,
                         fontSize: 12,
@@ -214,7 +225,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     : _rooms.isEmpty
                     ? Center(
                         child: Text(
-                          'No public rooms found.',
+                          l10n.t('directory_empty'),
                           style: TextStyle(color: p.muted),
                         ),
                       )
@@ -227,7 +238,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                               child: TextButton(
                                 onPressed: _loadingMore ? null : _more,
                                 child: Text(
-                                  _loadingMore ? 'Loading…' : 'Load more',
+                                  _loadingMore
+                                      ? l10n.t('common_loading')
+                                      : l10n.t('common_load_more'),
                                 ),
                               ),
                             );
@@ -263,7 +276,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
-                                          '${room.members} members',
+                                          l10n.t('directory_members_count', {
+                                            'count': room.members,
+                                          }),
                                           style: TextStyle(
                                             color: p.secondary,
                                             fontSize: 11,
@@ -284,7 +299,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   IconButton.filledTonal(
-                                    tooltip: 'Join ${room.name}',
+                                    tooltip: l10n.t('directory_join_tooltip', {
+                                      'name': room.name,
+                                    }),
                                     onPressed: _joining == null
                                         ? () => _join(room)
                                         : null,

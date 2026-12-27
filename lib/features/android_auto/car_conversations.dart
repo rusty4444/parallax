@@ -6,6 +6,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../notifications/matrix_push_projection.dart' show silentPushEventTypes;
 import '../notifications/notification_content.dart';
 
@@ -101,12 +102,15 @@ class CarConversation {
 Map<String, Object?> carSnapshotJson(
   CarScreenState state, {
   String? selfId,
-  String selfName = 'Me',
+  String? selfName,
   List<CarConversation> conversations = const [],
 }) => {
   'state': state.name,
   if (state == CarScreenState.ready) ...{
-    'self': {'id': selfId, 'name': selfName},
+    'self': {
+      'id': selfId,
+      'name': selfName ?? ParallaxLocalizations.current.t('auto_self_name'),
+    },
     'conversations': [
       for (final conversation in conversations)
         if (conversation.messages.isNotEmpty) conversation.toJson(),

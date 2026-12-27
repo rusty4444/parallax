@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../rooms_admin/admin_ui.dart';
 import 'manage_space_screen.dart';
 import 'spaces_admin_features.dart';
@@ -38,28 +39,31 @@ class _SpaceRoomsSection extends StatelessWidget {
   final RoomHookContext ctx;
 
   @override
-  Widget build(BuildContext context) => AdminSection(
-    palette: ctx.palette,
-    title: 'Rooms',
-    children: [
-      AdminTile(
-        palette: ctx.palette,
-        icon: Icons.dashboard_customize_outlined,
-        title: 'Manage rooms',
-        subtitle: 'Add, remove, suggest and reorder this space’s rooms',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ManageSpaceScreen(
-              backend: ctx.backend,
-              palette: ctx.palette,
-              spaceId: ctx.roomId,
-              showSettings: false,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AdminSection(
+      palette: ctx.palette,
+      title: l10n.t('rooms'),
+      children: [
+        AdminTile(
+          palette: ctx.palette,
+          icon: Icons.dashboard_customize_outlined,
+          title: l10n.t('spaces_admin_manage_rooms'),
+          subtitle: l10n.t('spaces_admin_manage_rooms_subtitle'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ManageSpaceScreen(
+                backend: ctx.backend,
+                palette: ctx.palette,
+                spaceId: ctx.roomId,
+                showSettings: false,
+              ),
             ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _AddToSpaceSection extends StatefulWidget {
@@ -82,30 +86,33 @@ class _AddToSpaceSectionState extends State<_AddToSpaceSection> {
     final space = await showModalBottomSheet<SpaceRef>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(
-              title: Text(
-                'Add to space',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text('Adding a room will not affect the room access.'),
-            ),
-            for (final target in widget.targets)
+      builder: (sheetContext) {
+        final l10n = ParallaxLocalizations.of(sheetContext);
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
               ListTile(
-                leading: const Icon(Icons.workspaces_outline),
                 title: Text(
-                  target.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  l10n.t('spaces_admin_add_to_space'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                onTap: () => Navigator.pop(sheetContext, target),
+                subtitle: Text(l10n.t('spaces_admin_add_room_access_note')),
               ),
-          ],
-        ),
-      ),
+              for (final target in widget.targets)
+                ListTile(
+                  leading: const Icon(Icons.workspaces_outline),
+                  title: Text(
+                    target.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, target),
+                ),
+            ],
+          ),
+        );
+      },
     );
     if (space == null || !mounted || ctx.backend.userId != userId) return;
     setState(() => _busy = true);
@@ -117,31 +124,37 @@ class _AddToSpaceSectionState extends State<_AddToSpaceSection> {
     }
     if (!mounted || ctx.backend.userId != userId) return;
     setState(() => _busy = false);
+    final l10n = ParallaxLocalizations.of(context);
     showAdminMessage(
       context,
       ok
-          ? 'Added to ${space.name}.'
-          : 'Couldn’t add the room to ${space.name}. Try again.',
+          ? l10n.t('spaces_admin_added_to_space', {'spaceName': space.name})
+          : l10n.t('spaces_admin_add_to_space_failed', {
+              'spaceName': space.name,
+            }),
     );
   }
 
   @override
-  Widget build(BuildContext context) => AdminSection(
-    palette: widget.ctx.palette,
-    children: [
-      AdminTile(
-        palette: widget.ctx.palette,
-        icon: Icons.workspaces_outline,
-        title: 'Add to space',
-        trailing: _busy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : null,
-        onTap: _busy ? null : _add,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AdminSection(
+      palette: widget.ctx.palette,
+      children: [
+        AdminTile(
+          palette: widget.ctx.palette,
+          icon: Icons.workspaces_outline,
+          title: l10n.t('spaces_admin_add_to_space'),
+          trailing: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: _busy ? null : _add,
+        ),
+      ],
+    );
+  }
 }

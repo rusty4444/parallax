@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'chat_lock_gate.dart';
 import 'chat_lock_store.dart';
 
@@ -67,28 +68,29 @@ List<Widget> chatLockRoomDetailsSections(
 ) {
   final store = ChatLockScope.maybeOf(context);
   if (store == null) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   final locked = store.isLocked(ctx.roomId);
   return [
     SwitchListTile(
       key: const ValueKey('chat-lock-toggle'),
       value: locked,
       secondary: Icon(locked ? Icons.lock_rounded : Icons.lock_open_rounded),
-      title: Text(locked ? 'Chat locked' : 'Lock chat'),
+      title: Text(
+        locked
+            ? l10n.t('chat_lock_chat_locked')
+            : l10n.t('chat_lock_lock_chat'),
+      ),
       subtitle: Text(
         locked
-            ? 'Preview hidden; unlock to read'
-            : 'Require biometrics or your PIN to open',
+            ? l10n.t('chat_lock_locked_row_subtitle')
+            : l10n.t('chat_lock_unlocked_row_subtitle'),
       ),
       onChanged: (value) async {
         if (value && !store.canLock) {
           await store.refreshCredential();
           if (!store.canLock && context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Set up an app lock PIN in Settings → Security first.',
-                ),
-              ),
+              SnackBar(content: Text(l10n.t('chat_lock_setup_first'))),
             );
             return;
           }

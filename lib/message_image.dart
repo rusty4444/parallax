@@ -10,6 +10,7 @@ import 'chat_backend.dart';
 import 'feature_settings_scope.dart';
 import 'features/media/media_content.dart';
 import 'features/media/media_features.dart';
+import 'l10n/app_localizations.dart';
 import 'media_viewer.dart';
 import 'media_preview_policy.dart';
 
@@ -233,6 +234,7 @@ class _MessageImageState extends State<MessageImage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final size = _displaySize();
     return GestureDetector(
       // Keep single-tap media navigation inside the image only. Ancestors still
@@ -250,7 +252,7 @@ class _MessageImageState extends State<MessageImage> {
         );
       },
       child: !_autoLoad
-          ? _placeholder('Tap to open image', size)
+          ? _placeholder(l10n.t('room_media_tap_to_open_image'), size)
           : FutureBuilder<Uint8List?>(
               future: _image,
               builder: (context, snapshot) {
@@ -266,16 +268,18 @@ class _MessageImageState extends State<MessageImage> {
                       height: size.height,
                       fit: _autoFit ? BoxFit.contain : BoxFit.cover,
                       gaplessPlayback: true,
-                      errorBuilder: (_, _, _) =>
-                          _placeholder('Image unavailable', size),
+                      errorBuilder: (_, _, _) => _placeholder(
+                        l10n.t('room_media_image_unavailable'),
+                        size,
+                      ),
                     ),
                   );
                 }
                 return _placeholder(
                   snapshot.hasError ||
                           snapshot.connectionState == ConnectionState.done
-                      ? 'Image unavailable'
-                      : 'Loading image…',
+                      ? l10n.t('room_media_image_unavailable')
+                      : l10n.t('room_media_loading_image'),
                   size,
                 );
               },
@@ -310,6 +314,9 @@ class _MessageImageState extends State<MessageImage> {
               const SizedBox(height: 6),
               Text(
                 label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: widget.palette.foreground,
                   fontSize: 11,

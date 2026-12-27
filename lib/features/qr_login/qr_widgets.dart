@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Element X `FlowStepPage`: icon, title, subtitle, content, buttons.
 class QrStepPage extends StatelessWidget {
@@ -40,7 +41,7 @@ class QrStepPage extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    tooltip: 'Back',
+                    tooltip: ParallaxLocalizations.of(context).t('common_back'),
                     onPressed: onBack,
                     icon: Icon(Icons.arrow_back_rounded, color: p.foreground),
                   ),
@@ -152,13 +153,9 @@ class QrDigits extends StatelessWidget {
 }
 
 class QrWaiting extends StatelessWidget {
-  const QrWaiting({
-    super.key,
-    required this.palette,
-    this.label = 'Waiting for your other device',
-  });
+  const QrWaiting({super.key, required this.palette, this.label});
   final AppPalette palette;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -170,7 +167,10 @@ class QrWaiting extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       Text(
-        label,
+        label ??
+            ParallaxLocalizations.of(
+              context,
+            ).t('qr_login_waiting_other_device'),
         textAlign: TextAlign.center,
         style: TextStyle(color: palette.muted, fontSize: 13),
       ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../attachment_picker.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import '../../media_viewer.dart' show MediaViewer, shutdownMediaViewerPage;
 import '../file_preview/document_page.dart';
@@ -222,7 +223,11 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t delete this file.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('media_delete_failed'),
+            ),
+          ),
         );
       }
       return;
@@ -288,6 +293,7 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final item = _current;
     final entry = item.entry;
     final info = item.info;
@@ -301,7 +307,7 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
     _immersive = immersive;
     final showChrome = !immersive || _chrome;
     final leading = IconButton(
-      tooltip: 'Close media',
+      tooltip: l10n.t('media_viewer_close_tooltip'),
       icon: const Icon(Icons.close),
       onPressed: _close,
     );
@@ -310,14 +316,18 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          info?.name ?? 'Media',
+          info?.name ?? l10n.t('media'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         if (entry != null)
           Text(
             _items.length > 1
-                ? '${entry.senderLabel} · ${_index + 1} of ${_items.length}'
+                ? l10n.t('media_viewer_sender_position', {
+                    'sender': entry.senderLabel,
+                    'current': _index + 1,
+                    'total': _items.length,
+                  })
                 : entry.senderLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -331,7 +341,7 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
     );
     final actions = <Widget>[
       IconButton(
-        tooltip: 'Share',
+        tooltip: l10n.t('common_share'),
         icon: const Icon(Icons.share_outlined),
         onPressed: enabled
             ? () => _run(
@@ -344,7 +354,7 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
             : null,
       ),
       IconButton(
-        tooltip: 'Save',
+        tooltip: l10n.t('common_save'),
         icon: const Icon(Icons.download_rounded),
         onPressed: enabled
             ? () => _run(
@@ -360,13 +370,13 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
       ),
       if (entry != null)
         IconButton(
-          tooltip: 'File info',
+          tooltip: l10n.t('media_file_info'),
           icon: const Icon(Icons.info_outline_rounded),
           onPressed: enabled ? () => showMediaInfo(context, entry) : null,
         ),
       if (entry?.mine ?? false)
         IconButton(
-          tooltip: 'Delete',
+          tooltip: l10n.t('common_delete'),
           icon: const Icon(Icons.delete_outline_rounded),
           onPressed: enabled ? () => _run(_delete) : null,
         ),
@@ -374,7 +384,7 @@ class _MediaViewerPagerState extends State<MediaViewerPager> {
     final pages = KeyedSubtree(
       key: _pagesKey,
       child: _ended
-          ? const Center(child: Text('This media session has ended.'))
+          ? Center(child: Text(l10n.t('media_viewer_session_ended')))
           : PageView.builder(
               controller: _controller,
               physics: _zoomed
@@ -469,9 +479,10 @@ class _DocumentPage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(details),
             const SizedBox(height: 18),
-            const Text(
-              'This file can’t be previewed. Save or share it to open it in '
-              'another app.',
+            Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('media_viewer_cannot_preview'),
               textAlign: TextAlign.center,
             ),
           ],

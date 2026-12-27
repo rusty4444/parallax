@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../room_details.dart';
 import '../../widgets.dart';
@@ -79,7 +80,9 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
       if (_current && generation == _generation) {
         setState(() {
           _plan = null;
-          _error = 'Couldn’t load this space’s rooms. Check your connection.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('spaces_admin_leave_load_error');
         });
       }
     } finally {
@@ -106,15 +109,15 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
   Future<void> _leave(LeaveSpacePlan plan) async {
     final spaces = _spaces;
     if (spaces == null || _leaving || !_owner.isCurrent) return;
+    final l10n = ParallaxLocalizations.of(context);
     if (plan.lastAdmin) {
       final confirmed = await confirmAction(
         context,
-        title: 'Leave anyway?',
-        message:
-            'You’re the only administrator of ${plan.spaceName}. If you '
-            'leave, nobody will be able to change its settings or manage its '
-            'rooms.',
-        confirm: 'Leave anyway',
+        title: l10n.t('spaces_admin_leave_anyway_title'),
+        message: l10n.t('spaces_admin_leave_anyway_message', {
+          'spaceName': plan.spaceName,
+        }),
+        confirm: l10n.t('spaces_admin_leave_anyway'),
         destructive: true,
       );
       if (!confirmed || !_current) return;
@@ -136,12 +139,20 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
                     .firstOrNull
                     ?.name ??
                 failure.roomId;
-      showAdminMessage(context, 'Couldn’t leave $name. Try again.');
+      showAdminMessage(
+        context,
+        ParallaxLocalizations.of(
+          context,
+        ).t('spaces_admin_leave_room_failed', {'name': name}),
+      );
       setState(() => _leaving = false);
       await _load();
     } catch (_) {
       if (!mounted || !_owner.isCurrent) return;
-      showAdminMessage(context, 'Couldn’t leave the space. Try again.');
+      showAdminMessage(
+        context,
+        ParallaxLocalizations.of(context).t('spaces_admin_leave_space_failed'),
+      );
       setState(() => _leaving = false);
     }
   }
@@ -149,16 +160,17 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final plan = _plan;
     return AdminPage(
       palette: p,
-      title: 'Leave space',
+      title: l10n.t('spaces_admin_leave_space_title'),
       busy: _loading || _leaving,
       body: _spaces == null
           ? AdminPlaceholder(
               palette: p,
               icon: Icons.workspaces_outline,
-              title: 'Spaces are unavailable for this account.',
+              title: l10n.t('spaces_admin_spaces_unavailable'),
             )
           : plan == null
           ? (_loading
@@ -166,15 +178,15 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'Couldn’t prepare to leave',
+                    title: l10n.t('spaces_admin_leave_prepare_failed'),
                     message: _error,
                     onRetry: _load,
                   ))
-          : _body(plan),
+          : _body(l10n, plan),
     );
   }
 
-  Widget _body(LeaveSpacePlan plan) {
+  Widget _body(ParallaxLocalizations l10n, LeaveSpacePlan plan) {
     final p = widget.palette;
     final selectable = plan.selectable;
     final adminRooms = plan.adminRooms;
@@ -188,8 +200,12 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
           child: Text(
             plan.lastAdmin
-                ? 'You are the only administrator for ${plan.spaceName}'
-                : 'Leave ${plan.spaceName}?',
+                ? l10n.t('spaces_admin_leave_only_admin_heading', {
+                    'spaceName': plan.spaceName,
+                  })
+                : l10n.t('spaces_admin_leave_space_heading', {
+                    'spaceName': plan.spaceName,
+                  }),
             style: TextStyle(
               color: p.foreground,
               fontSize: 22,
@@ -207,12 +223,11 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
                   color: Color(0xFFFF6B5E),
                 ),
                 title: Text(
-                  'You need to assign another administrator for this space '
-                  'before you can leave.',
+                  l10n.t('spaces_admin_leave_assign_admin_warning'),
                   style: TextStyle(color: p.foreground),
                 ),
                 subtitle: Text(
-                  'Otherwise nobody will be able to manage it.',
+                  l10n.t('spaces_admin_leave_assign_admin_subtitle'),
                   style: TextStyle(color: p.muted),
                 ),
               ),
@@ -221,7 +236,7 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
                 AdminTile(
                   palette: p,
                   icon: Icons.admin_panel_settings_outlined,
-                  title: 'Choose admins',
+                  title: l10n.t('spaces_admin_choose_admins'),
                   onTap: idle ? () => _chooseAdmins(plan.details) : null,
                 ),
             ],
@@ -229,14 +244,12 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
         if (selectable.isNotEmpty)
           AdminSection(
             palette: p,
-            title: 'Rooms',
-            footer:
-                'Select the rooms you’d like to leave which you’re not the '
-                'only administrator for.',
+            title: l10n.t('rooms'),
+            footer: l10n.t('spaces_admin_leave_select_rooms_footer'),
             children: [
               ListTile(
                 title: Text(
-                  count == 1 ? '1 room selected' : '$count rooms selected',
+                  l10n.t('spaces_admin_rooms_selected_count', {'count': count}),
                   style: TextStyle(color: p.muted),
                 ),
                 trailing: TextButton(
@@ -249,7 +262,11 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
                           }
                         })
                       : null,
-                  child: Text(allSelected ? 'Deselect all' : 'Select all'),
+                  child: Text(
+                    allSelected
+                        ? l10n.t('spaces_admin_deselect_all')
+                        : l10n.t('spaces_admin_select_all'),
+                  ),
                 ),
               ),
               for (final room in selectable)
@@ -276,10 +293,10 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
                   ),
                   subtitle: Text(
                     [
-                      if (room.isSpace) 'Space',
-                      room.members == 1
-                          ? '1 member'
-                          : '${room.members} members',
+                      if (room.isSpace) l10n.t('spaces_admin_space_label'),
+                      l10n.t('spaces_admin_member_count', {
+                        'count': room.members,
+                      }),
                     ].join(' · '),
                     style: TextStyle(color: p.muted),
                   ),
@@ -289,16 +306,16 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
         if (adminRooms.isNotEmpty)
           AdminSection(
             palette: p,
-            title: 'Rooms you’ll stay in',
-            footer:
-                'You will not be removed from these rooms because you’re the '
-                'only administrator.',
+            title: l10n.t('spaces_admin_rooms_stay_in_title'),
+            footer: l10n.t('spaces_admin_rooms_stay_in_footer'),
             children: [
               for (final room in adminRooms)
                 ListTile(
                   leading: _avatar(room),
                   title: Text(
-                    '${room.name} (Admin)',
+                    l10n.t('spaces_admin_room_admin_suffix', {
+                      'name': room.name,
+                    }),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: p.foreground),
@@ -312,12 +329,12 @@ class _LeaveSpaceScreenState extends State<LeaveSpaceScreen> {
             palette: p,
             icon: Icons.logout_rounded,
             label: plan.lastAdmin
-                ? 'Leave anyway'
+                ? l10n.t('spaces_admin_leave_anyway')
                 : count == 0
-                ? 'Leave space'
-                : count == 1
-                ? 'Leave 1 room and space'
-                : 'Leave $count rooms and space',
+                ? l10n.t('spaces_admin_leave_space_title')
+                : l10n.t('spaces_admin_leave_rooms_and_space', {
+                    'count': count,
+                  }),
             onPressed: idle ? () => _leave(plan) : null,
           ),
         ),

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../platform/matrix_link_opener.dart';
 import 'mention_suggestions.dart';
 import 'message_actions.dart';
@@ -86,23 +87,26 @@ List<MessageActionItem> richTimelineMessageActions(
 ) {
   final entry = ctx.entry;
   if (entry.redacted || entry.kind == EntryKind.redacted) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     if (canCopyText(entry))
       MessageActionItem(
         id: 'rich-timeline-copy-text',
         icon: Icons.content_copy_rounded,
-        label: 'Copy text',
+        label: l10n.t('rich_timeline_copy_text'),
         onSelected: (context) => copyToClipboard(
           context,
           copyableText(entry),
-          confirmation: 'Message copied',
+          confirmation: ParallaxLocalizations.of(
+            context,
+          ).t('rich_timeline_message_copied'),
         ),
       ),
     if (hasServerEventId(entry))
       MessageActionItem(
         id: 'rich-timeline-copy-link',
         icon: Icons.link_rounded,
-        label: 'Copy link to message',
+        label: l10n.t('rich_timeline_copy_link'),
         onSelected: (context) => copyToClipboard(
           context,
           eventPermalink(
@@ -112,13 +116,15 @@ List<MessageActionItem> richTimelineMessageActions(
                 richTimelineFeaturesOf(ctx.backend)?.viaServers(ctx.roomId) ??
                 const [],
           ),
-          confirmation: 'Link copied',
+          confirmation: ParallaxLocalizations.of(
+            context,
+          ).t('rich_timeline_link_copied'),
         ),
       ),
     MessageActionItem(
       id: 'rich-timeline-view-source',
       icon: Icons.code_rounded,
-      label: 'View source',
+      label: l10n.t('rich_timeline_view_source'),
       onSelected: (context) => showViewSource(
         context,
         entry: entry,

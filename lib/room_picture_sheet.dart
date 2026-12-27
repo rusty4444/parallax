@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'app_theme.dart';
 import 'chat_backend.dart';
 import 'chat_network.dart';
+import 'l10n/app_localizations.dart';
 import 'network_logo.dart';
 import 'room_logos.dart';
 import 'room_pictures.dart';
@@ -22,49 +23,57 @@ Future<void> showRoomPictureSheet(
   final logoStore = logos ?? RoomLogos.shared;
   final colours = palette ?? paletteFor(defaultVisualTheme);
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = ParallaxLocalizations.of(context);
   await store.ensureLoaded();
   if (!context.mounted) return;
   final hasPicture = store.has(room.id);
   final choice = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(
-                room.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: const Text('Chat picture · only shown on this phone'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(hasPicture ? 'Change picture' : 'Choose picture'),
-              onTap: () => Navigator.pop(sheetContext, 'choose'),
-            ),
-            if (hasPicture)
+    builder: (sheetContext) {
+      final sheetL10n = ParallaxLocalizations.of(sheetContext);
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: const Icon(Icons.hide_image_outlined),
-                title: const Text('Remove picture'),
-                onTap: () => Navigator.pop(sheetContext, 'remove'),
+                title: Text(
+                  room.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(sheetL10n.t('room_media_chat_picture_subtitle')),
               ),
-            ListTile(
-              leading: const Icon(Icons.apps_rounded),
-              title: const Text('App logo…'),
-              subtitle: const Text(
-                'Which app’s logo shows when the chat has no picture',
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(
+                  hasPicture
+                      ? sheetL10n.t('room_media_change_picture')
+                      : sheetL10n.t('room_media_choose_picture'),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'choose'),
               ),
-              onTap: () => Navigator.pop(sheetContext, 'logo'),
-            ),
-          ],
+              if (hasPicture)
+                ListTile(
+                  leading: const Icon(Icons.hide_image_outlined),
+                  title: Text(sheetL10n.t('room_media_remove_picture')),
+                  onTap: () => Navigator.pop(sheetContext, 'remove'),
+                ),
+              ListTile(
+                leading: const Icon(Icons.apps_rounded),
+                title: Text(sheetL10n.t('room_media_app_logo_ellipsis')),
+                subtitle: Text(
+                  sheetL10n.t('room_media_app_logo_menu_subtitle'),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'logo'),
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
   if (choice == null || !context.mounted) return;
   if (choice == 'logo') {
@@ -85,8 +94,8 @@ Future<void> showRoomPictureSheet(
   } catch (error) {
     final message = switch (error) {
       ArgumentError(:final message) => '$message',
-      FormatException() => 'That file isn’t a picture the app can read.',
-      _ => 'Couldn’t update this chat’s picture.',
+      FormatException() => l10n.t('room_media_invalid_picture_file'),
+      _ => l10n.t('room_media_could_not_update_picture'),
     };
     messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -116,59 +125,64 @@ Future<void> _chooseLogo(
     for (final network in ChatNetwork.values)
       if (network.hasLogo) _LogoChoice(network),
   ];
-  String label(ChatNetwork? network) => switch (network) {
-    null => 'Automatic',
-    ChatNetwork.otherBridge => 'No logo — show the letter',
-    _ => network.label,
-  };
+  String label(ParallaxLocalizations l10n, ChatNetwork? network) =>
+      switch (network) {
+        null => l10n.t('room_media_logo_automatic'),
+        ChatNetwork.otherBridge => l10n.t('room_media_logo_none'),
+        _ => network.label,
+      };
   final choice = await showModalBottomSheet<_LogoChoice>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ListTile(
-              title: Text('App logo'),
-              subtitle: Text(
-                'Used when this chat has no picture, while App logos is '
-                'on in Settings → Appearance.',
-              ),
-            ),
-            for (final option in options)
+    builder: (sheetContext) {
+      final sheetL10n = ParallaxLocalizations.of(sheetContext);
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: option.network == null
-                      ? const Icon(Icons.auto_awesome_outlined)
-                      : option.network!.hasLogo
-                      ? NetworkLogo(
-                          network: option.network!,
-                          palette: palette,
-                          size: 28,
-                        )
-                      : const Icon(Icons.text_fields_rounded),
+                title: Text(sheetL10n.t('room_media_app_logo')),
+                subtitle: Text(
+                  sheetL10n.t('room_media_app_logo_picker_subtitle'),
                 ),
-                title: Text(label(option.network)),
-                subtitle: option.network == null
-                    ? Text(
-                        detected == null || detected == ChatNetwork.unknown
-                            ? 'Nothing detected for this chat'
-                            : 'Detected: ${detected.label}',
-                      )
-                    : null,
-                trailing: option.network == current
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-                onTap: () => Navigator.pop(sheetContext, option),
               ),
-          ],
+              for (final option in options)
+                ListTile(
+                  leading: SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: option.network == null
+                        ? const Icon(Icons.auto_awesome_outlined)
+                        : option.network!.hasLogo
+                        ? NetworkLogo(
+                            network: option.network!,
+                            palette: palette,
+                            size: 28,
+                          )
+                        : const Icon(Icons.text_fields_rounded),
+                  ),
+                  title: Text(label(sheetL10n, option.network)),
+                  subtitle: option.network == null
+                      ? Text(
+                          detected == null || detected == ChatNetwork.unknown
+                              ? sheetL10n.t('room_media_logo_nothing_detected')
+                              : sheetL10n.t('room_media_logo_detected', {
+                                  'network': detected.label,
+                                }),
+                        )
+                      : null,
+                  trailing: option.network == current
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () => Navigator.pop(sheetContext, option),
+                ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
   if (choice == null) return;
   await store.set(room.id, choice.network);

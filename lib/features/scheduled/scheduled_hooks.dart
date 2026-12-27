@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'scheduled_features.dart';
 import 'scheduled_list.dart';
 import 'send_later_sheet.dart';
@@ -17,11 +18,12 @@ List<ComposerSendOption> scheduledSendOptions(
   RoomHookContext ctx,
 ) {
   if (scheduledFeaturesOf(ctx.backend) == null) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ComposerSendOption(
       id: 'scheduled.send_later',
       icon: Icons.schedule_send_outlined,
-      label: 'Send later…',
+      label: l10n.t('scheduled_send_later_ellipsis'),
       onSelected: (context, draft) => sendDraftLater(context, ctx, draft),
     ),
   ];

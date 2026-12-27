@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_join_dialog.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_features.dart';
@@ -129,8 +130,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       if (mounted && _owner.isCurrent) {
         showAdminMessage(
           context,
-          'Joining failed. You either need to be invited to join or there '
-          'might be restrictions to access.',
+          ParallaxLocalizations.of(context).t('rooms_admin_joining_failed'),
         );
       }
     } finally {
@@ -151,7 +151,12 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       if (mounted && _owner.isCurrent) setState(() => _knockSent = true);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t send your request. Try again.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_send_request'),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -161,14 +166,13 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
   Future<void> _cancelKnock(RoomPreview preview) async {
     final admin = _admin;
     if (admin == null || _busy) return;
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Cancel request to join',
-      message:
-          'Are you sure that you want to cancel your request to join this '
-          'room?',
-      confirm: 'Yes, cancel',
-      cancel: 'No',
+      title: l10n.t('rooms_admin_cancel_join_request_title'),
+      message: l10n.t('rooms_admin_cancel_join_request_message'),
+      confirm: l10n.t('rooms_admin_yes_cancel'),
+      cancel: l10n.t('common_no'),
     );
     if (!confirmed || !mounted || !_owner.isCurrent) return;
     setState(() => _busy = true);
@@ -177,7 +181,12 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       if (mounted && _owner.isCurrent) setState(() => _knockSent = false);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t cancel the request.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_cancel_request'),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -186,18 +195,19 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final preview = _preview;
     final status = switch (_lookup) {
-      _Lookup.idle => 'e.g. #room-name:matrix.org',
-      _Lookup.invalid => 'Not a valid address',
-      _Lookup.resolving => 'Looking up the room…',
-      _Lookup.found => 'Matching room found',
-      _Lookup.notFound => 'Room not found',
+      _Lookup.idle => l10n.t('rooms_admin_address_example'),
+      _Lookup.invalid => l10n.t('rooms_admin_invalid_address'),
+      _Lookup.resolving => l10n.t('rooms_admin_looking_up_room'),
+      _Lookup.found => l10n.t('rooms_admin_matching_room_found'),
+      _Lookup.notFound => l10n.t('rooms_admin_room_not_found'),
     };
     return AdminPage(
       palette: p,
-      title: 'Join room by address',
+      title: l10n.t('rooms_admin_join_room_by_address'),
       busy: _busy || _lookup == _Lookup.resolving,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
@@ -211,8 +221,8 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
               enabled: !_busy,
               keyboardType: TextInputType.url,
               decoration: InputDecoration(
-                labelText: 'Room address',
-                hintText: 'Enter address…',
+                labelText: l10n.t('rooms_admin_room_address'),
+                hintText: l10n.t('rooms_admin_enter_address_hint'),
                 helperText: status,
                 errorText:
                     _lookup == _Lookup.invalid || _lookup == _Lookup.notFound
@@ -231,12 +241,13 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
   }
 
   Widget _previewCard(RoomPreview preview) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final idle = !_busy;
     Widget action;
     if (preview.banned) {
       action = Text(
-        'You were banned from this room.',
+        l10n.t('rooms_admin_banned_from_room'),
         style: TextStyle(color: p.foreground),
       );
     } else if (_knockSent) {
@@ -244,19 +255,18 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Request to join sent',
+            l10n.t('rooms_admin_request_to_join_sent'),
             style: TextStyle(color: p.foreground, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
-            'You will receive an invite to join the room if your request is '
-            'accepted.',
+            l10n.t('rooms_admin_request_to_join_sent_desc'),
             style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: idle ? () => _cancelKnock(preview) : null,
-            child: const Text('Cancel request'),
+            child: Text(l10n.t('rooms_admin_cancel_request')),
           ),
         ],
       );
@@ -265,8 +275,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Tap the button below and a room administrator will be notified. '
-            'You’ll be able to join the conversation once approved.',
+            l10n.t('rooms_admin_knock_instructions'),
             style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 10),
@@ -276,11 +285,13 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
             maxLength: 500,
             minLines: 1,
             maxLines: 4,
-            decoration: const InputDecoration(labelText: 'Message (optional)'),
+            decoration: InputDecoration(
+              labelText: l10n.t('rooms_admin_message_optional'),
+            ),
           ),
           FilledButton(
             onPressed: idle ? () => _knock(preview) : null,
-            child: const Text('Send request to join'),
+            child: Text(l10n.t('rooms_admin_send_request_to_join')),
           ),
         ],
       );
@@ -289,10 +300,10 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         onPressed: idle ? () => _join(preview) : null,
         child: Text(
           preview.joined
-              ? 'Open room'
+              ? l10n.t('rooms_admin_open_room')
               : preview.invited
-              ? 'Accept invite'
-              : 'Join',
+              ? l10n.t('rooms_admin_accept_invite')
+              : l10n.t('common_join'),
         ),
       );
     }
@@ -334,8 +345,9 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                           [
                             ?preview.alias,
                             if (preview.memberCount != null)
-                              '${preview.memberCount} '
-                                  '${preview.memberCount == 1 ? 'member' : 'members'}',
+                              l10n.t('rooms_admin_member_count', {
+                                'count': preview.memberCount,
+                              }),
                           ].join(' · '),
                           style: TextStyle(color: p.muted, fontSize: 13),
                         ),
@@ -356,14 +368,14 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
               if (preview.name == null && preview.joinRule == null) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'Preview is not available. You may still be able to join.',
+                  l10n.t('rooms_admin_preview_unavailable'),
                   style: TextStyle(color: p.muted),
                 ),
               ],
               if (restricted) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'You need an invite in order to join.',
+                  l10n.t('rooms_admin_invite_required_to_join'),
                   style: TextStyle(color: p.muted),
                 ),
               ],

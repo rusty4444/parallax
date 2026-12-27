@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../message_copy_targets.dart';
 import 'permalinks.dart';
 
@@ -22,26 +23,32 @@ Future<void> openTimelineLink(
 }) async {
   final safe = safeLinkUri(uri.toString());
   if (safe == null) return;
+  final l10n = ParallaxLocalizations.of(context);
   if (linkTextMisleads(text, safe)) {
     final proceed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Double-check this link'),
-        content: Text(
-          'The link ${text.trim()} is taking you to another site '
-          '${safe.toString()}\n\nAre you sure you want to continue?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('rich_timeline_check_link_title')),
+          content: Text(
+            dialogL10n.t('rich_timeline_check_link_body', {
+              'text': text.trim(),
+              'target': safe.toString(),
+            }),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('common_continue')),
+            ),
+          ],
+        );
+      },
     );
     if (proceed != true || !context.mounted) return;
   }
@@ -52,9 +59,9 @@ Future<void> openTimelineLink(
     opened = false;
   }
   if (!opened && context.mounted) {
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(const SnackBar(content: Text('Couldn’t open this link.')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(l10n.t('rich_timeline_could_not_open_link'))),
+    );
   }
 }
 
@@ -102,27 +109,33 @@ Future<void> showCopyTargetActions(
   BuildContext context,
   MessageCopyTarget target,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final action = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(switch (target.kind) {
-        MessageCopyKind.oneTimeCode => 'Code',
-        MessageCopyKind.phoneNumber => 'Phone number',
-        MessageCopyKind.ipAddress => 'IP address',
-      }),
-      content: Text(target.value),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, 'copy'),
-          child: const Text('Copy'),
+    builder: (dialogContext) {
+      final dialogL10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(
+          dialogL10n.t(switch (target.kind) {
+            MessageCopyKind.oneTimeCode => 'rich_timeline_copy_kind_code',
+            MessageCopyKind.phoneNumber => 'rich_timeline_copy_kind_phone',
+            MessageCopyKind.ipAddress => 'rich_timeline_copy_kind_ip',
+          }),
         ),
-        if (target.kind == MessageCopyKind.phoneNumber)
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, 'call'),
-            child: const Text('Call'),
+        content: Text(target.value),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'copy'),
+            child: Text(dialogL10n.t('common_copy')),
           ),
-      ],
-    ),
+          if (target.kind == MessageCopyKind.phoneNumber)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, 'call'),
+              child: Text(dialogL10n.t('rich_timeline_call')),
+            ),
+        ],
+      );
+    },
   );
   if (!context.mounted || action == null) return;
   if (action == 'copy') {
@@ -143,7 +156,7 @@ Future<void> showCopyTargetActions(
   }
   if (!opened && context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text('Couldn\u2019t start the call.')),
+      SnackBar(content: Text(l10n.t('rich_timeline_could_not_start_call'))),
     );
   }
 }
@@ -181,53 +194,56 @@ Future<void> showViewSource(
   final source = prettySource(entry, roomId);
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('View source'),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (encrypted)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Decrypted content shown. Edits are applied.',
-                  style: TextStyle(fontSize: 12),
+    builder: (dialogContext) {
+      final l10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(l10n.t('rich_timeline_view_source')),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (encrypted)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    l10n.t('rich_timeline_decrypted_source_note'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
-              ),
-            Flexible(
-              child: SingleChildScrollView(
+              Flexible(
                 child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SelectableText(
-                    source,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontFamilyFallback: ['RobotoMono', 'Menlo', 'Courier'],
-                      fontSize: 12,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SelectableText(
+                      source,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontFamilyFallback: ['RobotoMono', 'Menlo', 'Courier'],
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: source));
-            if (dialogContext.mounted) Navigator.pop(dialogContext);
-          },
-          child: const Text('Copy'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Close'),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: source));
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            },
+            child: Text(l10n.t('common_copy')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.t('common_close')),
+          ),
+        ],
+      );
+    },
   );
 }

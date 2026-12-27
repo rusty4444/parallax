@@ -5,6 +5,7 @@ import 'package:record/record.dart';
 
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import '../media/inline_audio.dart';
 import '../media/media_actions.dart';
@@ -186,7 +187,9 @@ class Transcripts extends ChangeNotifier {
         final text = (await engine.transcribe(audio)).trim();
         if (!owner.isCurrent) throw const _SessionChanged();
         if (text.isEmpty) {
-          result = const TranscriptState.failed('No speech was recognised.');
+          result = TranscriptState.failed(
+            ParallaxLocalizations.current.t('transcription_no_speech'),
+          );
         } else {
           await store.write(account, eventId, text);
           result = TranscriptState.done(text);
@@ -197,8 +200,8 @@ class Transcripts extends ChangeNotifier {
     } on TranscriptionUnavailable catch (error) {
       result = TranscriptState.failed(error.message);
     } catch (_) {
-      result = const TranscriptState.failed(
-        'Couldn’t transcribe this message.',
+      result = TranscriptState.failed(
+        ParallaxLocalizations.current.t('transcription_failed'),
       );
     }
     // Signed out or switched account meanwhile: forget the attempt.

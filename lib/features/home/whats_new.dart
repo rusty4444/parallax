@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
@@ -97,28 +98,36 @@ Future<void> maybeShowWhatsNew(BuildContext context) async {
     if (prefs.getString(seenVersionKey) == parallaxVersion) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('What’s new in $parallaxVersion'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final note in notes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text('•  $note', style: const TextStyle(height: 1.4)),
-                ),
-            ],
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(
+            l10n.t('home_whats_new_title', {'version': parallaxVersion}),
           ),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Got it'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final note in notes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      '•  $note',
+                      style: const TextStyle(height: 1.4),
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ],
-      ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.t('common_got_it')),
+            ),
+          ],
+        );
+      },
     );
     await prefs.setString(seenVersionKey, parallaxVersion);
   } catch (_) {

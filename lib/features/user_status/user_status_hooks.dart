@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import 'user_status.dart';
 import 'user_status_screen.dart';
@@ -59,13 +60,16 @@ List<Widget> userStatusAccountRows(
     ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final status = controller.status;
         final active = status.isActive(DateTime.now());
         return ListTile(
           key: const ValueKey('user-status-row'),
           leading: const Icon(Icons.mode_comment_outlined),
-          title: const Text('Status'),
-          subtitle: Text(active ? status.label : 'Set a status or note'),
+          title: Text(l10n.t('user_status_label')),
+          subtitle: Text(
+            active ? status.label : l10n.t('user_status_set_prompt'),
+          ),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push<void>(
             MaterialPageRoute<void>(

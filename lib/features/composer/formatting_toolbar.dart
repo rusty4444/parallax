@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'markdown_format.dart';
 
 /// Element X's text formatting row (`TextFormatting.kt`): same order and
@@ -14,20 +15,23 @@ class FormattingToolbar extends StatelessWidget {
   final FormattingState state;
   final ValueChanged<FormatAction> onAction;
 
-  static String labelFor(FormatAction action) => switch (action) {
-    FormatAction.bold => 'Apply bold format',
-    FormatAction.italic => 'Apply italic format',
-    FormatAction.underline => 'Apply underline format',
-    FormatAction.strikethrough => 'Apply strikethrough format',
-    FormatAction.link => 'Set link',
-    FormatAction.bulletList => 'Toggle bullet list',
-    FormatAction.numberedList => 'Toggle numbered list',
-    FormatAction.indent => 'Indent',
-    FormatAction.unindent => 'Unindent',
-    FormatAction.inlineCode => 'Apply inline code format',
-    FormatAction.codeBlock => 'Toggle code block',
-    FormatAction.quote => 'Toggle quote',
-  };
+  static String labelFor(FormatAction action, [ParallaxLocalizations? l10n]) {
+    final t = l10n ?? ParallaxLocalizations.current;
+    return switch (action) {
+      FormatAction.bold => t.t('composer_format_bold'),
+      FormatAction.italic => t.t('composer_format_italic'),
+      FormatAction.underline => t.t('composer_format_underline'),
+      FormatAction.strikethrough => t.t('composer_format_strikethrough'),
+      FormatAction.link => t.t('composer_format_link'),
+      FormatAction.bulletList => t.t('composer_format_bullet_list'),
+      FormatAction.numberedList => t.t('composer_format_numbered_list'),
+      FormatAction.indent => t.t('composer_format_indent'),
+      FormatAction.unindent => t.t('composer_format_unindent'),
+      FormatAction.inlineCode => t.t('composer_format_inline_code'),
+      FormatAction.codeBlock => t.t('composer_format_code_block'),
+      FormatAction.quote => t.t('composer_format_quote'),
+    };
+  }
 
   static IconData iconFor(FormatAction action) => switch (action) {
     FormatAction.bold => Icons.format_bold_rounded,
@@ -86,7 +90,10 @@ class _FormattingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = FormattingToolbar.labelFor(action);
+    final label = FormattingToolbar.labelFor(
+      action,
+      ParallaxLocalizations.of(context),
+    );
     final toggleable =
         action != FormatAction.indent && action != FormatAction.unindent;
     return Semantics(
@@ -160,11 +167,8 @@ class _LinkDialogState extends State<_LinkDialog> {
     if (_closed) return;
     final url = normaliseLinkUrl(_url.text);
     if (url == null) {
-      setState(
-        () => _error =
-            'Enter a valid link starting with https://, http:// '
-            'or mailto:.',
-      );
+      final l10n = ParallaxLocalizations.of(context);
+      setState(() => _error = l10n.t('composer_link_invalid'));
       return;
     }
     _closed = true;
@@ -172,48 +176,59 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(_editing ? 'Edit link' : 'Create a link'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(
-          key: const ValueKey('composer-link-text'),
-          controller: _text,
-          maxLength: 500,
-          decoration: const InputDecoration(labelText: 'Text', counterText: ''),
-          textInputAction: TextInputAction.next,
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('composer-link-url'),
-          controller: _url,
-          autofocus: widget.target.text.isNotEmpty,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: 'Link', errorText: _error),
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _save(),
-        ),
-      ],
-    ),
-    actions: [
-      if (_editing)
-        TextButton(
-          onPressed: () {
-            if (_closed) return;
-            _closed = true;
-            Navigator.pop(context, const LinkDialogResult.remove());
-          },
-          child: const Text('Remove link'),
-        ),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(
+        l10n.t(_editing ? 'composer_edit_link' : 'composer_create_link'),
       ),
-      FilledButton(onPressed: _save, child: const Text('Save')),
-    ],
-  );
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('composer-link-text'),
+            controller: _text,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: l10n.t('composer_link_text_label'),
+              counterText: '',
+            ),
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('composer-link-url'),
+            controller: _url,
+            autofocus: widget.target.text.isNotEmpty,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: InputDecoration(
+              labelText: l10n.t('composer_link_url_label'),
+              errorText: _error,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        if (_editing)
+          TextButton(
+            onPressed: () {
+              if (_closed) return;
+              _closed = true;
+              Navigator.pop(context, const LinkDialogResult.remove());
+            },
+            child: Text(l10n.t('composer_remove_link')),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(onPressed: _save, child: Text(l10n.t('common_save'))),
+      ],
+    );
+  }
 }

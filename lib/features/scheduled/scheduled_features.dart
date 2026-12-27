@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import 'delayed_events.dart';
 import 'matrix_scheduled.dart';
@@ -81,36 +82,33 @@ ScheduledFeatures? scheduledFeaturesOf(ChatBackend backend) {
 }
 
 /// User-facing text for a scheduling failure.
-String scheduledErrorMessage(Object error) {
+String scheduledErrorMessage(Object error, {ParallaxLocalizations? l10n}) {
+  final loc = l10n ?? ParallaxLocalizations.current;
   if (error is DelayedEventException) {
     return switch (error.kind) {
-      DelayedEventFailure.unsupported =>
-        'Your homeserver doesn’t support scheduled messages.',
+      DelayedEventFailure.unsupported => loc.t('scheduled_err_unsupported'),
       DelayedEventFailure.delayTooLarge =>
         error.maxDelay == null
-            ? 'That’s further ahead than your homeserver allows. '
-                  'Choose an earlier time.'
-            : 'Your homeserver only lets you schedule messages up to '
-                  '${describeDuration(error.maxDelay!)} ahead.',
-      DelayedEventFailure.limited =>
-        'Your homeserver isn’t accepting more scheduled messages right now. '
-            'Try again later, or cancel one you no longer need.',
-      DelayedEventFailure.notFound =>
-        'This message was already sent or cancelled.',
-      DelayedEventFailure.sentImmediately =>
-        'Your homeserver sent this message straight away instead of '
-            'scheduling it.',
-      DelayedEventFailure.encryptionUnavailable =>
-        'Encryption isn’t available right now, so nothing was scheduled.',
-      DelayedEventFailure.probeFailed =>
-        'Couldn’t check whether your homeserver supports scheduled messages.',
-      DelayedEventFailure.invalidResponse =>
-        'Your homeserver gave an unexpected answer. Check the scheduled '
-            'messages list before trying again.',
+            ? loc.t('scheduled_err_too_far')
+            : loc.t('scheduled_err_max_delay', {
+                'duration': describeDuration(error.maxDelay!, l10n: loc),
+              }),
+      DelayedEventFailure.limited => loc.t('scheduled_err_limited'),
+      DelayedEventFailure.notFound => loc.t('scheduled_err_not_found'),
+      DelayedEventFailure.sentImmediately => loc.t(
+        'scheduled_err_sent_immediately',
+      ),
+      DelayedEventFailure.encryptionUnavailable => loc.t(
+        'scheduled_err_encryption_unavailable',
+      ),
+      DelayedEventFailure.probeFailed => loc.t('scheduled_err_probe_failed'),
+      DelayedEventFailure.invalidResponse => loc.t(
+        'scheduled_err_invalid_response',
+      ),
     };
   }
   if (error is ScheduleInputError) return error.message;
-  return 'Couldn’t schedule this message. Try again.';
+  return loc.t('scheduled_err_generic');
 }
 
 /// A user-facing reason a schedule request was refused or only partly done.

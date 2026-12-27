@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../rich_timeline/message_composition.dart';
 import 'chat_effects.dart';
 
@@ -12,16 +13,23 @@ import 'chat_effects.dart';
 class SlashCommand {
   const SlashCommand(
     this.name,
-    this.description, {
-    this.args = '<message>',
+    this._descriptionKey, {
+    this.descriptionParams,
+    String? argsKey,
     this.requiresMessage = false,
     this.effect,
-  });
+  }) : _argsKey = argsKey ?? 'composer_slash_arg_message';
   final String name;
-  final String description;
-  final String args;
+  final String _descriptionKey;
+  final Map<String, Object?>? descriptionParams;
+  final String _argsKey;
   final bool requiresMessage;
   final ChatEffect? effect;
+
+  String get description =>
+      ParallaxLocalizations.current.t(_descriptionKey, descriptionParams);
+
+  String get args => ParallaxLocalizations.current.t(_argsKey);
 }
 
 const _shrug = r'¯\_(ツ)_/¯';
@@ -38,25 +46,35 @@ const _emoticons = {
 
 /// Built-in commands offered after typing `/` at the start of the composer.
 final List<SlashCommand> slashCommands = [
-  const SlashCommand('me', 'Displays action'),
-  const SlashCommand('shrug', 'Prepends $_shrug to a plain-text message'),
+  const SlashCommand('me', 'composer_slash_me_desc'),
+  const SlashCommand(
+    'shrug',
+    'composer_slash_prepend_emoticon_desc',
+    descriptionParams: {'emoticon': _shrug},
+  ),
   const SlashCommand(
     'tableflip',
-    'Prepends $_tableflip to a plain-text message',
+    'composer_slash_prepend_emoticon_desc',
+    descriptionParams: {'emoticon': _tableflip},
   ),
-  const SlashCommand('unflip', 'Prepends $_unflip to a plain-text message'),
-  const SlashCommand('lenny', 'Prepends $_lenny to a plain-text message'),
   const SlashCommand(
-    'plain',
-    'Sends a message as plain text, without interpreting it as markdown',
+    'unflip',
+    'composer_slash_prepend_emoticon_desc',
+    descriptionParams: {'emoticon': _unflip},
   ),
+  const SlashCommand(
+    'lenny',
+    'composer_slash_prepend_emoticon_desc',
+    descriptionParams: {'emoticon': _lenny},
+  ),
+  const SlashCommand('plain', 'composer_slash_plain_desc'),
   const SlashCommand(
     'spoiler',
-    'Sends the given message as a spoiler',
+    'composer_slash_spoiler_desc',
     requiresMessage: true,
   ),
   for (final effect in chatEffects)
-    SlashCommand(effect.command, effect.description, effect: effect),
+    SlashCommand(effect.command, effect.descriptionKey, effect: effect),
 ];
 
 SlashCommand? slashCommandNamed(String name) {
@@ -95,13 +113,16 @@ ParsedSlashCommand? parseSlashCommand(String text) {
 String? slashCommandError(String text) {
   final command = parseSlashCommand(text.trim());
   if (command == null) return null;
+  final l10n = ParallaxLocalizations.current;
   final known = slashCommandNamed(command.name);
   if (known == null) {
-    return 'Unrecognised command: /${command.name}. '
-        'Begin your message with // to start it with a slash.';
+    return l10n.t('composer_slash_unrecognised', {'command': command.name});
   }
   if (known.requiresMessage && command.args.trim().isEmpty) {
-    return 'Usage: /${known.name} ${known.args}';
+    return l10n.t('composer_slash_usage', {
+      'command': known.name,
+      'args': known.args,
+    });
   }
   return null;
 }

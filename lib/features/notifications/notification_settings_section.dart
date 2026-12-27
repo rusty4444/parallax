@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../settings_sync/settings_sync.dart';
 import 'notification_features.dart';
 import 'notification_model.dart';
@@ -88,9 +89,10 @@ class _NotificationContentSectionState
     } catch (_) {
       if (!mounted) return;
       setState(() => _preferences = previous);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Couldn’t save notification settings.')),
-      );
+      final l10n = ParallaxLocalizations.of(context);
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(l10n.t('notifs_save_error'))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -117,6 +119,7 @@ class _NotificationContentSectionState
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final enabled = _loaded && _available && !_saving;
     final content = _preferences.showContent;
     // Rows for the Settings "Notifications" group (its card and heading).
@@ -127,11 +130,8 @@ class _NotificationContentSectionState
         SwitchListTile(
           key: const ValueKey('notifications.showContent'),
           secondary: const Icon(Icons.chat_bubble_outline_rounded),
-          title: const Text('Show message content'),
-          subtitle: const Text(
-            'Sender, message text and room name. When off, '
-            'notifications only say you have a new message.',
-          ),
+          title: Text(l10n.t('notifs_show_content_title')),
+          subtitle: Text(l10n.t('notifs_show_content_subtitle')),
           value: content,
           activeThumbColor: p.accent,
           onChanged: enabled
@@ -143,11 +143,8 @@ class _NotificationContentSectionState
         SwitchListTile(
           key: const ValueKey('notifications.showMedia'),
           secondary: const Icon(Icons.image_outlined),
-          title: const Text('Show media previews in notifications'),
-          subtitle: const Text(
-            'Photos, stickers and video thumbnails, downloaded and '
-            'decrypted on this device.',
-          ),
+          title: Text(l10n.t('notifs_show_media_title')),
+          subtitle: Text(l10n.t('notifs_show_media_subtitle')),
           value: content && _preferences.showMediaPreviews,
           activeThumbColor: p.accent,
           onChanged: enabled && content
@@ -161,12 +158,8 @@ class _NotificationContentSectionState
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
           child: Text(
             _available
-                ? 'Push notifications carry only room and event IDs. '
-                      'Parallax fetches and decrypts each message on this '
-                      'device before showing it. On a secure lock screen, '
-                      'Android hides notification content when you choose to '
-                      'hide sensitive notifications in system settings.'
-                : 'Notification settings are unavailable on this device.',
+                ? l10n.t('notifs_privacy_note')
+                : l10n.t('notifs_unavailable_note'),
             style: TextStyle(color: p.muted, fontSize: 12),
           ),
         ),

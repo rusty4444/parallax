@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'folder_editor_screen.dart';
 import 'folders_screen.dart';
 import 'note_to_self.dart';
@@ -34,36 +35,39 @@ class FolderTabs extends StatelessWidget {
   final VoidCallback onNewFolder;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        _FolderTab(
-          key: const ValueKey('folder-tab-all'),
-          label: 'All',
-          selected: selectedId == null,
-          palette: palette,
-          onTap: () => onSelected(null),
-        ),
-        for (final folder in folders)
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
           _FolderTab(
-            key: ValueKey('folder-tab-${folder.id}'),
-            label: folder.label,
-            unread: unreadCounts[folder.id] ?? 0,
-            selected: selectedId == folder.id,
+            key: const ValueKey('folder-tab-all'),
+            label: l10n.t('saved_folder_all'),
+            selected: selectedId == null,
             palette: palette,
-            onTap: () => onSelected(folder.id),
-            onLongPress: () => onOptions(folder),
+            onTap: () => onSelected(null),
           ),
-        IconButton(
-          tooltip: 'New folder',
-          visualDensity: VisualDensity.compact,
-          onPressed: onNewFolder,
-          icon: Icon(Icons.create_new_folder_outlined, color: palette.muted),
-        ),
-      ],
-    ),
-  );
+          for (final folder in folders)
+            _FolderTab(
+              key: ValueKey('folder-tab-${folder.id}'),
+              label: folder.label,
+              unread: unreadCounts[folder.id] ?? 0,
+              selected: selectedId == folder.id,
+              palette: palette,
+              onTap: () => onSelected(folder.id),
+              onLongPress: () => onOptions(folder),
+            ),
+          IconButton(
+            tooltip: l10n.t('saved_new_folder'),
+            visualDensity: VisualDensity.compact,
+            onPressed: onNewFolder,
+            icon: Icon(Icons.create_new_folder_outlined, color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _FolderTab extends StatelessWidget {
@@ -86,6 +90,7 @@ class _FolderTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final foreground = selected ? p.foreground : p.muted;
     return Padding(
@@ -93,7 +98,12 @@ class _FolderTab extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        label: unread > 0 ? '$label, $unread unread' : label,
+        label: unread > 0
+            ? l10n.t('saved_folder_tab_unread', {
+                'label': label,
+                'count': unread,
+              })
+            : label,
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
@@ -199,23 +209,23 @@ Future<bool> confirmDeleteFolder(
 ) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text('Delete “${folder.name}”?'),
-      content: const Text(
-        'The folder is removed on all your devices. The chats in it are '
-        'not affected.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('Delete folder'),
-        ),
-      ],
-    ),
+    builder: (dialogContext) {
+      final l10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(l10n.t('saved_delete_folder_title', {'name': folder.name})),
+        content: Text(l10n.t('saved_delete_folder_message')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.t('common_cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.t('saved_delete_folder')),
+          ),
+        ],
+      );
+    },
   );
   return confirmed == true;
 }
@@ -235,55 +245,60 @@ Future<bool> showFolderTabOptions(
   final choice = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
-    builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(
-              folder.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: const Text('Chat folder'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Edit folder'),
-            onTap: () => Navigator.pop(sheetContext, 'edit'),
-          ),
-          if (index > 0)
+    builder: (sheetContext) {
+      final l10n = ParallaxLocalizations.of(sheetContext);
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             ListTile(
-              leading: const Icon(Icons.arrow_back_rounded),
-              title: const Text('Move left'),
-              onTap: () => Navigator.pop(sheetContext, 'left'),
+              title: Text(
+                folder.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(l10n.t('saved_chat_folder_singular')),
             ),
-          if (index < folders.length - 1)
             ListTile(
-              leading: const Icon(Icons.arrow_forward_rounded),
-              title: const Text('Move right'),
-              onTap: () => Navigator.pop(sheetContext, 'right'),
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.t('saved_edit_folder')),
+              onTap: () => Navigator.pop(sheetContext, 'edit'),
             ),
-          ListTile(
-            leading: const Icon(Icons.reorder_rounded),
-            title: const Text('Reorder folders'),
-            onTap: () => Navigator.pop(sheetContext, 'manage'),
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.delete_outline_rounded,
-              color: Theme.of(sheetContext).colorScheme.error,
+            if (index > 0)
+              ListTile(
+                leading: const Icon(Icons.arrow_back_rounded),
+                title: Text(l10n.t('saved_move_left')),
+                onTap: () => Navigator.pop(sheetContext, 'left'),
+              ),
+            if (index < folders.length - 1)
+              ListTile(
+                leading: const Icon(Icons.arrow_forward_rounded),
+                title: Text(l10n.t('saved_move_right')),
+                onTap: () => Navigator.pop(sheetContext, 'right'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.reorder_rounded),
+              title: Text(l10n.t('saved_reorder_folders')),
+              onTap: () => Navigator.pop(sheetContext, 'manage'),
             ),
-            title: Text(
-              'Delete folder',
-              style: TextStyle(color: Theme.of(sheetContext).colorScheme.error),
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline_rounded,
+                color: Theme.of(sheetContext).colorScheme.error,
+              ),
+              title: Text(
+                l10n.t('saved_delete_folder'),
+                style: TextStyle(
+                  color: Theme.of(sheetContext).colorScheme.error,
+                ),
+              ),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
             ),
-            onTap: () => Navigator.pop(sheetContext, 'delete'),
-          ),
-        ],
-      ),
-    ),
+          ],
+        ),
+      );
+    },
   );
   if (choice == null || !context.mounted) return false;
   final owner = BackendSessionOwner(backend);
@@ -327,7 +342,10 @@ Future<bool> showFolderTabOptions(
     }
   } catch (_) {
     if (context.mounted && owner.isCurrent) {
-      showSavedSnack(context, 'Couldn’t update your folders. Try again.');
+      showSavedSnack(
+        context,
+        ParallaxLocalizations.of(context).t('saved_folders_update_error'),
+      );
     }
   } finally {
     owner.release();
@@ -414,11 +432,17 @@ class _AddToFolderSheetState extends State<_AddToFolderSheet> {
       });
     } on SavedDataTooLarge {
       if (mounted && _owner.isCurrent) {
-        showSavedSnack(context, 'This folder can’t hold any more chats.');
+        showSavedSnack(
+          context,
+          ParallaxLocalizations.of(context).t('saved_folder_full'),
+        );
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showSavedSnack(context, 'Couldn’t update this folder. Try again.');
+        showSavedSnack(
+          context,
+          ParallaxLocalizations.of(context).t('saved_folder_update_error'),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -434,6 +458,7 @@ class _AddToFolderSheetState extends State<_AddToFolderSheet> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _changes,
     builder: (context, _) {
+      final l10n = ParallaxLocalizations.of(context);
       final folders = widget.features.folders.folders;
       return SafeArea(
         child: SingleChildScrollView(
@@ -442,12 +467,14 @@ class _AddToFolderSheetState extends State<_AddToFolderSheet> {
             children: [
               ListTile(
                 title: Text(
-                  'Add “${widget.room.name}” to a folder',
+                  l10n.t('saved_add_to_folder_title', {
+                    'room': widget.room.name,
+                  }),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text('Folders sync across your devices.'),
+                subtitle: Text(l10n.t('saved_folders_sync_short')),
               ),
               for (final folder in folders)
                 CheckboxListTile(
@@ -466,7 +493,7 @@ class _AddToFolderSheetState extends State<_AddToFolderSheet> {
                 ),
               ListTile(
                 leading: const Icon(Icons.create_new_folder_outlined),
-                title: const Text('New folder…'),
+                title: Text(l10n.t('saved_new_folder_ellipsis')),
                 enabled: folders.length < maxFolders,
                 onTap: () => Navigator.pop(context, true),
               ),
