@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../l10n/app_localizations.dart';
+import '../jitsi/jitsi_join.dart';
+import '../jitsi/jitsi_strings.dart';
+import '../jitsi/jitsi_widget.dart';
 import 'widget_web_view_screen.dart';
 import 'widgets_host.dart';
 
@@ -153,7 +158,11 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
       if (w.personal) {
         await widget.features.removePersonalWidget(w.id);
       } else {
-        await widget.features.removeRoomWidget(widget.roomId, w.id);
+        await widget.features.removeRoomWidget(
+          widget.roomId,
+          w.id,
+          stateType: w.stateType,
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -170,7 +179,32 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
     }
   }
 
+  JitsiWidget? _asJitsi(MatrixWidget w) {
+    if (w.personal || !isJitsiWidgetType(w.type)) return null;
+    return JitsiWidget.fromFields(
+      id: w.id,
+      type: w.type,
+      data: w.data,
+      name: w.name,
+      stateType: w.stateType,
+    );
+  }
+
   void _open(MatrixWidget w) {
+    if (!w.personal && isJitsiWidgetType(w.type)) {
+      final jitsi = _asJitsi(w);
+      if (jitsi == null) return;
+      unawaited(
+        openJitsiCall(
+          context,
+          backend: widget.backend,
+          roomId: widget.roomId,
+          jitsi: jitsi,
+          palette: widget.palette,
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => WidgetWebViewScreen(
@@ -218,40 +252,60 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
                 for (final w in all)
-                  Card(
-                    key: ValueKey('widget-${w.id}'),
-                    color: p.surface,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: p.stroke),
-                    ),
-                    child: ListTile(
-                      leading: Icon(
-                        w.personal
-                            ? Icons.person_outline
-                            : Icons.widgets_outlined,
-                        color: p.secondary,
-                      ),
-                      title: Text(
-                        w.name,
-                        style: TextStyle(color: p.foreground),
-                      ),
-                      subtitle: Text(
-                        w.personal
-                            ? l10n.t('widgets_host_host_personal', {
-                                'host': w.url.host,
-                              })
-                            : w.url.host,
-                        style: TextStyle(color: p.muted, fontSize: 12),
-                      ),
-                      onTap: () => _open(w),
-                      trailing: IconButton(
-                        key: ValueKey('widget-remove-${w.id}'),
-                        icon: Icon(Icons.delete_outline, color: p.muted),
-                        onPressed: _busy ? null : () => _remove(w),
-                      ),
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final jitsi = _asJitsi(w);
+                      final subtitle = jitsi != null
+                          ? jitsiText(
+                              context,
+                              jitsi.requiresJwtAuth
+                                  ? 'widgetSubtitleJwt'
+                                  : jitsi.isAudioOnly
+                                  ? 'widgetSubtitleAudio'
+                                  : 'widgetSubtitleVideo',
+                              {'domain': jitsi.domain},
+                            )
+                          : w.personal
+                          ? l10n.t('widgets_host_host_personal', {
+                              'host': w.url.host,
+                            })
+                          : w.url.host;
+                      return Card(
+                        key: ValueKey('widget-${w.id}'),
+                        color: p.surface,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: p.stroke),
+                        ),
+                        child: ListTile(
+                          leading: Icon(
+                            jitsi != null
+                                ? (jitsi.isAudioOnly
+                                      ? Icons.call_outlined
+                                      : Icons.videocam_outlined)
+                                : w.personal
+                                ? Icons.person_outline
+                                : Icons.widgets_outlined,
+                            color: p.secondary,
+                          ),
+                          title: Text(
+                            w.name,
+                            style: TextStyle(color: p.foreground),
+                          ),
+                          subtitle: Text(
+                            subtitle,
+                            style: TextStyle(color: p.muted, fontSize: 12),
+                          ),
+                          onTap: () => _open(w),
+                          trailing: IconButton(
+                            key: ValueKey('widget-remove-${w.id}'),
+                            icon: Icon(Icons.delete_outline, color: p.muted),
+                            onPressed: _busy ? null : () => _remove(w),
+                          ),
+                        ),
+                      );
+                    },
                   ),
               ],
             ),
