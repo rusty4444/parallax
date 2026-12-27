@@ -578,11 +578,24 @@ void main() {
     expect(players, isEmpty);
   });
 
-  test('message actions add share, save image and file info', () {
+  testWidgets('message actions add share, save image and file info', (
+    tester,
+  ) async {
     final backend = FakeMediaBackend();
+    late BuildContext actionContext;
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) {
+            actionContext = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     List<String> ids(ChatEntry entry) => [
       for (final item in mediaMessageActions(
-        _FakeContext(),
+        actionContext,
         hookFor(backend, entry),
       ))
         item.id,
@@ -699,5 +712,3 @@ void main() {
     expect(options.optimiseImages, isFalse);
   });
 }
-
-class _FakeContext extends Fake implements BuildContext {}
