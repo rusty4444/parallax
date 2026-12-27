@@ -19,6 +19,9 @@ import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
 import '../../push_notifications.dart';
 import '../android_auto/android_auto_platform.dart';
+import '../call/active_call.dart';
+import '../call/call_features.dart';
+import '../call/call_integration.dart';
 import 'notification_features.dart';
 import 'notification_media.dart';
 import 'notification_renderer.dart';
@@ -246,6 +249,19 @@ class _NotificationsHostState extends State<NotificationsHost>
         if (request == null) return false;
         unawaited(_applyInvite(request.roomId, payload['accept'] == true));
         return true;
+      case handoffKindDeclineCall:
+        final request = notifications.verifiedRequest(data);
+        if (request != null) {
+          unawaited(_declineCall(request.roomId, request.eventId));
+          return true;
+        }
+        final roomId = data['room_id'];
+        final eventId = data['event_id'];
+        if (roomId is String && ActiveCall.isRinging(roomId)) {
+          unawaited(_declineCall(roomId, eventId is String ? eventId : null));
+          return true;
+        }
+        return false;
       default:
         return false;
     }
@@ -358,6 +374,26 @@ class _NotificationsHostState extends State<NotificationsHost>
     } finally {
       _draining = false;
     }
+  }
+
+  Future<void> _declineCall(String roomId, String? eventId) async {
+    try {
+      await CallIntegration.dismissIncomingCall(roomId: roomId);
+      if (ActiveCall.isRinging(roomId)) {
+        // IncomingCallOverlay stops ringing, dismisses the UI and sends the
+        // MSC4310 decline once.
+        CallIntegration.dispatchLocalDecline(roomId, eventId ?? '');
+      } else {
+        final features = callFeaturesOf(_backend);
+        if (features != null && eventId != null && eventId.isNotEmpty) {
+          await features.declineCall(roomId, eventId);
+        }
+      }
+    } catch (_) {
+      // Best effort: the call may have already ended.
+    }
+    if (!_sessionCurrent) return;
+    await _clear({roomId});
   }
 
   Future<void> _applyInvite(String roomId, bool accept) async {

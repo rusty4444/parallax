@@ -12,7 +12,11 @@ import 'package:matrix/matrix.dart' as matrix;
 
 import 'features/notifications/background_push.dart';
 import 'features/notifications/notification_renderer.dart'
-    show darwinGenericMarkReadCategory, darwinNotificationCategories;
+    show
+        darwinGenericMarkReadCategory,
+        darwinNotificationCategories,
+        pushAnswerCallActionId,
+        pushDeclineCallActionId;
 import 'features/platform/background_connection.dart';
 import 'features/platform/unified_push.dart';
 import 'l10n/app_localizations.dart';
@@ -1486,7 +1490,8 @@ void routePushNotificationResponse(
       actionId == pushCopyCodeActionId ||
       actionId == pushCopyPhoneActionId ||
       actionId == pushAcceptInviteActionId ||
-      actionId == pushRejectInviteActionId) {
+      actionId == pushRejectInviteActionId ||
+      actionId == pushDeclineCallActionId) {
     // Android and iOS run these in the notification-action isolate; on
     // Windows and macOS they arrive here, in the running app.
     if (onAction != null) onAction(normalised);
@@ -1498,7 +1503,11 @@ void routePushNotificationResponse(
     if (onMarkRead != null) onMarkRead(data);
     return;
   }
-  if (actionId == null || actionId.isEmpty) onOpen(data);
+  if (actionId == null ||
+      actionId.isEmpty ||
+      actionId == pushAnswerCallActionId) {
+    onOpen(data);
+  }
 }
 
 /// [response] with the Windows toast conventions undone, so every platform

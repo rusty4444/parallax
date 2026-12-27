@@ -37,6 +37,8 @@ import '../../l10n/app_localizations.dart';
 import '../../message_copy_targets.dart';
 import '../../push_notifications.dart';
 import '../android_auto/android_auto_platform.dart';
+import '../call/call_integration.dart';
+import '../chat_lock/chat_lock_store.dart';
 import 'matrix_push_projection.dart';
 import 'notification_media.dart';
 import 'notification_model.dart';
@@ -363,6 +365,13 @@ class BackgroundPushResolver {
       final isDirect = client.directChats.values.any(
         (rooms) => rooms.contains(room.id),
       );
+      try {
+        await ChatLockStore.shared.bindAccount(
+          jsonEncode([homeserver.toString(), binding.userId]),
+        );
+      } catch (_) {
+        // Best effort: unreadable prefs never block push rendering.
+      }
       return await projectPushEvent(
         event: event,
         room: room,
@@ -557,6 +566,14 @@ Future<void> handleBackgroundNotificationAction(
     );
     return;
   }
+  if (response.actionId == pushDeclineCallActionId) {
+    await _declineCallInBackground(
+      response,
+      environment: environment,
+      bindingStore: bindingStore,
+    );
+    return;
+  }
   if (response.actionId == pushAcceptInviteActionId ||
       response.actionId == pushRejectInviteActionId) {
     await _decideInviteInBackground(
@@ -631,6 +648,35 @@ Future<void> handleBackgroundNotificationAction(
     registrationId: registrationId,
     statusLine: quickReplyPendingLine,
   );
+}
+
+/// Decline pressed on a call notification (Android fallback or iOS banner).
+/// Stops ringing and hands the MSC4310 decline to the running main isolate.
+Future<void> _declineCallInBackground(
+  NotificationResponse response, {
+  required BackgroundPushEnvironment? environment,
+  required PushStateStore bindingStore,
+}) async {
+  final data = decodeNotificationPayload(response.payload);
+  if (data == null) return;
+  final roomId = data['room_id'];
+  final registrationId = data['registration_id'];
+  if (roomId is! String ||
+      registrationId is! String ||
+      !roomId.startsWith('!')) {
+    return;
+  }
+  final env = environment ?? BackgroundPushEnvironment.production();
+  try {
+    await (await env.surface()).cancel(callNotificationId(roomId));
+  } catch (_) {}
+  try {
+    await CallIntegration.dismissIncomingCall(roomId: roomId);
+  } catch (_) {}
+  final handoff = await env.handOff(handoffKindDeclineCall, data);
+  if (handoff != HandoffResult.unavailable) return;
+  // Verify the binding matches before ignoring without a main isolate.
+  PushBackgroundBinding.parse(await bindingStore.read());
 }
 
 /// Accept or Reject on an invitation. The running client joins or leaves;

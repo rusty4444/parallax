@@ -25,6 +25,7 @@ class IncomingCall {
     required this.expiresAt,
     this.audioOnly = false,
     this.senderAvatar,
+    this.isLocked = false,
   });
 
   final String roomId;
@@ -37,6 +38,10 @@ class IncomingCall {
   final DateTime expiresAt;
   final bool audioOnly;
   final Uri? senderAvatar;
+
+  /// True when the room is protected by Chat Lock (caller details stay hidden
+  /// until unlocked).
+  final bool isLocked;
 }
 
 /// Client preferences that shape the widget URL.

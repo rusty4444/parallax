@@ -11,7 +11,6 @@ import '../../chat_backend.dart';
 import 'call_features.dart';
 import 'call_memberships.dart';
 import 'call_screen.dart';
-import 'widget_capabilities.dart';
 
 /// Rebuilds when the room's MatrixRTC membership changes or a membership
 /// expires.
@@ -284,8 +283,7 @@ class _CallTimelineBodyState extends State<CallTimelineBody> {
   bool get _audio => widget.content['m.call.intent'] == 'audio';
 
   DateTime? get _ringExpiry {
-    if (!rtcNotificationTypes.contains(widget.eventType) ||
-        widget.content['notification_type'] != 'ring') {
+    if (!isRingNotificationEvent(widget.eventType, widget.content)) {
       return null;
     }
     return rtcNotificationExpiry(widget.content, originServerTs: widget.time);

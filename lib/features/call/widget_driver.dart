@@ -104,6 +104,7 @@ class CallWidgetDriver {
     this.onHangup,
     this.onClose,
     this.onAlwaysOnScreen,
+    this.onDeviceMuteChanged,
     this.requestTimeout = const Duration(seconds: 10),
     this.maxPendingRequests = 100,
   });
@@ -117,6 +118,7 @@ class CallWidgetDriver {
   final void Function()? onHangup;
   final void Function()? onClose;
   final void Function(bool value)? onAlwaysOnScreen;
+  final void Function(bool audioMuted)? onDeviceMuteChanged;
   final Duration requestTimeout;
   final int maxPendingRequests;
 
@@ -185,6 +187,17 @@ class CallWidgetDriver {
     }
   }
 
+  /// Asks Element Call to mute or unmute the local microphone (used from
+  /// Android picture-in-picture controls).
+  Future<void> setAudioMuted(bool muted) async {
+    if (_disposed) return;
+    try {
+      await _request('io.element.device_mute', {'audio_enabled': !muted});
+    } catch (_) {
+      // Best effort; native AudioManager microphone mute still applies.
+    }
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -248,9 +261,16 @@ class CallWidgetDriver {
       case 'set_always_on_screen':
         _reply(request, const {});
         onAlwaysOnScreen?.call(data['value'] == true);
-      case 'io.element.device_mute' ||
-          'io.element.tile_layout' ||
-          'io.element.spotlight_layout':
+      case 'io.element.device_mute':
+        _reply(request, const {});
+        final audioEnabled = data['audio_enabled'];
+        final audioMuted = data['audio_muted'];
+        if (audioEnabled is bool) {
+          onDeviceMuteChanged?.call(!audioEnabled);
+        } else if (audioMuted is bool) {
+          onDeviceMuteChanged?.call(audioMuted);
+        }
+      case 'io.element.tile_layout' || 'io.element.spotlight_layout':
         _reply(request, const {});
       default:
         final name = action.length > 80 ? action.substring(0, 80) : action;

@@ -26,6 +26,14 @@ const rtcNotificationTypes = {
   'm.rtc.notification',
 };
 
+/// All MatrixRTC call ring/notification event types, including MSC4075
+/// `m.call.notify` / `org.matrix.msc4075.call.notify`.
+const allCallNotifyTypes = {
+  ...rtcNotificationTypes,
+  'm.call.notify',
+  'org.matrix.msc4075.call.notify',
+};
+
 /// MatrixRTC decline event types (MSC4310).
 const rtcDeclineTypes = {'org.matrix.msc4310.rtc.decline', 'm.rtc.decline'};
 
@@ -95,7 +103,7 @@ Set<String> elementCallAllowedCapabilities({
   };
 }
 
-const _legacyNotifyTypes = ['org.matrix.msc4075.call.notify'];
+const _legacyNotifyTypes = ['org.matrix.msc4075.call.notify', 'm.call.notify'];
 
 /// Grants exactly the requested capabilities that are on the allow-list.
 Set<String> negotiateCapabilities(

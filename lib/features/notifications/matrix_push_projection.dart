@@ -2,9 +2,11 @@
 // by the live (main isolate) and background resolvers.
 import 'package:matrix/matrix.dart' as matrix;
 
+import '../../client_caches.dart';
 import '../../l10n/app_localizations.dart';
 import '../../timeline_kinds.dart' show chatThemeEventType;
 
+import '../chat_lock/chat_lock_store.dart';
 import 'notification_content.dart';
 import 'notification_media.dart';
 import 'notification_model.dart';
@@ -135,6 +137,11 @@ Future<ResolvedPushEvent> projectPushEvent({
     now: now,
   );
   if (description == null) throw const UndescribablePushEvent();
+  if (description.kind == NotifiableEventKind.call &&
+      description.ringing &&
+      room.pushRuleStateCached == matrix.PushRuleState.dontNotify) {
+    throw const SilentPushEvent();
+  }
   final missingMentions = room.mentionsMissingLocally(description.text);
   if (missingMentions.isNotEmpty) {
     try {
@@ -172,7 +179,10 @@ Future<ResolvedPushEvent> projectPushEvent({
     roomName: roomName,
     isDirect: isDirect,
     roomAvatarPath: roomAvatarPath,
-    ringing: description.ringing && isDirect,
+    ringing: description.ringing && (isDirect || description.mentionsMe),
+    audioOnly: description.audioOnly,
+    ringExpiresAt: description.ringExpiresAt,
+    isLocked: ChatLockStore.shared.isLocked(room.id),
     line: NotificationLine(
       eventId: event.eventId,
       senderId: event.senderId,
