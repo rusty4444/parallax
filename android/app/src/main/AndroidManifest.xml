@@ -30,9 +30,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Call integration: self-managed Telecom calls and full-screen ringing. -->
+    <!-- Call integration: self-managed Telecom calls, full-screen ringing,
+         vibration and ongoing-call foreground service. -->
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:label="Parallax"
         android:name=".ParallaxApplication"
@@ -172,8 +175,17 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
             android:exported="false" />
-        <!-- Call integration: self-managed Telecom connection service and the
-             incoming-call decline action. -->
+        <!-- Call integration: self-managed Telecom connection service,
+             lock-screen incoming-call UI, ongoing-call foreground service and
+             notification/PiP actions. -->
+        <activity
+            android:name=".IncomingCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/NormalTheme" />
         <service
             android:name=".ParallaxConnectionService"
             android:exported="true"
@@ -182,8 +194,15 @@
                 <action android:name="android.telecom.ConnectionService" />
             </intent-filter>
         </service>
+        <service
+            android:name=".OngoingCallService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall" />
         <receiver
             android:name=".CallDeclineReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".CallActionReceiver"
             android:exported="false" />
         <!-- Decrypted notification image previews (cache/notification_media)
              for MessagingStyle; Android grants the system UI read access to

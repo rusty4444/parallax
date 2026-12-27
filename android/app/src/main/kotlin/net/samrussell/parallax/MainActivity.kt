@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -84,6 +85,19 @@ class MainActivity : FlutterFragmentActivity() {
         handleIncomingIntent(intent)
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        CallIntegration.onUserLeaveHint(this)
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        CallIntegration.onPipModeChanged(isInPictureInPictureMode)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val secureWindow = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "parallax/secure_window")
@@ -150,9 +164,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
         intentChannel = channel
         SharedIntentStore.listener = { channel.invokeMethod("pending", null) }
-        // Call integration (PiP, audio routing, incoming-call notification) is
-        // activity-scoped because picture-in-picture needs the activity.
-        CallIntegration.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Call integration is attached at engine creation (BackgroundConnection.kt)
+        // so it stays available when MainActivity is closed; bind this activity
+        // for picture-in-picture while it is alive.
+        CallIntegration.attachActivity(this)
         systemBarsChannel = SystemBars.register(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
@@ -172,12 +187,13 @@ class MainActivity : FlutterFragmentActivity() {
         }
         permissionRequests.clear()
         SharedIntentStore.listener = null
-        CallIntegration.unregister()
+        CallIntegration.detachActivity(this)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        if (CallIntegration.handleMainActivityIntent(applicationContext, intent)) return
         val app = applicationContext
         when (intent.action) {
             Intent.ACTION_VIEW -> {
@@ -241,8 +257,14 @@ class ParallaxUnifiedPushService : UnifiedPushService() {
     override fun getEngine(context: Context): FlutterEngine {
         val engine = FlutterEngine(context)
         VideoTools.register(context.applicationContext, engine.dartExecutor.binaryMessenger)
-        // Lets the push entrypoint lay notifications out for Android Auto.
+        // Lets the push entrypoint lay notifications out for Android Auto and
+        // raise native CallStyle/Telecom incoming call alerts while closed.
         AndroidAuto.attachStateOnly(engine.dartExecutor.binaryMessenger)
+        CallIntegration.attachEngine(
+            context.applicationContext,
+            engine.dartExecutor.binaryMessenger,
+            isMainEngine = false,
+        )
         val bundlePath = FlutterInjector.instance().flutterLoader().findAppBundlePath()
         engine.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(

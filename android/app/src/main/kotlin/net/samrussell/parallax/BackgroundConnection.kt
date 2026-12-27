@@ -43,6 +43,7 @@ object ParallaxEngine {
         TranslationTools.register(app, engine.dartExecutor.binaryMessenger)
         SpeechTools.register(app, engine.dartExecutor.binaryMessenger)
         ShakeDetector.register(app, engine.dartExecutor.binaryMessenger)
+        CallIntegration.attachEngine(app, engine.dartExecutor.binaryMessenger, isMainEngine = true)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ID, engine)
         return engine
