@@ -1,0 +1,2615 @@
+# Parallax L10n UI String Inventory
+# Scope: lib/ excluding lib/features/call/**, lib/l10n/**, lib/features/home/about_screen.dart, and release notes in whats_new.dart
+# Files with UI strings: 198
+# Total UI string occurrences: 2278
+#
+# Summary by area (prefix):
+#   accounts                2 files     5 strings
+#   app_fonts               2 files    36 strings
+#   appearance              2 files    15 strings
+#   bug_report              2 files    17 strings
+#   catch_up                2 files     8 strings
+#   chat_export             2 files    20 strings
+#   chat_lock               2 files    13 strings
+#   composer                4 files    19 strings
+#   core                    3 files    18 strings
+#   directory               3 files    47 strings
+#   file_preview            4 files    19 strings
+#   gif                     2 files    15 strings
+#   home                   14 files   174 strings
+#   inbox                   1 files    79 strings
+#   link_previews           3 files    12 strings
+#   live_location           4 files    28 strings
+#   login                   1 files    32 strings
+#   media                   9 files    98 strings
+#   message_fonts           2 files    11 strings
+#   message_history         1 files     6 strings
+#   message_requests        2 files    13 strings
+#   notifications           4 files    34 strings
+#   packs                   4 files    63 strings
+#   platform                4 files    45 strings
+#   polls                   7 files    81 strings
+#   qr_login                4 files    55 strings
+#   reactions               9 files    83 strings
+#   reminders               3 files    12 strings
+#   retention               2 files    15 strings
+#   rich_timeline           6 files    30 strings
+#   room                   14 files   238 strings
+#   rooms_admin            19 files   243 strings
+#   saved                   7 files    89 strings
+#   scheduled               4 files    24 strings
+#   security                8 files   158 strings
+#   settings                8 files   228 strings
+#   spaces_admin            7 files    93 strings
+#   stories                 4 files    17 strings
+#   threads                 4 files    28 strings
+#   timeline                5 files    11 strings
+#   transcription           2 files     5 strings
+#   translation             1 files    10 strings
+#   user_status             2 files    10 strings
+#   widgets_host            3 files    21 strings
+
+=== AREA: accounts (key prefix: accounts_*) ===
+FILE: lib/features/accounts/account_switcher.dart (2)
+  L35    [Text(] Accounts
+  L74    [Text(] Add account
+FILE: lib/features/accounts/accounts_hooks.dart (3)
+  L23    [Text(] Switch or add account
+  L26    [Text(expr)] Sign in to another Matrix account
+  L27    [Text(expr)] $count accounts on this device
+
+=== AREA: app_fonts (key prefix: app_fonts_*) ===
+FILE: lib/features/app_fonts/app_font_picker.dart (2)
+  L61    [Text(] Font
+  L66    [Text(] Used on every screen of Parallax. Messages sent in a message font keep it.
+FILE: lib/features/app_fonts/app_fonts.dart (34)
+  L47    [label:] Space Grotesk
+  L48    [description:] Parallax’s own font
+  L57    [label:] System
+  L57    [description:] Your device’s own font
+  L60    [label:] Figtree
+  L61    [description:] Clean and friendly
+  L67    [label:] Outfit
+  L68    [description:] Geometric and modern
+  L74    [label:] Manrope
+  L75    [description:] Crisp and open
+  L81    [label:] Karla
+  L82    [description:] Quirky grotesque
+  L88    [label:] Nunito
+  L89    [description:] Soft and rounded
+  L95    [label:] Quicksand
+  L96    [description:] Light and rounded
+  L102   [label:] Josefin Sans
+  L103   [description:] Elegant and vintage
+  L109   [label:] Atkinson Hyperlegible
+  L110   [description:] Made for low-vision readers
+  L116   [label:] Lexend
+  L117   [description:] Wide and easy to read
+  L123   [label:] Lora
+  L124   [description:] Calligraphic serif
+  L130   [label:] Libre Baskerville
+  L131   [description:] Classic book serif
+  L137   [label:] Bitter
+  L138   [description:] Sturdy slab serif
+  L144   [label:] JetBrains Mono
+  L145   [description:] Monospaced, like code
+  L151   [label:] Comic Neue
+  L152   [description:] Casual comic lettering
+  L158   [label:] Caveat
+  L159   [description:] Handwritten
+
+=== AREA: appearance (key prefix: appearance_*) ===
+FILE: lib/features/appearance/bubble_colours_screen.dart (10)
+  L73    [Text(] Couldn’t save the colours. Try again.
+  L89    [Text(] Bubble colours
+  L96    [Text(] Reset
+  L104   [Text(] For ${widget.roomName}. Colours sync across your devices.
+  L114   [Text(] Your messages
+  L119   [Text(] Their messages
+  L127   [Text(] Bubble
+  L141   [Text(] Text
+  L144   [Text(] Automatic picks black or white, whichever reads best.
+  L209   [Text(] 9:41 am
+FILE: lib/features/appearance/colour_picker.dart (5)
+  L191   [label:] Hue
+  L201   [label:] Saturation
+  L211   [label:] Brightness
+  L225   [labelText:] Hex colour
+  L226   [hintText:] #0A7CFF
+
+=== AREA: bug_report (key prefix: bug_report_*) ===
+FILE: lib/features/bug_report/bug_report_hooks.dart (4)
+  L122   [Text(] Report a problem
+  L123   [Text(] Describe an issue and attach sanitised logs
+  L163   [Text(] Shake to report a problem
+  L164   [Text(] Open the report screen when you shake the phone
+FILE: lib/features/bug_report/bug_report_screen.dart (13)
+  L78    [text:] Parallax problem report
+  L84    [Text(] Couldn’t prepare the report.
+  L96    [Text(] Report copied to clipboard.
+  L108   [Text(] Report a problem
+  L119   [labelText:] What went wrong?
+  L120   [hintText:] Describe the problem and steps to reproduce it…
+  L128   [Text(] Include diagnostic logs
+  L130   [Text(] Sanitised on your device — tokens, passwords and keys are redacted.
+  L139   [Text(] ${_showLogs ? 
+  L152   [SelectableText(expr)] (no logs captured yet)
+  L166   [label(expr)] Preparing…
+  L166   [label(expr)] Share report
+  L175   [Text(] Copy report
+
+=== AREA: catch_up (key prefix: catch_up_*) ===
+FILE: lib/features/catch_up/catch_up_hooks.dart (1)
+  L81    [Text(] Catch up on $unread unread messages
+FILE: lib/features/catch_up/catch_up_sheet.dart (7)
+  L60    [Text(] Catch up · $roomName
+  L72    [Text(] Summarised on your device. Nothing was sent to a server.
+  L77    [Text(] ${s.messageCount} unread messages from ${s.senderCount} ${s.senderCount == 1 ? 
+  L84    [Text(] Most active: ${s.topSenders.map((e) => 
+  L91    [Text(] ${s.mediaCount} media · ${s.linkCount} links shared
+  L106   [Text(] No mentions, questions or polls — just conversation.
+  L148   [text:] ${item.sender}: 
+
+=== AREA: chat_export (key prefix: chat_export_*) ===
+FILE: lib/features/chat_export/chat_export_hooks.dart (2)
+  L19    [Text(] Export chat
+  L20    [Text(] Save the conversation as text, HTML or ZIP
+FILE: lib/features/chat_export/chat_export_screen.dart (18)
+  L45    [Text(] Export is unencrypted
+  L47    [Text(] The exported file is plaintext and is no longer end-to-end encrypted. Anyone who gets the file can read it. Continue?
+  L53    [Text(] Cancel
+  L58    [Text(] Export
+  L77    [_error=] No messages to export.
+  L130   [_error=] Couldn’t export the chat. Try again.
+  L142   [Text(] Export chat
+  L149   [Text(] Export ${widget.roomName} as a file you can save or share.
+  L153   [Text(] Format
+  L163   [Text(] Plain text (.txt)
+  L171   [Text(] Styled HTML (.html)
+  L179   [Text(] ZIP with media (.zip)
+  L183   [Text(] Includes up to 50 photos, videos and files
+  L191   [Text(] Messages
+  L202   [Text(] Last $count
+  L224   [Text(] Exports are unencrypted plaintext. Keep the file safe — anyone who gets it can read the conversation.
+  L240   [label(expr)] Exporting…
+  L240   [label(expr)] Export chat
+
+=== AREA: chat_lock (key prefix: chat_lock_*) ===
+FILE: lib/features/chat_lock/chat_lock_gate.dart (8)
+  L105   [_error=] Biometric unlock failed. Use your PIN.
+  L121   [_error=] Wrong PIN. Try again.
+  L153   [Text(] This chat is locked
+  L158   [label:] Unlock with biometrics
+  L174   [labelText:] PIN
+  L182   [label(expr)] Unlocking…
+  L182   [label(expr)] Unlock
+  L189   [Text(] Set up an app lock PIN in Settings → Security to lock chats.
+FILE: lib/features/chat_lock/chat_lock_hooks.dart (5)
+  L76    [Text(expr)] Chat locked
+  L76    [Text(expr)] Lock chat
+  L79    [Text(expr)] Preview hidden; unlock to read
+  L80    [Text(expr)] Require biometrics or your PIN to open
+  L89    [Text(] Set up an app lock PIN in Settings → Security first.
+
+=== AREA: composer (key prefix: composer_*) ===
+FILE: lib/features/composer/chat_effects.dart (6)
+  L50    [description:] Sends the given message with confetti
+  L58    [description:] Sends the given message with fireworks
+  L66    [description:] Sends the given message with rainfall
+  L74    [description:] Sends the given message with snowfall
+  L82    [description:] Sends the given message with a space themed effect
+  L90    [description:] Sends the given message with hearts
+FILE: lib/features/composer/chat_effects_preferences.dart (4)
+  L114   [Text(] Couldn’t save this setting.
+  L128   [Eyebrow(] Chat effects
+  L142   [Text(] Show chat effects
+  L144   [Text(] Play animations such as confetti when a message like /confetti or 🎉 arrives. Off while your device’s reduce motion setting is on.
+FILE: lib/features/composer/formatting_toolbar.dart (8)
+  L165   [_error=] Enter a valid link starting with https://, http:// or mailto:.
+  L176   [Text(expr)] Edit link
+  L176   [Text(expr)] Create a link
+  L184   [labelText:] Text
+  L194   [labelText:] Link
+  L210   [Text(] Remove link
+  L214   [Text(] Cancel
+  L216   [Text(] Save
+FILE: lib/features/composer/slash_commands.dart (1)
+  L180   [label:] /${command.name} ${command.args}
+
+=== AREA: core (key prefix: core_*) ===
+FILE: lib/main.dart (12)
+  L377   [_pushError=] Push notifications are unavailable: local notification storage could not be cleared. Push stays off. Retry to enable notification settings.
+  L406   [_startupError=] Could not initialize local Matrix storage or encryption. Try again; if this continues, check device storage and permissions.
+  L496   [_pushError=] Push cleanup failed. Retry before enabling push or signing out; you may need to remove this device’s pusher on your homeserver.
+  L587   [_pushError=] This notification\u2019s room is not joined or is unavailable.
+  L623   [_pushError=] Could not open the notification’s room. Try again.
+  L631   [_pushError=] Could not resolve the notification’s room. Refresh and retry.
+  L798   [title:] Parallax
+  L822   [Text(] Retry notifications
+  L886   [Text(] Parallax
+  L928   [Text(] Couldn’t start Parallax
+  L939   [Text(expr)] Something went wrong.
+  L946   [label:] Try again
+FILE: lib/matrix_backend.dart (5)
+  L446   [_error=] Sign in again to reconnect the existing Matrix session.
+  L634   [_error=] The encrypted outbox could not be opened. No saved messages were replaced.
+  L1095  [_error=] Could not initialise local Matrix storage or encryption.
+  L4635  [body(expr)] Message removed
+  L4637  [body(expr)] 🔒 Unable to decrypt this message
+FILE: lib/widgets.dart (1)
+  L13    [label:] Parallax
+
+=== AREA: directory (key prefix: directory_*) ===
+FILE: lib/directory_screen.dart (13)
+  L81    [_error=] Couldn’t search this server’s public rooms.
+  L110   [Text(] Couldn’t load more rooms.
+  L136   [Text(] Couldn’t join this room.
+  L161   [tooltip:] Back
+  L168   [Text(] Explore rooms
+  L184   [Eyebrow(] Public room directory
+  L190   [hintText:] Search published rooms
+  L196   [Text(] Searches public rooms on your homeserver. Private rooms and encrypted messages are not indexed here.
+  L217   [Text(] No public rooms found.
+  L230   [Text(expr)] Loading…
+  L230   [Text(expr)] Load more
+  L266   [Text(] ${room.members} members
+  L287   [tooltip:] Join ${room.name}
+FILE: lib/space_browser_screen.dart (26)
+  L160   [_error=] Couldn’t load this Space. Try again.
+  L195   [_error=] Couldn’t load more rooms. Try again.
+  L207   [Text(] This Space is already open in the current path.
+  L256   [Text(] Couldn’t join this room. Your server may require an invitation.
+  L344   [Text(] Leave this Space?
+  L346   [Text(] You will leave the Space itself. Rooms you joined through it stay in your chat list until you leave them too.
+  L352   [Text(] Cancel
+  L356   [Text(] Leave Space
+  L371   [Text(] Couldn’t leave this Space.
+  L388   [Text(expr)] Spaces
+  L388   [Text(expr)] Browse Space
+  L392   [tooltip:] New space
+  L398   [tooltip:] Manage rooms
+  L409   [tooltip:] Space settings
+  L422   [tooltip:] Leave Space
+  L427   [tooltip:] Refresh
+  L435   [Text(] Account changed. Reopen Spaces.
+  L438   [Text(] Spaces are unavailable for this account.
+  L455   [Text(] Retry
+  L466   [Text(expr)] No joined Spaces yet. Create one, or join a Space from the room directory to browse its rooms.
+  L467   [Text(expr)] No joined Spaces yet. Join a Space from the room directory to browse its rooms.
+  L468   [Text(expr)] No accessible rooms in this Space.
+  L500   [Text(expr)] Joining…
+  L502   [Text(expr)] Open
+  L503   [Text(expr)] Join
+  L515   [Text(] Load more
+FILE: lib/user_directory_screen.dart (8)
+  L109   [_error=] Couldn’t search the user directory. Try again.
+  L126   [Text(] Find people
+  L138   [labelText:] Name or Matrix user ID
+  L148   [Text(] Account changed. Reopen the directory.
+  L151   [Text(] User search is unavailable for this account.
+  L164   [Text(] Retry
+  L172   [Text(expr)] Search your server’s user directory.
+  L173   [Text(expr)] No people found. Try a full Matrix user ID.
+
+=== AREA: file_preview (key prefix: file_preview_*) ===
+FILE: lib/features/file_preview/document_page.dart (4)
+  L144   [Text(] Opening preview…
+  L161   [Text(] Couldn’t load this file.
+  L166   [Text(] Check your connection and try again.
+  L172   [Text(] Retry
+FILE: lib/features/file_preview/document_view.dart (7)
+  L68    [Text(] This preview shows the start of the file. Save or share it to see the rest.
+  L404   [Text(] Slide $number
+  L487   [Text(] ${rows.length - shown.length} more rows
+  L547   [Text(expr)] Sheet ${index + 1}
+  L654   [Text(] Cell ${columnLetters(column)}${_rowNumber(row)}
+  L660   [Text(] Copy
+  L730   [Text(] This sheet is empty.
+FILE: lib/features/file_preview/inline_document_preview.dart (3)
+  L171   [label(expr)] Loading preview
+  L172   [label(expr)] Preview of ${MediaInfo.fromEntry(ctx.entry).name}
+  L286   [text:] \n
+FILE: lib/features/file_preview/pdf_view.dart (5)
+  L134   [Text(] Retry
+  L152   [Text(] Opening PDF…
+  L452   [Text(] ${page + 1} / ${document.pageCount}
+  L576   [label:] $label of ${widget.pageCount}
+  L605   [Text(expr)] Couldn’t draw $label. Tap to retry.
+
+=== AREA: gif (key prefix: gif_*) ===
+FILE: lib/features/gif/gif_hooks.dart (2)
+  L22    [label:] Animated emoji
+  L97    [Text(] Couldn’t send this GIF.
+FILE: lib/features/gif/gif_picker.dart (13)
+  L78    [_error=] The GIF catalogue isn’t available in this build.
+  L111   [Text(] GIF artwork licenses
+  L116   [SelectableText(] Animated Noto Emoji by Google and the Noto Emoji contributors, licensed under CC BY 4.0.\n\n${noto.isEmpty ? 
+  L119   [SelectableText(expr)] Animated Fluent Emoji by Microsoft, licensed under the MIT License.\n\n$fluent
+  L128   [Text(] Close
+  L152   [Eyebrow(] Animated emoji
+  L155   [Text(] ${results.length} reactions
+  L172   [hintText:] Search animated emoji
+  L181   [tooltip:] Clear search
+  L220   [Text(] Tap to send · works offline
+  L229   [Text(] Noto CC BY 4.0 · Fluent MIT
+  L274   [Text(] No reactions match “${_query.trim()}”.
+  L294   [label:] GIF: ${gif.label}
+
+=== AREA: home (key prefix: home_*) ===
+FILE: lib/features/home/app_lock/app_lock_gate.dart (9)
+  L186   [_error=] Couldn’t sign out. Check your connection and try again.
+  L217   [Text(] Parallax is locked
+  L263   [Text(] Forgot PIN?
+  L304   [Text(expr)] This device is being removed
+  L304   [Text(expr)] Forgot your PIN?
+  L313   [Text(] You’ll need to sign in again and create a new PIN to proceed. Make sure you have your recovery key so you can read encrypted history afterwards.
+  L321   [Text(expr)] Signing out…
+  L321   [Text(expr)] Sign out
+  L326   [Text(] Cancel
+FILE: lib/features/home/app_lock/app_lock_settings_screen.dart (22)
+  L27    [title:] Enter your current PIN
+  L54    [Text(] Allow biometric unlock
+  L56    [Text(] Save yourself some time and use biometric unlock to open the app each time.
+  L62    [Text(] I’d rather use PIN
+  L66    [Text(] Allow biometric unlock
+  L78    [Text(] Remove PIN?
+  L79    [Text(] Are you sure you want to remove PIN?
+  L83    [Text(] Cancel
+  L87    [Text(] Remove
+  L100   [eyebrow:] Privacy & security
+  L101   [title:] Screen lock
+  L105   [Text(] Lock Parallax to add extra security to your chats. Choose something memorable: if you forget this PIN, you’ll be signed out.
+  L113   [label:] Set up PIN
+  L121   [footer:] Parallax locks after two minutes in the background. After ${AppLockConfig.maxAttempts} wrong PINs you are signed out.
+  L126   [Text(] Change PIN
+  L132   [Text(] Allow biometric unlock
+  L139   [Text(] Biometric unlock wasn’t confirmed.
+  L151   [Text(] Remove PIN
+  L234   [title(expr)] Choose PIN
+  L234   [title(expr)] Confirm PIN
+  L279   [subtitle(expr)] Your PIN keeps Parallax private.
+  L313   [tooltip:] Back
+FILE: lib/features/home/app_lock/pin_pad.dart (1)
+  L79    [label:] ${_pin.length} of ${AppLockConfig.pinLength} digits entered
+FILE: lib/features/home/blocked_users_screen.dart (11)
+  L42    [Text(] Unblock user
+  L43    [Text(] You’ll be able to see all messages from $userId again.
+  L47    [Text(] Cancel
+  L51    [Text(] Unblock
+  L64    [Text(] Couldn’t unblock this user.
+  L83    [eyebrow:] Privacy
+  L84    [title:] Blocked users
+  L89    [footer:] Blocked users can’t message you and their messages are hidden. Block someone from their profile in a room.
+  L95    [Text(] You have no blocked users
+  L107   [Text(expr)] Unblocking…
+  L107   [Text(expr)] Unblock
+FILE: lib/features/home/notification_settings_screen.dart (24)
+  L87    [_error=] Couldn’t load notification settings.
+  L105   [Text(] An error occurred while updating the notification setting.
+  L134   [Text(expr)] On direct chats, notify me for
+  L135   [Text(expr)] On group chats, notify me for
+  L141   [Text(] All messages
+  L145   [Text(] Mentions and keywords only
+  L147   [Text(] In encrypted chats your homeserver can’t see mentions, so you may not be notified for some of them.
+  L177   [Text(] Enable notifications on this device
+  L204   [eyebrow:] Stay in the loop
+  L205   [title:] Notifications
+  L209   [title:] This device
+  L224   [Text(expr)] Unavailable
+  L227   [Text(] Retry
+  L239   [Text(] Configuration mismatch
+  L241   [Text(] Encrypted and unencrypted chats currently use different settings. Choosing a mode below applies it to both.
+  L249   [title:] Notify me for
+  L251   [footer:] These rules are saved to your account, so they apply on all your devices.
+  L256   [Text(] Direct chats
+  L263   [Text(] Group chats
+  L272   [title:] Mentions
+  L276   [Text(] Mentions of @room
+  L291   [title:] Additional settings
+  L295   [Text(] Invitations
+  L308   [Text(] Audio and video calls
+FILE: lib/features/home/profile_screen.dart (20)
+  L110   [_error=] Couldn’t load your profile. Check your connection.
+  L213   [eyebrow:] Account
+  L214   [title:] Profile
+  L223   [Text(expr)] Profile unavailable
+  L226   [Text(] Retry
+  L248   [Text(] Change photo
+  L254   [Text(] Remove photo
+  L264   [labelText:] Display name
+  L266   [tooltip:] Save display name
+  L278   [Text(] Matrix ID
+  L281   [tooltip:] Copy Matrix ID
+  L295   [title:] Account
+  L299   [footer(expr)] Your account is managed by your provider. Change your password, email and sessions there.
+  L303   [footer(expr)] Your homeserver does not allow password changes here.
+  L308   [Text(] Manage account
+  L318   [Text(] Change password
+  L376   [Text(] Change password
+  L396   [Text(] Your other sessions stay signed in.
+  L405   [Text(] Cancel
+  L411   [Text(] Change password
+FILE: lib/features/home/room_list_filters.dart (10)
+  L135   [title:] No chats in this Space yet
+  L136   [subtitle:] Chats you join in this Space will appear here.
+  L142   [title:] You don’t have chats for this selection
+  L148   [title:] Congrats! You don’t have any unread messages!
+  L152   [title:] You don’t have any DMs yet
+  L156   [title:] You’re not in any room yet
+  L160   [title:] You don’t have favourite chats yet
+  L162   [subtitle:] You can add a chat to your favourites from its long-press menu.
+  L165   [title:] You don’t have any low priority chats yet
+  L169   [title:] You don’t have any pending invites
+FILE: lib/features/home/room_list_menu.dart (6)
+  L98    [Text(] Room actions
+  L195   [Text(] Leave ${room.name}?
+  L198   [Text(expr)] Are you sure you want to leave this conversation? This conversation is not public and you won’t be able to rejoin without an invite.
+  L201   [Text(expr)] You will no longer see new messages in this room. You may need another invitation to rejoin.
+  L207   [Text(] Cancel
+  L211   [Text(] Leave
+FILE: lib/features/home/room_list_tile.dart (10)
+  L140   [Text(] INVITE
+  L152   [message:] Mentioned
+  L174   [Text(expr)] ${room.unread}
+  L203   [message:] Broadcast channel
+  L208   [message:] Message not sent
+  L213   [message:] Notifications muted
+  L307   [Text(] Decline
+  L311   [Text(] Accept
+  L406   [label:] Copy code $code
+  L431   [Text(] Copy ‘$code’
+FILE: lib/features/home/sessions_screen.dart (28)
+  L66    [_error=] Couldn’t load your sessions.
+  L99    [Text(] Rename session
+  L104   [labelText:] Session name
+  L109   [Text(] Cancel
+  L114   [Text(] Save
+  L151   [Text(expr)] Sign out ${sessions.single.label}?
+  L151   [Text(expr)] Sign out others?
+  L155   [Text(expr)] This session will be signed out and lose access to encrypted messages unless its keys are backed up.
+  L157   [Text(expr)] All ${sessions.length} other sessions will be signed out.
+  L162   [Text(] Cancel
+  L166   [Text(] Sign out
+  L181   [title:] Confirm it’s you
+  L182   [message:] Enter your account password to sign out sessions.
+  L183   [action:] Sign out
+  L223   [tooltip:] Session options
+  L228   [Text(] Rename
+  L230   [Text(] Sign out
+  L243   [eyebrow:] Account
+  L244   [title:] Devices
+  L246   [tooltip:] Refresh sessions
+  L258   [Text(expr)] Unavailable
+  L261   [Text(] Retry
+  L269   [title:] Current session
+  L274   [title:] Other sessions
+  L276   [footer(expr)] Your account provider manages sign-outs; you’ll be taken to its page.
+  L278   [footer(expr)] Sign out any session you don’t recognise.
+  L281   [Text(] No other sessions
+  L290   [Text(] Sign out of all other sessions
+FILE: lib/features/home/settings_widgets.dart (5)
+  L35    [tooltip:] Back
+  L136   [Text(expr)] No email app found. Write to ${uri.path}.
+  L137   [Text(expr)] Couldn’t open ${uri.host.isEmpty ? uri : uri.host}.
+  L197   [labelText:] Password
+  L206   [Text(] Cancel
+FILE: lib/features/home/sign_out.dart (22)
+  L48    [Text(] Couldn’t sign out. Try again.
+  L99    [Text(] Cancel
+  L105   [Text(expr)] Sign out
+  L106   [Text(expr)] Sign out anyway
+  L174   [Text(] Delete account
+  L176   [Text(] Please confirm that you want to delete your account. This action cannot be undone.
+  L182   [Text(] Cancel
+  L190   [Text(] Delete
+  L210   [_error=] Your homeserver needs a different confirmation step. Delete your account from your provider’s account page instead.
+  L219   [_error=] Couldn’t delete your account. Check your password.
+  L255   [eyebrow:] Danger zone
+  L256   [title:] Delete account
+  L260   [text:] Deleting your account is 
+  L263   [text:] irreversible
+  L266   [text:] , it will:
+  L289   [footer:] Your account is managed by your provider, so it must be deleted there.
+  L294   [Text(] Open account page
+  L307   [Text(] Delete all my messages
+  L309   [Text(] Warning: future users may see incomplete conversations.
+  L323   [labelText:] Password
+  L340   [Text(expr)] Deleting…
+  L340   [Text(expr)] Delete account
+FILE: lib/features/home/space_switcher.dart (3)
+  L118   [label:] All chats
+  L127   [tooltip:] Long-press for Space options
+  L147   [label:] New space
+FILE: lib/features/home/whats_new.dart (3)
+  L101   [Text(] What’s new in $parallaxVersion
+  L110   [Text(] •  $note
+  L118   [Text(] Got it
+
+=== AREA: inbox (key prefix: inbox_*) ===
+FILE: lib/inbox_screen.dart (79)
+  L340   [Text(] Decline invite to ${room.name}?
+  L342   [Text(] You won’t be able to join unless you are invited again.
+  L347   [Text(] Cancel
+  L351   [Text(] Decline invite
+  L604   [Text(] Space
+  L609   [Text(] Explore rooms in this Space
+  L618   [Text(] Leave Space
+  L634   [Text(] Leave ${space.name}?
+  L636   [Text(] You will leave the Space itself. Rooms you joined through it stay in your chat list until you leave them too.
+  L642   [Text(] Cancel
+  L646   [Text(] Leave Space
+  L717   [Text(] New conversation
+  L723   [hintText:] @someone:example.org
+  L724   [labelText:] Matrix user ID
+  L730   [Text(] Cancel
+  L734   [Text(] Start chat
+  L1312  [Text(] Couldn’t jump to that message. Opening the room instead.
+  L1400  [title:] No matches yet
+  L1401  [subtitle:] Try another search.
+  L1416  [Eyebrow(] Chats
+  L1440  [Text(] Show all ${rooms.length} chats
+  L1452  [Eyebrow(] Message matches
+  L1465  [Text(] Type at least two characters to search messages.
+  L1480  [Text(] No matching messages.
+  L1495  [Text(] Try again
+  L1514  [Text(expr)] Loading…
+  L1514  [Text(expr)] Load more messages
+  L1578  [Text(expr)] Opening…
+  L1586  [Text(] In a thread
+  L1759  [Text(] Select a conversation
+  L1770  [Text(] Choose a chat from the list to start reading.
+  L1808  [Text(] Parallax
+  L1826  [Text(] Parallax
+  L1835  [Text(] YOUR SPACE TO CONNECT
+  L1849  [tooltip(expr)] Hide conversation search
+  L1850  [tooltip(expr)] Search conversations
+  L1861  [tooltip:] Create room
+  L1868  [tooltip(expr)] Hide options
+  L1868  [tooltip(expr)] Show options
+  L1880  [tooltip:] Settings
+  L2102  [title:] No chats in this folder yet
+  L2104  [subtitle:] Long-press a chat and choose Add to folder…, or long-press the folder tab to edit it.
+  L2114  [Text(] Room not created
+  L2122  [Text(expr)] Room creation not confirmed
+  L2123  [Text(expr)] Waiting for room acknowledgement…
+  L2126  [Text(] The request may already have created a room. Check the inbox; no second request will be sent. A late acknowledgement will be retained.
+  L2136  [Text(expr)] Waiting for room sync…
+  L2137  [Text(expr)] Room created
+  L2146  [Text(] Open created room
+  L2154  [tooltip:] Saved messages
+  L2182  [hintText:] Search people, rooms and messages
+  L2187  [tooltip:] Clear search
+  L2199  [Text(] Explore rooms
+  L2205  [Text(] Find people
+  L2210  [Text(] Spaces
+  L2268  [tooltip:] Clear filters
+  L2347  [Eyebrow(] The good stuff
+  L2354  [Text(] Messages
+  L2413  [Text(] Showing ${narrowing.join(
+  L2424  [Text(] Clear
+  L2478  [title(expr)] No matches yet
+  L2479  [title(expr)] No rooms found
+  L2481  [subtitle(expr)] Try another search.
+  L2483  [subtitle(expr)] Synced as ${widget.backend.userId ?? 
+  L2490  [Text(] Refresh rooms
+  L2497  [Text(] Clear filters
+  L2503  [Text(] Edit folder
+  L2550  [tooltip:] New conversation
+  L2556  [Text(] New chat
+  L2652  [Text(] Create room
+  L2661  [labelText:] Room name
+  L2665  [Text(] Encrypted room
+  L2668  [Text(expr)] Private room. Encryption cannot be disabled later.
+  L2669  [Text(expr)] Private room without end-to-end encryption.
+  L2680  [Text(] Cancel
+  L2686  [Text(] Create
+  L2760  [Text(expr)] 1 message request
+  L2761  [Text(expr)] $count message requests
+  L2841  [Text(] Searching…
+
+=== AREA: link_previews (key prefix: link_previews_*) ===
+FILE: lib/features/link_previews/link_preview_card.dart (1)
+  L123   [label:] Link preview: ${preview.title ?? preview.host}
+FILE: lib/features/link_previews/link_preview_hooks.dart (5)
+  L59    [title:] Link previews
+  L64    [Text(] Show link previews
+  L66    [Text(] Show the page title and image for links in messages. Your homeserver fetches the preview, not your phone.
+  L75    [Text(] Preview links in encrypted chats
+  L77    [Text(] Off by default. Turning this on lets your homeserver see the links in your encrypted messages.
+FILE: lib/features/link_previews/link_video_player.dart (6)
+  L221   [tooltip:] Close full screen video
+  L236   [tooltip:] Close full screen video
+  L479   [Text(] Couldn’t play this video. Open the link instead.
+  L498   [tooltip(expr)] Pause video
+  L498   [tooltip(expr)] Play video
+  L512   [tooltip:] Full screen video
+
+=== AREA: live_location (key prefix: live_location_*) ===
+FILE: lib/features/live_location/live_location_banner.dart (1)
+  L202   [Text(] Stop
+FILE: lib/features/live_location/live_location_hooks.dart (1)
+  L61    [label:] Share live location
+FILE: lib/features/live_location/live_location_view.dart (16)
+  L138   [Text(] Couldn’t stop sharing your live location. Check your connection and try again.
+  L166   [label(expr)] $name’s live location
+  L166   [label(expr)] $name’s last known location
+  L307   [label:] Show live location on the map
+  L455   [tooltip:] Stop sharing
+  L488   [Text(] Live location ended
+  L510   [Text(] No app could open this location.
+  L623   [tooltip:] Back
+  L629   [Text(] Live location
+  L713   [Eyebrow(] On the map
+  L717   [Text(expr)] Nobody is sharing their location
+  L719   [Text(expr)] 1 person
+  L720   [Text(expr)] $liveCount people
+  L771   [Text(expr)] ${share.displayName} (you)
+  L791   [tooltip:] Stop sharing
+  L801   [tooltip:] Open in maps
+FILE: lib/features/live_location/start_live_location.dart (10)
+  L53    [Text(] Couldn’t start sharing your live location. Check your connection and try again.
+  L92    [Text(] Live location
+  L97    [Text(expr)] OK
+  L97    [Text(expr)] Cancel
+  L102   [Text(] Open settings
+  L145   [Eyebrow(] Live location
+  L148   [Text(] Share live location
+  L157   [Text(] Choose how long to share your live location.
+  L177   [Text(] Until ${formatEndTime(now.add(option.duration), now, use24Hour: use24)}
+  L195   [label:] Share live location
+
+=== AREA: login (key prefix: login_*) ===
+FILE: lib/login_screen.dart (32)
+  L69    [_error=] Enter a Matrix ID, server name or HTTPS URL.
+  L95    [_error=] Couldn’t discover sign-in options. Check the provider and connection.
+  L120   [_error=] Browser sign-in did not complete. You can try again.
+  L220   [_error=] Couldn’t sign in. Check your server, credentials and connection.
+  L244   [Text(] Back
+  L310   [Eyebrow(] Matrix messaging, in depth
+  L314   [Text(expr)] Every angle of\nthe conversation.
+  L315   [Text(expr)] Every angle\nof the\nconversation.
+  L326   [Text(] Parallax keeps your conversations close — encrypted, quick and warm.
+  L348   [Text(] SIGN IN TO MATRIX
+  L358   [Text(] Account provider
+  L371   [subtitle:] Matrix.org is a large, free server on the public Matrix network for secure, decentralised communication, run by the Matrix.org Foundation.
+  L384   [title:] Other
+  L386   [subtitle:] Use a different account provider, such as your own private server or a work account.
+  L396   [Text(] You’re about to sign in to $host
+  L419   [labelText(expr)] Homeserver
+  L421   [labelText(expr)] Homeserver URL or Matrix ID
+  L422   [labelText(expr)] Homeserver URL
+  L424   [helperText(expr)] If your account is provided by your company or a community, enter its address (example: companyname.com).
+  L455   [Text(] Find sign-in options
+  L462   [Text(] Continue with SSO
+  L470   [Text(] Continue with OpenID Connect
+  L477   [Text(] No supported sign-in methods were advertised.
+  L487   [labelText:] Matrix ID or username
+  L502   [labelText:] Password
+  L505   [tooltip(expr)] Hide password
+  L505   [tooltip(expr)] Show password
+  L529   [label(expr)] Connecting…
+  L529   [label(expr)] Enter the matrix
+  L544   [Text(] Sign in with QR code
+  L551   [Text(expr)] Choose the sign-in methods advertised by your provider. Browser sign-in returns to this app.
+  L552   [Text(expr)] Your account must already exist on the homeserver.
+
+=== AREA: media (key prefix: media_*) ===
+FILE: lib/features/media/image_editor_screen.dart (14)
+  L315   [Text(] Couldn’t edit this image.
+  L330   [tooltip:] Cancel image edit
+  L334   [Text(] Edit image
+  L339   [Text(expr)] Saving…
+  L339   [Text(expr)] Done
+  L353   [Text(] This image format can’t be edited.
+  L414   [tooltip:] Markup colour ${color.toARGB32().toRadixString(16)}
+  L441   [tooltip:] Crop image
+  L451   [tooltip:] Draw on image
+  L461   [tooltip:] Rotate image
+  L469   [tooltip:] Undo markup
+  L476   [tooltip:] Reset crop
+  L486   [Text(expr)] Drag the crop corners or move the selection
+  L487   [Text(expr)] Draw inside the selected crop
+FILE: lib/features/media/media_actions.dart (7)
+  L75    [Text(] Preparing to share…
+  L91    [Text(] Couldn’t share this file.
+  L109   [Text(] Delete file?
+  L111   [Text(] This file will be removed from the room and members won’t have access to it.
+  L117   [Text(] Cancel
+  L122   [Text(] Delete
+  L192   [Text(] File info
+FILE: lib/features/media/media_bubbles.dart (11)
+  L519   [Text(] Couldn’t play this video.
+  L540   [tooltip(expr)] Pause video
+  L540   [tooltip(expr)] Play video
+  L555   [tooltip:] Full screen video
+  L711   [tooltip(expr)] Retry
+  L713   [tooltip(expr)] Pause
+  L714   [tooltip(expr)] Play
+  L802   [label:] Voice message, ${formatMediaDuration(info.duration ?? Duration.zero)}
+  L845   [semanticsLabel:] Playback speed ${formatSpeed(voicePlaybackSpeed.value)}. Tap to change.
+  L995   [label:] Sticker: ${ctx.entry.body}
+  L1144  [tooltip:] Save ${info.name}
+FILE: lib/features/media/media_gallery_screen.dart (23)
+  L168   [Text(] Open
+  L173   [Text(] Share
+  L178   [Text(] Save
+  L183   [Text(] File info
+  L193   [Text(] Delete
+  L231   [Text(] Couldn’t delete this file.
+  L253   [Text(expr)] Loading media…
+  L253   [Text(expr)] Loading files…
+  L266   [Text(] Check your internet connection and try again.
+  L271   [Text(] Retry
+  L288   [Text(expr)] No media uploaded yet
+  L288   [Text(expr)] No files uploaded yet
+  L298   [Text(expr)] Images and videos uploaded to this room will be shown here.
+  L299   [Text(expr)] Documents, audio files, and voice messages uploaded to this room will be shown here.
+  L312   [Text(expr)] No more media to show
+  L312   [Text(expr)] No more files to show
+  L323   [Text(] Load more
+  L416   [label:] ${video ? 
+  L547   [tooltip:] More options for ${info.name}
+  L578   [tooltip:] Back
+  L584   [Text(] Media and files
+  L600   [text:] Media
+  L601   [text:] Files
+FILE: lib/features/media/media_hooks.dart (5)
+  L77    [label:] Share
+  L89    [label:] Save image
+  L103   [label:] File info
+  L119   [Text(] Media and files
+  L120   [Text(] Images, videos, files and voice messages
+FILE: lib/features/media/media_settings_section.dart (6)
+  L64    [Text(] Couldn’t save this setting.
+  L78    [Eyebrow(] Uploads
+  L97    [Text(] Optimise image upload quality
+  L99    [Text(] Automatically optimise images for faster uploads and smaller file sizes.
+  L106   [Text(] Video upload quality
+  L108   [Text(] Videos up to 20 MB and 1080p are sent as recorded. Larger ones are compressed to 720p so they fit (up to about 4 minutes).
+FILE: lib/features/media/media_viewer_pager.dart (10)
+  L225   [Text(] Couldn’t delete this file.
+  L304   [tooltip:] Close media
+  L313   [Text(expr)] Media
+  L320   [Text(expr)] ${entry.senderLabel} · ${_index + 1} of ${_items.length}
+  L334   [tooltip:] Share
+  L347   [tooltip:] Save
+  L363   [tooltip:] File info
+  L369   [tooltip:] Delete
+  L377   [Text(] This media session has ended.
+  L473   [Text(] This file can’t be previewed. Save or share it to open it in another app.
+FILE: lib/features/media/thumbnail_sync_section.dart (19)
+  L46    [Text(] Clear saved thumbnails?
+  L48    [Text(] Pictures and previews download again as you open chats, or the next time you sync thumbnails.
+  L54    [Text(] Cancel
+  L58    [Text(] Clear
+  L70    [Text(] Couldn’t clear saved thumbnails.
+  L90    [Eyebrow(] Offline thumbnails
+  L107   [Text(] Sync thumbnails
+  L109   [Text(] Save chat and profile pictures and photo, sticker and video previews from every chat on this device, so they show straight away, even offline. Uses data; best on Wi-Fi.
+  L128   [Text(] Saved on this device
+  L131   [Text(expr)] Checking…
+  L133   [Text(expr)] Nothing saved yet
+  L134   [Text(expr)] ${formatBytes(usage.bytes)} · ${formatCount(usage.files)} ${usage.files == 1 ? 
+  L147   [Text(] Clear
+  L156   [Text(] Pictures you see are saved automatically too. Previews from encrypted chats stay encrypted on the device, and everything saved is deleted when you sign out.
+  L186   [Text(expr)] Finding your chats…
+  L187   [Text(expr)] ${formatCount(state.roomsDone)} of ${formatCount(state.roomsTotal)} chats · ${_counts(state)}
+  L200   [Text(] Stop
+  L218   [Text(expr)] Sync again
+  L218   [Text(expr)] Start sync
+FILE: lib/features/media/video_note.dart (3)
+  L33    [Text(] Video notes must be under 20 MB.
+  L52    [Text(] Couldn’t record the video note.
+  L67    [label:] Video note
+
+=== AREA: message_fonts (key prefix: message_fonts_*) ===
+FILE: lib/features/message_fonts/message_font_picker.dart (3)
+  L37    [Text(expr)] Default
+  L62    [Text(] Message font
+  L67    [Text(] Your messages are sent in this font. People using Parallax see it; other apps show the default.
+FILE: lib/features/message_fonts/message_fonts.dart (8)
+  L51    [label:] DM Serif Display
+  L57    [label:] Indie Flower
+  L63    [label:] Pacifico
+  L69    [label:] Lobster
+  L75    [label:] Comic Neue
+  L81    [label:] Space Mono
+  L87    [label:] Press Start 2P
+  L93    [label:] Bangers
+
+=== AREA: message_history (key prefix: message_history_*) ===
+FILE: lib/features/message_history/message_history_dialog.dart (6)
+  L45    [Text(expr)] Deleted message
+  L45    [Text(expr)] Edit history
+  L62    [Text(] No earlier version is available on this device.
+  L97    [Text(] Close
+  L142   [Text(expr)] Original
+  L142   [Text(expr)] Edited
+
+=== AREA: message_requests (key prefix: message_requests_*) ===
+FILE: lib/features/message_requests/message_requests_hooks.dart (2)
+  L64    [Text(] Separate message requests
+  L66    [Text(] Review invitations from unknown senders in their own inbox
+FILE: lib/features/message_requests/message_requests_screen.dart (11)
+  L100   [Text(] Message requests
+  L117   [Text(] No message requests
+  L126   [Text(] Invitations from people you don’t share a room with appear here.
+  L198   [Text(expr)] Invited you to chat
+  L199   [Text(expr)] Invited you to join
+  L214   [Text(expr)] From $inviter
+  L215   [Text(expr)] From an unknown sender
+  L222   [Text(] Avatar and sender hidden. Tap the avatar to reveal.
+  L234   [Text(] Accept
+  L239   [Text(] Decline
+  L246   [Text(] Decline & block
+
+=== AREA: notifications (key prefix: notifications_*) ===
+FILE: lib/features/notifications/notification_hooks.dart (2)
+  L38    [Text(] Troubleshoot notifications
+  L39    [Text(] Check permissions, background sync and pushers
+FILE: lib/features/notifications/notification_renderer.dart (17)
+  L48    [DarwinNotificationAction.text(] Reply
+  L50    [placeholder:] Message
+  L55    [DarwinNotificationAction.plain(] Mark as read
+  L61    [DarwinNotificationAction.plain(] Accept
+  L66    [DarwinNotificationAction.plain(] Reject
+  L79    [DarwinNotificationAction.plain(] Copy code
+  L88    [DarwinNotificationAction.plain(] Copy number
+  L289   [AndroidNotificationAction(] Reply
+  L290   [label:] Message
+  L311   [AndroidNotificationAction(] Mark as read
+  L340   [body:] Locked chat
+  L420   [text:] ${latest.senderName}: ${latest.text}
+  L498   [text:] ${latest.senderName}: ${latest.text}
+  L550   [title:] Quick reply
+  L651   [text:] ${event.line.senderName}: ${event.line.text}
+  L728   [AndroidNotificationAction(] Reject
+  L734   [AndroidNotificationAction(] Accept
+FILE: lib/features/notifications/notification_settings_section.dart (7)
+  L92    [Text(] Couldn’t save notification settings.
+  L130   [Text(] Show message content
+  L132   [Text(] Sender, message text and room name. When off, notifications only say you have a new message.
+  L146   [Text(] Show media previews in notifications
+  L148   [Text(] Photos, stickers and video thumbnails, downloaded and decrypted on this device.
+  L164   [Text(expr)] Push notifications carry only room and event IDs. Parallax fetches and decrypts each message on this device before showing it. On a secure lock screen, Android hides notification content when you choose to hide sensitive notifications in system settings.
+  L169   [Text(expr)] Notification settings are unavailable on this device.
+FILE: lib/features/notifications/notification_troubleshoot_screen.dart (8)
+  L199   [title:] Parallax test notification
+  L200   [body:] If you can see this, notifications are working.
+  L204   [AndroidNotificationDetails(] Troubleshooting test
+  L245   [Text(] Troubleshoot notifications
+  L250   [tooltip:] Re-run checks
+  L266   [Text(] Live checks of how this device receives notifications.
+  L300   [Text(expr)] Sending…
+  L300   [Text(expr)] Send test notification
+
+=== AREA: packs (key prefix: packs_*) ===
+FILE: lib/features/packs/pack_image.dart (1)
+  L197   [Text(] $count
+FILE: lib/features/packs/pack_management.dart (48)
+  L129   [title:] Create pack
+  L149   [title:] Emoji & stickers
+  L156   [title:] Packs in this room
+  L158   [footer:] Everyone in this room can use these custom emoji and stickers. Pack images are uploaded unencrypted so every member’s app can show them.
+  L166   [title:] No packs yet
+  L168   [subtitle(expr)] Create a pack to add custom emoji and stickers.
+  L169   [subtitle(expr)] Only people allowed to change room settings can add packs.
+  L193   [label:] Create pack
+  L255   [title:] Emoji & stickers
+  L262   [title:] Your pack
+  L264   [footer:] Your own custom emoji and stickers, available in every room. Saved to your account, so your other Matrix apps that support packs can use them too.
+  L272   [title(expr)] Your emoji
+  L290   [title:] Room packs in all rooms
+  L292   [footer:] Turn on “Use in all rooms” in a room’s pack to add it here.
+  L299   [title:] None yet
+  L300   [subtitle:] Room packs you use everywhere appear here.
+  L314   [Text(] ${_countLabel(state.pack)} · ${state.roomName}
+  L425   [title:] Pack name
+  L465   [title:] Add image
+  L508   [title:] Edit :${image.shortcode}:
+  L526   [title:] Delete :${image.shortcode}:?
+  L527   [message:] It will no longer be available in this pack.
+  L567   [title:] Delete this pack?
+  L569   [message:] Its custom emoji and stickers will no longer be available to anyone in this room. Messages that already use them still show them.
+  L599   [title:] Pack
+  L602   [footer(expr)] Only people allowed to change room settings can edit this pack.
+  L621   [title:] Change pack avatar
+  L629   [Text(] Use in all rooms
+  L636   [Text(] Make this pack available to you in every room.
+  L646   [title:] Images
+  L648   [footer(expr)] Type :shortcode: in a message to use an emoji. Stickers are sent from the attachment menu.
+  L656   [title:] No images yet
+  L658   [subtitle(expr)] Add PNG, GIF, WebP or JPEG images up to 2 MB.
+  L677   [title:] :${image.shortcode}:
+  L695   [label:] Add image
+  L708   [title:] Delete pack
+  L778   [labelText:] Name
+  L785   [Text(] Cancel
+  L789   [Text(] Save
+  L886   [labelText:] Shortcode
+  L898   [labelText:] Description (optional)
+  L902   [Eyebrow(] Use as
+  L907   [Text(] Emoji
+  L908   [Text(] Sticker
+  L909   [Text(] Both
+  L942   [Text(] Delete
+  L948   [Text(] Cancel
+  L962   [Text(] Save
+FILE: lib/features/packs/packs_hooks.dart (7)
+  L63    [label:] Sticker
+  L85    [Text(] Emoji & stickers
+  L88    [Text(expr)] Custom emoji and sticker packs
+  L90    [Text(expr)] 1 pack
+  L91    [Text(expr)] $count packs
+  L127   [title:] Emoji & stickers
+  L132   [Text(] Custom emoji & stickers
+FILE: lib/features/packs/packs_picker.dart (7)
+  L42    [label:] :${image.shortcode}:
+  L49    [Text(] :${image.shortcode}:
+  L76    [label:] :${entry.image.shortcode}:
+  L183   [Eyebrow(] Stickers
+  L191   [Text(] No sticker packs yet. Add stickers to your own pack in Settings, or to this room’s packs in Room details › Emoji & stickers.
+  L232   [label:] Sticker: ${image.description}
+  L289   [Text(] Couldn’t send this sticker.
+
+=== AREA: platform (key prefix: platform_*) ===
+FILE: lib/features/platform/desktop_title_bar.dart (4)
+  L75    [tooltip:] Minimize
+  L81    [tooltip(expr)] Restore
+  L81    [tooltip(expr)] Maximize
+  L89    [tooltip:] Close
+FILE: lib/features/platform/matrix_link_opener.dart (19)
+  L308   [_error=] Couldn’t find ${link.roomIdOrAlias}. Check the address or try again later.
+  L359   [_error=] Couldn’t accept the invitation. Try again.
+  L398   [Eyebrow(expr)] Space link
+  L398   [Eyebrow(expr)] Room link
+  L433   [Text(expr)] 1 member
+  L433   [Text(expr)] $members members
+  L453   [Text(] This link points to a message in this room.
+  L460   [Text(] This room is invite-only, so joining may not work without an invitation.
+  L468   [Text(] You’ve been invited to this room.
+  L490   [label:] Try again
+  L497   [label:] Accept invitation
+  L504   [label(expr)] Join space
+  L504   [label(expr)] Join room
+  L511   [Text(expr)] Close
+  L511   [Text(expr)] Cancel
+  L596   [_error=] Couldn’t start this conversation. Try again.
+  L608   [Eyebrow(] Matrix user
+  L659   [label:] Message
+  L666   [Text(] Cancel
+FILE: lib/features/platform/platform_hooks.dart (11)
+  L60    [Text(] Open a Matrix link
+  L67    [labelText:] Link
+  L75    [Text(] Cancel
+  L79    [Text(] Open
+  L92    [Text(] Enter a matrix.to link or a matrix: link to a room or person.
+  L108   [Eyebrow(] Links and sharing
+  L124   [Text(expr)] Share photos, videos, files and text to Parallax by dragging them onto the window or opening them with Parallax. Your most recent chats appear in the taskbar jump list, unless a screen lock PIN is set. matrix.to and matrix: links open here too.
+  L132   [Text(expr)] On iPhone and iPad, share photos, videos, files and text to Parallax from the share sheet. On Mac, drag-and-drop sharing is not available yet. matrix.to and matrix: links open here on both.
+  L136   [Text(expr)] Share photos, videos, files and text to Parallax from other apps. Android’s share menu suggests your most recent chats, unless a screen lock PIN is set. matrix.to and matrix: links open here too.
+  L145   [Text(] Open a Matrix link
+  L146   [Text(] Paste a room, message or user link
+FILE: lib/features/platform/share_screen.dart (11)
+  L304   [Text(] Send
+  L331   [tooltip:] Cancel
+  L342   [Eyebrow(] Share
+  L346   [Text(expr)] Send to a room
+  L347   [Text(expr)] Send to ${target.name}
+  L410   [Text(expr)] $dropped item${dropped == 1 ?  : 
+  L413   [Text(expr)] $dropped item${dropped == 1 ?  : 
+  L434   [hintText(expr)] Search rooms
+  L435   [hintText(expr)] Or send to another room
+  L451   [Text(expr)] No rooms match “${_query.trim()}”.
+  L454   [Text(expr)] No rooms yet. Join or start a conversation first.
+
+=== AREA: polls (key prefix: polls_*) ===
+FILE: lib/features/polls/create_poll_screen.dart (28)
+  L90    [Text(expr)] Edit poll
+  L90    [Text(expr)] Create Poll
+  L92    [Text(] Your changes have not been saved. Are you sure you want to go back?
+  L98    [Text(] Cancel
+  L102   [Text(] OK
+  L143   [Text(] Delete Poll
+  L144   [Text(] Are you sure you want to delete this poll?
+  L148   [Text(] Cancel
+  L152   [Text(] Delete
+  L170   [_error=] Couldn’t delete this poll. Try again.
+  L232   [tooltip:] Back
+  L238   [Text(expr)] Edit poll
+  L238   [Text(expr)] Create Poll
+  L248   [tooltip:] Delete Poll
+  L260   [Eyebrow(] Question or topic
+  L273   [hint:] What is the poll about?
+  L282   [Eyebrow(] Options
+  L300   [tooltip:] Delete option ${i + 1}
+  L320   [Text(] Add option
+  L325   [Eyebrow(] Settings
+  L331   [Text(] Votes allowed per person
+  L336   [tooltip:] Decrease votes allowed per person
+  L347   [Text(] ${draft.maxSelections}
+  L354   [tooltip:] Increase votes allowed per person
+  L371   [Text(] Hide votes
+  L373   [Text(] Show results only after poll ends
+  L392   [label(expr)] Done
+  L392   [label(expr)] Create
+FILE: lib/features/polls/location_map.dart (2)
+  L124   [label:] Pinned location
+  L135   [label:] Sender location
+FILE: lib/features/polls/location_view.dart (8)
+  L56    [label:] Show location on the map
+  L105   [Text(] Open in maps
+  L124   [Text(] No app could open this location.
+  L160   [tooltip:] Back
+  L166   [Text(] Location
+  L246   [Eyebrow(] On the map
+  L260   [Text(] Shared $when · ${location.point.latitude.toStringAsFixed(5)}, ${location.point.longitude.toStringAsFixed(5)}
+  L270   [label:] Open in maps
+FILE: lib/features/polls/poll_history_screen.dart (10)
+  L57    [_error=] Couldn’t load older polls.
+  L103   [tooltip:] Back
+  L109   [Text(] Polls
+  L126   [Text(] Ongoing
+  L130   [Text(] Past
+  L147   [text:] Open this room to browse its polls.
+  L153   [text(expr)] Can’t find any ongoing polls.
+  L154   [text(expr)] Can’t find any past polls.
+  L189   [Text(] Load more
+  L249   [Eyebrow(] $date · ${entry.senderLabel}
+FILE: lib/features/polls/poll_hooks.dart (6)
+  L66    [label:] Poll
+  L78    [label:] Share location
+  L120   [label:] Edit poll
+  L134   [label:] End poll
+  L155   [Text(] Polls
+  L156   [Text(] Ongoing and past polls in this room
+FILE: lib/features/polls/poll_view.dart (16)
+  L96    [Text(] Couldn’t send your vote. Try again.
+  L123   [Text(] This poll can’t be displayed.
+  L159   [label(expr)] Ended poll
+  L159   [label(expr)] Poll
+  L198   [Text(] Choose up to ${poll.maxSelections} options
+  L241   [Text(] (edited)
+  L261   [Text(] Couldn’t load all votes. Retry
+  L291   [Text(expr)] Edit poll
+  L291   [Text(expr)] End poll
+  L414   [Text(expr)] 1 vote
+  L414   [Text(expr)] $votes votes
+  L457   [Text(] End poll
+  L458   [Text(] Are you sure you want to end this poll?
+  L462   [Text(] Cancel
+  L466   [Text(] End poll
+  L477   [Text(] Couldn’t end this poll. Try again.
+FILE: lib/features/polls/share_location_screen.dart (11)
+  L228   [Text(] Location sharing
+  L233   [Text(] Cancel
+  L237   [Text(] Open settings
+  L276   [_error=] Couldn’t share this location. Check your connection and try again.
+  L295   [tooltip:] Back
+  L301   [Text(] Share location
+  L395   [tooltip:] Move the map to my location
+  L425   [Text(expr)] Your current location
+  L426   [Text(expr)] Move the map to place the pin
+  L440   [label(expr)] Share my location
+  L441   [label(expr)] Share selected location
+
+=== AREA: qr_login (key prefix: qr_login_*) ===
+FILE: lib/features/qr_login/link_new_device_screen.dart (27)
+  L27    [description:] Parallax shares your encryption keys with the new device so it is verified straight away. Make sure nobody can see this screen.
+  L220   [title:] Link new device
+  L222   [subtitle:] Sign in on another phone by scanning a QR code shown here. The new device is verified and can read your message history.
+  L236   [label:] Show QR code
+  L245   [title:] Link new device
+  L246   [label:] Loading QR code…
+  L247   [label:] Cancel
+  L252   [title:] Open Parallax or Element X on the other device
+  L269   [semanticsLabel:] Sign-in QR code
+  L285   [label:] Cancel
+  L290   [title:] Enter the number shown on your other device
+  L292   [subtitle:] This will verify that the connection to your other device is secure.
+  L308   [labelText:] Enter 2-digit code
+  L316   [label:] Continue
+  L319   [label:] Cancel
+  L325   [title:] Finish in your browser
+  L327   [subtitle:] Confirm the new sign-in with your account provider. If it shows a code, check that it matches the one on your other device.
+  L334   [label:] Open browser again
+  L337   [label:] Cancel
+  L343   [title:] Link new device
+  L344   [label:] Sharing your encryption keys
+  L350   [title:] Couldn’t read your encryption keys
+  L352   [subtitle:] Check your recovery key and try again. Linking a device needs recovery to be set up in Settings → Security.
+  L357   [label:] Try again
+  L361   [label:] Cancel
+  L447   [label:] Try again
+  L451   [label:] Cancel
+FILE: lib/features/qr_login/qr_login_hooks.dart (3)
+  L24    [Text(] Link new device
+  L25    [Text(] Sign in on another phone with a QR code
+  L37    [Text(] New device linked.
+FILE: lib/features/qr_login/qr_login_screen.dart (23)
+  L68    [Text(] Camera QR scanning isn’t available on Windows yet. Sign in with your password or recovery key instead, or scan this code from your phone.
+  L314   [title:] Open Element or Parallax on another device to get the QR code
+  L316   [subtitle:] Only available if your account provider supports it.
+  L331   [label:] Ready to scan
+  L341   [title:] Allow camera access to scan the QR code
+  L343   [subtitle:] You need to give permission for Parallax to use your device’s camera in order to continue.
+  L349   [label:] Try again
+  L371   [title:] Enter the number below on your other device
+  L373   [subtitle:] You’ll be asked to enter the two digits shown on this device.
+  L381   [label:] Cancel
+  L387   [title:] Your verification code
+  L389   [subtitle:] Your account provider may ask for the following code to verify the sign in.
+  L400   [label:] Cancel
+  L438   [title:] Scan the QR code
+  L459   [label:] Establishing a secure connection
+  L469   [Text(expr)] Wrong QR code
+  L470   [Text(expr)] Other device not signed in
+  L479   [Text(expr)] Use the QR code shown on the other device.
+  L480   [Text(expr)] Sign in to your other device and then try again, or use another device that’s already signed in.
+  L488   [label:] Try again
+  L576   [Text(] What now?
+  L601   [label:] Try again
+  L605   [label:] Cancel
+FILE: lib/features/qr_login/qr_widgets.dart (2)
+  L43    [tooltip:] Back
+  L218   [Text(] ${i + 1}
+
+=== AREA: reactions (key prefix: reactions_*) ===
+FILE: lib/features/reactions/emoji_picker_sheet.dart (4)
+  L323   [label:] Emoji
+  L415   [Eyebrow(expr)] Add a reaction
+  L415   [Eyebrow(expr)] Emoji
+  L487   [hintText:] Search emoji
+FILE: lib/features/reactions/forward_screen.dart (22)
+  L138   [Text(] You can forward to up to $maxForwardRooms rooms at once.
+  L219   [_error=] Couldn’t forward to ${failed.map((id) => names[id] ?? id).join(
+  L249   [Text(] Account changed. Forward again from the message.
+  L272   [tooltip:] Back
+  L279   [Text(expr)] Forward message
+  L279   [Text(expr)] Forward $count messages
+  L307   [Text(] ${message.senderLabel}: ${messagePreviewText(message)}
+  L314   [Text(] +${count - 3} more
+  L323   [Text(] Select messages
+  L336   [hintText:] Search rooms
+  L346   [Text(expr)] No rooms you can post in yet.
+  L347   [Text(expr)] No rooms match your search.
+  L377   [label(expr)] Forwarding…
+  L379   [label(expr)] Choose rooms
+  L381   [label(expr)] Forward to 1 room
+  L382   [label(expr)] Forward to ${_selected.length} rooms
+  L418   [Text(expr)] Forwarded
+  L420   [Text(expr)] Encrypted
+  L421   [Text(expr)] Not encrypted
+  L481   [Eyebrow(] Select messages
+  L486   [Text(] ${_selected.length} of up to $maxForwardMessages selected
+  L527   [label:] Done
+FILE: lib/features/reactions/message_previews.dart (1)
+  L10    [label:] $label: $body
+FILE: lib/features/reactions/pinned_messages.dart (26)
+  L35    [Text(expr)] Couldn’t pin this message.
+  L36    [Text(expr)] Couldn’t unpin this message.
+  L274   [Text(expr)] Pinned message · ${_index + 1} of $count
+  L275   [Text(expr)] Pinned message
+  L286   [Text(expr)] ${entry.senderLabel}: $preview
+  L303   [Text(] View all
+  L405   [Eyebrow(] Pinned message
+  L420   [Text(] View all
+  L426   [Text(] Forward
+  L432   [Text(] Unpin
+  L507   [Text(] ${localisations.formatShortDate(time)} ${localisations.formatTimeOfDay(TimeOfDay.fromDateTime(time))}
+  L620   [tooltip:] Back
+  L628   [Text(expr)] Pinned messages
+  L630   [Text(expr)] 1 Pinned message
+  L631   [Text(expr)] $count Pinned messages
+  L646   [Text(] Account changed. Reopen this room.
+  L677   [Text(] Pin important messages so that they can be easily discovered
+  L687   [Text(] Press on a message and choose “Pin” to include here.
+  L728   [Text(expr)] Message not available
+  L730   [Text(expr)] Couldn’t load this message. Tap to retry.
+  L731   [Text(expr)] Loading message…
+  L746   [tooltip:] Pinned message options
+  L764   [Text(] Forward
+  L767   [Text(] Unpin
+  L801   [Text(] Pinned messages
+  L806   [Text(] $count
+FILE: lib/features/reactions/quick_reaction_settings.dart (3)
+  L184   [title:] Quick reactions
+  L185   [footer:] The emoji row shown when you long-press a message.
+  L227   [Text(] Add
+FILE: lib/features/reactions/reaction_hooks.dart (7)
+  L96    [label:] Reactions
+  L110   [label:] Forward
+  L124   [label(expr)] Unpin
+  L124   [label(expr)] Pin
+  L137   [label:] Report content
+  L145   [label:] Remove
+  L202   [Text(] Couldn’t remove this message.
+FILE: lib/features/reactions/reaction_summary_sheet.dart (4)
+  L157   [Eyebrow(] Reactions
+  L184   [Text(] ${reactionKeyLabel(widget.backend, widget.roomId, tab.emoji)}  ${tab.count}
+  L217   [Text(] Retry
+  L241   [Text(expr)] ${sender.label} (you)
+FILE: lib/features/reactions/remove_message_dialog.dart (6)
+  L39    [Text(] Remove message?
+  L45    [Text(] This removes the message for everyone in the room.
+  L57    [labelText:] Reason (optional)
+  L58    [hintText:] Enter reason…
+  L66    [Text(] Cancel
+  L74    [Text(] Remove
+FILE: lib/features/reactions/report_content_screen.dart (10)
+  L79    [_error=] Couldn’t send this report. Try again.
+  L113   [tooltip:] Back
+  L120   [Text(] Report content
+  L136   [Eyebrow(] Message from ${widget.entry.senderLabel}
+  L164   [hintText:] Reason for reporting this content
+  L167   [helperText:] This message will be reported to your account provider. They will not be able to read any encrypted messages.
+  L185   [Text(] Block user
+  L189   [Text(] Hide this person’s future messages from you. Messages already on this device may stay visible until the room reloads.
+  L205   [label(expr)] Sending…
+  L205   [label(expr)] Send report
+
+=== AREA: reminders (key prefix: reminders_*) ===
+FILE: lib/features/reminders/reminders.dart (3)
+  L184   [title:] Reminder
+  L186   [body(expr)] You asked to be reminded
+  L195   [AndroidNotificationDetails(] Reminders
+FILE: lib/features/reminders/reminders_hooks.dart (6)
+  L75    [label:] Remind me…
+  L102   [Text(] Reminders
+  L104   [Text(expr)] No pending reminders
+  L104   [Text(expr)] $count pending
+  L147   [Text(] Remind me about this message
+  L186   [Text(] Reminder set.
+FILE: lib/features/reminders/reminders_screen.dart (3)
+  L62    [Text(] Reminders
+  L70    [Text(] No reminders yet.\nLong-press a message and choose “Remind me”.
+  L93    [Text(expr)] Message reminder
+
+=== AREA: retention (key prefix: retention_*) ===
+FILE: lib/features/retention/retention_hooks.dart (4)
+  L41    [Text(] Disappearing messages
+  L44    [Text(expr)] Off
+  L45    [Text(expr)] Messages disappear after ${retentionLabel(retention.maxLifetime)}
+  L166   [Text(] Disappearing messages: ${retentionLabel(retention.maxLifetime)}
+FILE: lib/features/retention/retention_screen.dart (11)
+  L67    [_error=] Couldn’t read the current setting.
+  L82    [_error=] Enter a number of hours between 1 and 8760.
+  L97    [_error=] Couldn’t save. Check your permissions and try again.
+  L110   [Text(] Disappearing messages
+  L117   [Text(] Messages in ${widget.roomName} disappear after the chosen time.
+  L153   [Text(] Custom
+  L165   [labelText:] Hours
+  L166   [suffixText:] hours
+  L191   [Text(] Disappearing messages are best-effort. Your homeserver purges old events and Parallax hides them here, but other clients, federated servers and screenshots can keep copies. Don’t rely on this for sensitive secrets.
+  L208   [label(expr)] Saving…
+  L208   [label(expr)] Apply
+
+=== AREA: rich_timeline (key prefix: rich_timeline_*) ===
+FILE: lib/features/rich_timeline/mention_suggestions.dart (2)
+  L167   [label:] Everyone
+  L168   [subtitle:] @room
+FILE: lib/features/rich_timeline/message_actions.dart (12)
+  L29    [Text(] Double-check this link
+  L31    [Text(] The link ${text.trim()} is taking you to another site ${safe.toString()}\n\nAre you sure you want to continue?
+  L37    [Text(] Cancel
+  L41    [Text(] Continue
+  L57    [Text(] Couldn’t open this link.
+  L117   [Text(] Copy
+  L122   [Text(] Call
+  L146   [Text(] Couldn\u2019t start the call.
+  L185   [Text(] View source
+  L196   [Text(] Decrypted content shown. Edits are applied.
+  L224   [Text(] Copy
+  L228   [Text(] Close
+FILE: lib/features/rich_timeline/rich_text_view.dart (8)
+  L167   [text:] Message removed
+  L175   [text:] Message removed
+  L199   [text:] * ${entry.senderLabel} 
+  L283   [text:] Waiting for this message
+  L288   [Text(] Unable to decrypt. This device doesn’t have the key yet — it can arrive from your other devices or key backup once this device is verified.
+  L786   [label:] @room
+  L848   [Text(expr)] ${number++}.
+  L976   [text:] \n
+FILE: lib/features/rich_timeline/rich_timeline_hooks.dart (3)
+  L94    [label:] Copy text
+  L105   [label:] Copy link to message
+  L121   [label:] View source
+FILE: lib/features/rich_timeline/state_event_text.dart (1)
+  L147   [text:] $text: $reason
+FILE: lib/features/rich_timeline/timeline_widgets.dart (4)
+  L263   [hint:] Show all read receipts
+  L277   [Text(] +$extra
+  L333   [Text(expr)] $newMessages
+  L338   [tooltip:] Jump to latest messages
+
+=== AREA: room (key prefix: room_*) ===
+FILE: lib/attachment_picker.dart (7)
+  L28    [Text(] Choose a file smaller than 20 MB.
+  L37    [Text(] Send file?
+  L42    [Text(] Cancel
+  L46    [Text(] Send file
+  L57    [Text(] File upload failed. It may have sent.
+  L85    [Text(] File saved.
+  L90    [Text(] Couldn’t save this attachment.
+FILE: lib/gallery_bubble.dart (1)
+  L154   [Text(] ${i + 1}: ${reaction.emoji} ${reaction.count}
+FILE: lib/invite_room_screen.dart (5)
+  L116   [Text(expr)] Invitation
+  L130   [Text(expr)] This invitation is no longer available.
+  L148   [Text(] Reject
+  L153   [Text(] Accept
+  L172   [Text(expr)] Invitation
+FILE: lib/media_player_owner.dart (1)
+  L464   [_error=] Audio playback failed.
+FILE: lib/media_viewer.dart (13)
+  L366   [tooltip(expr)] Pause
+  L366   [tooltip(expr)] Play
+  L396   [Text(] ${_time(value.position)} / ${_time(value.duration)}
+  L411   [Text(] This media session has ended.
+  L423   [Text(] Could not open media.
+  L426   [Text(] The file may be unavailable, too large, or unsupported on this device.
+  L432   [Text(] Retry
+  L502   [tooltip(expr)] Pause
+  L502   [tooltip(expr)] Play
+  L513   [Text(] ${_time(value.position)} / ${_time(value.duration)}
+  L536   [tooltip:] Close media
+  L545   [Text(expr)] Media
+  L545   [Text(expr)] Media
+FILE: lib/message_receipts_sheet.dart (8)
+  L106   [_error=] Couldn’t load read receipts.
+  L133   [Text(] Read receipts
+  L138   [tooltip:] Refresh
+  L148   [Text(] Latest shared receipt pointers for this message. Missing receipts do not mean a message is unread.
+  L154   [Text(] Account changed. Reopen read receipts.
+  L159   [Text(] Read receipts are unavailable for this account.
+  L172   [Text(] Retry
+  L179   [Text(] No shared read receipts for this message.
+FILE: lib/photo_picker.dart (6)
+  L45    [Text(] Select no more than 10 photos.
+  L61    [Text(] ${images.length} ${images.length == 1 ? 
+  L69    [Text(] Photos are sent in order. Tap the edit icon to crop, rotate or mark up a photo. A failed upload may leave earlier photos in the room.
+  L114   [tooltip:] Edit photo ${index + 1}
+  L150   [Text(] Send photos
+  L165   [Text(] Photo upload failed. Some photos may have sent.
+FILE: lib/rich_message_composer.dart (30)
+  L663   [Text(] Attach media
+  L665   [Text(] One attachment · up to 20 MB · longer videos are compressed to fit
+  L975   [Text(] Emoji
+  L1231  [Text(] Send options
+  L1305  [tooltip:] Send message
+  L1693  [message:] Remove $noun ${index + 1}
+  L1714  [Text(] ${staged.length} ${noun}s
+  L1718  [tooltip:] Remove all ${noun}s
+  L1765  [Text(expr)] Voice message · ${_durationLabel(media.durationMs ?? 0)}
+  L1766  [Text(expr)] ${(media.bytes.length / 1024).toStringAsFixed(1)} KB · ${media.mimeType}
+  L1776  [tooltip(expr)] Stop voice preview
+  L1776  [tooltip(expr)] Play voice preview
+  L1786  [tooltip:] Edit image
+  L1791  [tooltip:] Replace attachment
+  L1796  [tooltip:] Remove attachment
+  L1843  [tooltip:] Dismiss error
+  L1863  [Text(] Preparing video…
+  L1889  [tooltip:] Stop recording
+  L1894  [tooltip:] Discard recording
+  L1928  [tooltip:] Close text formatting
+  L1935  [tooltip:] Attach media
+  L1955  [tooltip:] Text formatting
+  L1962  [tooltip:] Emoji
+  L1970  [tooltip:] Message font
+  L1984  [tooltip:] Record voice message
+  L2004  [tooltip:] Cancel
+  L2053  [hintText(expr)] Write a message…
+  L2055  [hintText(expr)] Add a caption…
+  L2056  [hintText(expr)] Add a message…
+  L2128  [tooltip:] Cancel reply or edit
+FILE: lib/room_details_screen.dart (38)
+  L105   [_error=] Couldn’t load room details. Check your connection and retry.
+  L266   [title(expr)] Space settings
+  L266   [title(expr)] Room info
+  L272   [tooltip:] Edit details
+  L284   [tooltip:] Refresh room details
+  L295   [title:] Room details unavailable
+  L365   [Text(expr)] 1 person
+  L366   [Text(expr)] ${details.joinedCount} people
+  L379   [label:] Space
+  L387   [label(expr)] Encrypted
+  L387   [label(expr)] Not encrypted
+  L394   [label(expr)] Public space
+  L394   [label(expr)] Public room
+  L410   [label(expr)] Unfavourite
+  L410   [label(expr)] Favourite
+  L421   [label(expr)] Unmute
+  L422   [label(expr)] Mute
+  L429   [label:] Call
+  L436   [label:] Invite
+  L442   [label:] Share
+  L463   [title:] Topic
+  L480   [title:] Add topic
+  L500   [title:] People
+  L502   [Text(] ${details.joinedCount}
+  L519   [title:] Requests to join
+  L523   [Text(] $knocks
+  L541   [title:] Roles & permissions
+  L562   [title:] Notifications
+  L566   [subtitle(expr)] Default · ${notifications.defaultMode.label}
+  L567   [subtitle(expr)] Custom · ${notifications.customMode!.label}
+  L582   [title:] Security & privacy
+  L598   [title:] Security
+  L603   [title:] Message encryption enabled
+  L605   [subtitle:] Messages are secured with locks. Only you and the recipients have the unique keys to unlock them.
+  L617   [title:] Report room
+  L634   [title(expr)] Leave space
+  L636   [title(expr)] Leave conversation
+  L637   [title(expr)] Leave room
+FILE: lib/room_join_dialog.dart (9)
+  L119   [Text(expr)] Account changed
+  L121   [Text(expr)] Joining room…
+  L122   [Text(expr)] Join not confirmed
+  L126   [Text(expr)] Close this window and reopen the room for your current account.
+  L128   [Text(expr)] Waiting up to 30 seconds for delivery and room sync. You can stop waiting.
+  L129   [Text(expr)] The request may already have reached your server. Check again to recover the existing join. A server rejection may require an invitation.
+  L134   [Text(expr)] Stop waiting
+  L134   [Text(expr)] Close
+  L137   [Text(] Check again
+FILE: lib/room_picture_sheet.dart (10)
+  L43    [Text(] Chat picture · only shown on this phone
+  L47    [Text(expr)] Change picture
+  L47    [Text(expr)] Choose picture
+  L53    [Text(] Remove picture
+  L58    [Text(] App logo…
+  L60    [Text(] Which app’s logo shows when the chat has no picture
+  L134   [Text(] App logo
+  L136   [Text(] Used when this chat has no picture, while App logos is on in Settings → Appearance.
+  L159   [Text(expr)] Nothing detected for this chat
+  L160   [Text(expr)] Detected: ${detected.label}
+FILE: lib/room_screen.dart (85)
+  L400   [Text(] Couldn’t save this draft on this device.
+  L575   [Text(] Chat theme for everyone
+  L582   [Text(] Other Parallax users in this chat see it, and the chat shows who changed it. Other apps don’t show chat themes. Your own colours and background for this chat become the chat theme.
+  L591   [Text(] Share my bubble colours
+  L599   [Text(] Share my background
+  L607   [Text(] Share both
+  L615   [Text(] Remove the chat theme
+  L623   [Text(] Choose bubble colours or a background for this chat first, then share them here.
+  L675   [Text(] Couldn’t set the chat theme. Check you’re online and can send messages here.
+  L709   [Text(] Couldn’t update this room’s background.
+  L756   [Text(] This chat’s theme has a background, so that shows now. Remove it in “Chat theme for everyone…”.
+  L779   [_error=] Couldn’t load this room.
+  L937   [Text(] Message not sent. Try again.
+  L999   [Text(] You can’t react to messages in this room.
+  L1011  [Text(] Couldn’t react to this message.
+  L1130  [label:] Add reaction
+  L1136  [label:] Reply
+  L1143  [label:] Open thread
+  L1150  [label:] Edit message
+  L1157  [label:] More actions
+  L1238  [Text(] Reply
+  L1245  [Text(] Edit message
+  L1253  [Text(] More
+  L1260  [Text(] Verify sender
+  L1266  [Text(] Open thread
+  L1271  [Text(] Read receipts
+  L1278  [Text(] Open media
+  L1284  [Text(] Save attachment
+  L1291  [Text(expr)] Discard unsent message
+  L1291  [Text(expr)] Delete message
+  L1299  [Text(] Less
+  L1320  [Text(] Couldn’t ${item.label.toLowerCase()}.
+  L1355  [Text(] Couldn’t start verification.
+  L1368  [Text(expr)] Discard unsent message?
+  L1368  [Text(expr)] Delete this message?
+  L1372  [Text(expr)] This removes the unsent message only from this device.
+  L1373  [Text(expr)] This removes the message for everyone in the room.
+  L1378  [Text(] Cancel
+  L1382  [Text(expr)] Discard
+  L1382  [Text(expr)] Delete
+  L1396  [Text(expr)] Couldn’t discard this unsent message.
+  L1397  [Text(expr)] Couldn’t delete this message.
+  L1420  [Text(] Couldn’t load older messages.
+  L1451  [Text(] Couldn’t update this pending message.
+  L1469  [Text(] Why it wasn’t sent
+  L1472  [SelectableText(expr)] No error was recorded.
+  L1474  [SelectableText(expr)] ${error.substring(0, 600)}…
+  L1483  [Text(] Copy
+  L1487  [Text(] Close
+  L1540  [text:] $text\n$_normalDraft
+  L1549  [text:] $text\n$current
+  L1586  [Text(] Only channel admins can post here
+  L1641  [Text(] Sending in $seconds s ·
+  L1650  [Text(] Undo
+  L1660  [Text(] Not sent: ${pendingFailureReason(item.error)}
+  L1681  [Text(] Retry
+  L1691  [Text(expr)] Cancel
+  L1691  [Text(expr)] Discard
+  L1838  [tooltip:] Back to rooms
+  L1882  [Text(expr)] Encrypted room
+  L1883  [Text(expr)] Encryption not enabled
+  L1899  [tooltip:] Room details
+  L1919  [tooltip:] Room background
+  L1943  [Text(] Bubble colours…
+  L1947  [Text(] Choose background
+  L1952  [Text(] Remove background
+  L1959  [Text(] Chat theme for everyone…
+  L1982  [Text(] Background on this device only
+  L2070  [Text(] Start something good.
+  L2079  [Text(] Messages in this room will appear here.
+  L2091  [Text(expr)] Loading…
+  L2092  [Text(expr)] Load earlier messages
+  L2127  [Text(] Saved draft unavailable. Not overwriting storage.
+  L2132  [Text(] Retry draft
+  L2143  [Text(] ${widget.backend.typingUsers.take(2).join(
+  L2158  [label:] Photo gallery
+  L2211  [tooltip:] Attach file
+  L2226  [tooltip:] Attach photos
+  L2278  [Text(expr)] Replying to ${_replyingTo!.senderLabel}: ${_replyingTo!.body}
+  L2279  [Text(expr)] Editing: ${_editing!.body}
+  L2289  [tooltip:] Cancel reply or edit
+  L2318  [hintText:] Write a message…
+  L2371  [tooltip:] Send message
+  L2445  [tooltip:] React $emoji
+  L2451  [tooltip:] More reactions
+FILE: lib/room_sync_panel.dart (3)
+  L49    [Text(expr)] Couldn’t sync your rooms
+  L49    [Text(expr)] Syncing your rooms…
+  L68    [Text(] Retry sync
+FILE: lib/thread_screen.dart (22)
+  L187   [_error=] Couldn’t load this thread. Try again.
+  L216   [_error=] Couldn’t load older replies. Try again.
+  L303   [Text(] Quote in reply
+  L309   [Text(] Copy text
+  L382   [Text(] Couldn’t jump to that message.
+  L410   [Text(] Message removed
+  L417   [Text(] Message
+  L497   [Text(expr)] In reply to an earlier message
+  L498   [Text(expr)] ${quoted.senderLabel}: ${entryPreview(quoted)}
+  L587   [Text(expr)] Replies
+  L626   [tooltip:] Back
+  L637   [Text(] Thread
+  L655   [tooltip:] Refresh
+  L668   [Text(] Account changed. Reopen this thread.
+  L675   [Text(] Threads are unavailable for this account.
+  L721   [Text(] Retry
+  L730   [Text(] Load older replies
+  L742   [Text(] No replies yet. Start the conversation.
+  L778   [Text(] Replying to ${reply.senderLabel}: ${entryPreview(reply)}
+  L785   [tooltip:] Cancel reply
+  L815   [labelText:] Reply in thread
+  L821   [tooltip:] Send reply
+
+=== AREA: rooms_admin (key prefix: rooms_admin_*) ===
+FILE: lib/features/rooms_admin/admin_ui.dart (2)
+  L432   [Text(] Cancel
+  L499   [Text(] Retry
+FILE: lib/features/rooms_admin/create_room_screen.dart (21)
+  L180   [title:] New room
+  L194   [label:] Choose room avatar
+  L226   [labelText:] Room name
+  L227   [hintText:] Add name…
+  L244   [labelText:] Topic (optional)
+  L245   [hintText:] Add description…
+  L251   [title:] Who has access
+  L303   [title:] Channel
+  L305   [footer:] In a broadcast channel only administrators can post; everyone else reads the announcements.
+  L315   [Text(] Broadcast channel
+  L319   [Text(] Admins post, members read
+  L331   [Text(] Voice room
+  L335   [Text(] Drop-in audio anyone can join
+  L345   [title:] Address
+  L347   [footer:] You’ll need an address in order to make it visible in the public directory. Public rooms are not end-to-end encrypted.
+  L359   [labelText:] Room address
+  L361   [suffixText:] :$server
+  L366   [errorText(expr)] Not a valid address
+  L395   [Text(] Check again
+  L408   [label(expr)] Creating…
+  L408   [label(expr)] Create room
+FILE: lib/features/rooms_admin/decline_and_block.dart (11)
+  L86    [_error=] Your account provider doesn’t support reporting rooms. Turn off “Report room” to decline and block.
+  L94    [_error=] Something went wrong. ${_reported ? 
+  L108   [title:] Decline and block
+  L118   [Text(] Block user
+  L123   [Text(expr)] The inviter isn’t known.
+  L124   [Text(expr)] You will not see any messages or room invites from $_inviter.
+  L135   [Text(] Report room
+  L139   [Text(] Report this room to your account provider.
+  L159   [labelText:] Reason
+  L160   [hintText:] Describe the reason to report…
+  L178   [Text(] Decline
+FILE: lib/features/rooms_admin/edit_room_details_screen.dart (9)
+  L116   [_error=] Unable to update room. There was an unknown error and the information couldn’t be changed.
+  L132   [title:] Edit details
+  L137   [Text(] Save
+  L179   [tooltip:] Change avatar
+  L194   [Text(] Choose a photo
+  L199   [Text(] Remove avatar
+  L222   [labelText(expr)] Space name
+  L222   [labelText(expr)] Room name
+  L232   [labelText:] Topic
+FILE: lib/features/rooms_admin/invite_people_screen.dart (7)
+  L102   [title:] Invite people
+  L109   [Text(] Skip
+  L114   [Text(expr)] Invite
+  L114   [Text(expr)] Invite (${_selected.length})
+  L156   [Text(] Preparing invitations… Don’t close the app until finished.
+  L176   [message(expr)] Try a full Matrix ID, like @alex:example.org.
+  L190   [subtitle(expr)] Already a member
+FILE: lib/features/rooms_admin/join_room_screen.dart (17)
+  L166   [title:] Cancel request to join
+  L168   [message:] Are you sure that you want to cancel your request to join this room?
+  L200   [title:] Join room by address
+  L214   [labelText:] Room address
+  L215   [hintText:] Enter address…
+  L239   [Text(] You were banned from this room.
+  L247   [Text(] Request to join sent
+  L252   [Text(] You will receive an invite to join the room if your request is accepted.
+  L259   [Text(] Cancel request
+  L268   [Text(] Tap the button below and a room administrator will be notified. You’ll be able to join the conversation once approved.
+  L279   [labelText:] Message (optional)
+  L283   [Text(] Send request to join
+  L292   [Text(expr)] Open room
+  L294   [Text(expr)] Accept invite
+  L295   [Text(expr)] Join
+  L359   [Text(] Preview is not available. You may still be able to join.
+  L366   [Text(] You need an invite in order to join.
+FILE: lib/features/rooms_admin/knock_requests_screen.dart (21)
+  L65    [_error=] Couldn’t load requests to join. Check your connection.
+  L95    [title(expr)] Decline and ban from accessing
+  L95    [title(expr)] Decline access
+  L97    [message(expr)] Are you sure you want to decline and ban ${member.name}? This user won’t be able to request access to join this room again.
+  L99    [message(expr)] Are you sure you want to decline ${member.name}’s request to join this room?
+  L120   [title:] Accept all requests
+  L121   [message:] Are you sure you want to accept all requests to join?
+  L147   [title:] Requests to join
+  L153   [Text(] Accept all
+  L162   [title:] Requests unavailable
+  L170   [title:] No pending request to join
+  L172   [message:] When somebody asks to join the room, you’ll be able to see their request here.
+  L226   [Text(] Decline and ban
+  L233   [Text(] Decline
+  L247   [Text(] Accept
+  L345   [Text(expr)] ${single.name} wants to join this room
+  L346   [Text(expr)] ${requests.length} people want to join this room
+  L357   [Text(expr)] View
+  L357   [Text(expr)] View all
+  L362   [Text(] Accept
+  L365   [tooltip:] Dismiss
+FILE: lib/features/rooms_admin/leave_room.dart (6)
+  L60    [Text(expr)] Leave conversation
+  L60    [Text(expr)] Leave room
+  L65    [Text(] Cancel
+  L71    [Text(] Choose admins
+  L80    [Text(expr)] Leave anyway
+  L80    [Text(expr)] Leave
+FILE: lib/features/rooms_admin/member_moderation.dart (4)
+  L50    [Text(] View profile
+  L56    [Text(] Remove user
+  L66    [Text(] Ban user
+  L74    [Text(] Unban user
+FILE: lib/features/rooms_admin/report_room_screen.dart (10)
+  L65    [_error=] Your account provider doesn’t support reporting rooms yet. You can still leave the room or block people in it.
+  L74    [_error=] Couldn’t send the report. Check your connection and retry.
+  L88    [_error=] Your report was submitted successfully, but we encountered an issue while trying to leave the room. Please try again.
+  L109   [title:] Report room
+  L123   [labelText:] Reason
+  L124   [hintText:] Describe the reason to report…
+  L131   [Text(] Report this chat to your account provider. If the messages are encrypted, your account provider will not be able to read them.
+  L142   [Text(expr)] Leave conversation
+  L142   [Text(expr)] Leave room
+  L167   [Text(] Report
+FILE: lib/features/rooms_admin/role_change.dart (7)
+  L37    [title:] Demote yourself?
+  L39    [message:] You will not be able to undo this change as you are demoting yourself. If you are the last privileged user in the room it will be impossible to regain privileges.
+  L50    [title:] Add Admin?
+  L52    [message:] You will not be able to undo this action. You are promoting the user to have the same power level as you.
+  L80    [Text(] Role for ${widget.name}
+  L104   [Text(] Cancel
+  L108   [Text(] Save
+FILE: lib/features/rooms_admin/roles_permissions_screen.dart (26)
+  L67    [_error=] Couldn’t load roles. Check your connection and retry.
+  L145   [title:] Reset permissions?
+  L147   [message:] Once you reset permissions, you will lose the current settings.
+  L165   [title:] Roles & permissions
+  L173   [title:] Roles unavailable
+  L204   [title:] Roles
+  L210   [title:] Owners
+  L211   [Text(] $owners
+  L216   [title:] Admins
+  L217   [Text(] $admins
+  L223   [title:] Moderators
+  L224   [Text(] $moderators
+  L231   [title:] Change my role
+  L265   [title:] Reset permissions
+  L313   [Text(] Cancel
+  L317   [Text(] Save
+  L400   [title:] Add Admin?
+  L402   [message:] You will not be able to undo this action. You are promoting the user to have the same power level as you.
+  L436   [title(expr)] Edit Admins
+  L436   [title(expr)] Edit Moderators
+  L441   [Text(] Save
+  L452   [labelText:] Search people
+  L461   [Text(expr)] Owners automatically have admin privileges.
+  L462   [Text(expr)] Admins automatically have moderator privileges.
+  L492   [Text(expr)] ${member.name} (Pending)
+  L497   [Text(] ${member.id} · ${member.role.label}
+FILE: lib/features/rooms_admin/room_members_screen.dart (12)
+  L68    [_error=] Couldn’t load people. Check your connection and retry.
+  L158   [title:] People
+  L165   [Text(] Invite
+  L174   [title:] People unavailable
+  L186   [labelText:] Search people
+  L205   [Text(] $label (${details.membersWith(status).length})
+  L220   [title(expr)] No results for “${_query.text.trim()}”
+  L229   [message(expr)] Check the spelling or try a new search
+  L265   [Text(expr)] ${member.name} (you)
+  L280   [Text(expr)] ${member.id} · Pending
+  L282   [Text(expr)] ${member.id} · ${member.reason}
+  L290   [tooltip:] Moderate ${member.id}
+FILE: lib/features/rooms_admin/room_notifications_screen.dart (10)
+  L55    [_error=] Notification settings are unavailable.
+  L71    [_error=] An error occurred while loading notification settings.
+  L109   [title:] Notifications
+  L117   [title:] Notification settings unavailable
+  L126   [footer:] Turning this on will override your default setting.
+  L130   [Text(] Allow custom setting
+  L147   [title:] Default setting
+  L149   [footer:] You can change the default in your global notification settings.
+  L162   [title:] In this room, notify me for
+  L192   [title:] Remove custom setting
+FILE: lib/features/rooms_admin/rooms_admin_hooks.dart (3)
+  L86    [label:] Remove…
+  L104   [title:] Remove message?
+  L106   [message:] This removes the message for everyone in the room. You can add a reason, which other people can see.
+FILE: lib/features/rooms_admin/security_privacy_screen.dart (43)
+  L99    [_error=] Couldn’t load room settings. Check your connection.
+  L227   [title:] Enable encryption?
+  L229   [message:] Once enabled, encryption for a room cannot be disabled. Message history will only be visible for room members since they were invited or since they joined the room. No one besides the room members will be able to read messages. This may prevent bots and bridges from working correctly.
+  L267   [title:] Remove address?
+  L269   [message:] People will no longer be able to find or join this room with its address. The room will also need an address to stay in the public directory.
+  L297   [title:] Security & privacy
+  L305   [title:] Settings unavailable
+  L355   [title:] Access
+  L371   [title:] Invite only
+  L372   [subtitle:] Only invited people can join.
+  L378   [title:] Space members
+  L387   [title:] Ask to join
+  L389   [subtitle(expr)] Everyone must request access.
+  L390   [subtitle(expr)] Needs a newer room version.
+  L395   [title:] Anyone
+  L397   [subtitle:] Anyone can join, including people outside your organisation.
+  L404   [title:] Ask to join (space members join directly)
+  L418   [title:] Manage spaces
+  L420   [subtitle(expr)] 1 authorised space
+  L421   [subtitle(expr)] ${details.allowedRoomIds.length} authorised spaces
+  L430   [title:] Visibility
+  L432   [footer:] Addresses are a way to find and access rooms. You’ll need an address in order to make it visible in the public directory.
+  L438   [title(expr)] Add address
+  L440   [subtitle(expr)] e.g. #room-name:${server ?? 
+  L445   [tooltip:] Remove address
+  L453   [Text(] Visible in public directory
+  L458   [Text(expr)] Couldn’t check the directory.
+  L459   [Text(expr)] Allow to be found by searching the public directory.
+  L476   [title:] Encryption
+  L477   [footer:] Once enabled, encryption cannot be disabled.
+  L481   [Text(] Enable end-to-end encryption
+  L494   [title:] Who can read history
+  L495   [footer:] Changes won’t affect past messages, only new ones.
+  L506   [title:] Members (full history)
+  L511   [title:] Members since invited
+  L517   [title:] Members since joining
+  L523   [title:] Anyone (history is public)
+  L558   [Text(] Edit address
+  L565   [labelText:] Address
+  L567   [suffixText:] :${widget.server}
+  L568   [errorText(expr)] Not a valid address
+  L574   [Text(] Cancel
+  L578   [Text(] Save
+FILE: lib/features/rooms_admin/start_chat_screen.dart (10)
+  L69    [title:] Start chat
+  L70    [message:] Start a chat with $name?
+  L151   [title:] Start chat
+  L173   [title:] New room
+  L187   [title:] New space
+  L194   [title:] Join room by address
+  L207   [title:] Room directory
+  L220   [title:] Invite people to Parallax
+  L228   [title:] Recent
+  L262   [message(expr)] Try a full Matrix ID, like @alex:example.org.
+FILE: lib/features/rooms_admin/user_profile_screen.dart (22)
+  L106   [title:] Start chat
+  L107   [message:] Start a chat with $_name?
+  L181   [title(expr)] Unblock user
+  L181   [title(expr)] Block user
+  L183   [message(expr)] You’ll be able to see all messages from them again.
+  L184   [message(expr)] Blocked users won’t be able to send you messages and all their messages will be hidden. You can unblock them anytime.
+  L264   [title:] Profile
+  L305   [label:] Verified
+  L312   [label:] Not verified
+  L320   [label:] Blocked
+  L333   [label:] Message
+  L340   [label:] Call
+  L346   [label:] Share
+  L362   [title:] Verify $_name
+  L363   [subtitle:] Compare emoji to confirm it’s really them.
+  L370   [title(expr)] Unblock user
+  L370   [title(expr)] Block user
+  L401   [title:] Role
+  L410   [title:] Remove from room
+  L417   [title:] Ban from room
+  L425   [title:] Unban
+  L431   [title:] In this room
+FILE: lib/features/rooms_admin/user_search.dart (2)
+  L119   [labelText:] Search for someone
+  L120   [hintText:] Name or @user:server
+
+=== AREA: saved (key prefix: saved_*) ===
+FILE: lib/features/saved/folder_editor_screen.dart (34)
+  L105   [title(expr)] Included chats
+  L105   [title(expr)] Excluded chats
+  L202   [Text(expr)] Add chats
+  L202   [Text(expr)] Exclude chats
+  L219   [tooltip:] Remove
+  L239   [eyebrow:] Chat folders
+  L240   [title(expr)] Edit folder
+  L240   [title(expr)] New folder
+  L254   [labelText:] Folder name
+  L255   [hintText:] Work, Family, Projects…
+  L263   [Text(expr)] Add an icon
+  L263   [Text(expr)] Change icon
+  L264   [Text(] Optional emoji shown on the folder tab
+  L269   [tooltip:] Remove icon
+  L280   [title:] Chat types
+  L281   [footer:] Chats of these types appear in the folder automatically.
+  L317   [title:] Included chats
+  L318   [footer:] Always shown in this folder.
+  L323   [title:] Excluded chats
+  L325   [footer:] Never shown in this folder, even when they match a chat type.
+  L332   [Text(] Choose at least one chat type or add a chat.
+  L339   [label(expr)] Saving…
+  L341   [label(expr)] Save changes
+  L342   [label(expr)] Create folder
+  L355   [Text(] Delete folder
+  L362   [Text(] Folders sync across your devices. Only folder names and chat IDs are stored on your homeserver.
+  L420   [eyebrow:] Chat folders
+  L424   [Text(] Done (${_selected.length})
+  L430   [hintText:] Find a chat
+  L439   [Text(] No chats found
+  L451   [Text(expr)] Invitation
+  L453   [Text(expr)] Direct chat
+  L454   [Text(expr)] Room
+  L466   [Text(] Unknown room
+FILE: lib/features/saved/folder_tabs.dart (17)
+  L43    [label:] All
+  L59    [tooltip:] New folder
+  L96    [label(expr)] $label, $unread unread
+  L141   [Text(expr)] $unread
+  L203   [Text(] Delete “${folder.name}”?
+  L205   [Text(] The folder is removed on all your devices. The chats in it are not affected.
+  L211   [Text(] Cancel
+  L215   [Text(] Delete folder
+  L249   [Text(] Chat folder
+  L253   [Text(] Edit folder
+  L259   [Text(] Move left
+  L265   [Text(] Move right
+  L270   [Text(] Reorder folders
+  L279   [Text(] Delete folder
+  L445   [Text(] Add “${widget.room.name}” to a folder
+  L450   [Text(] Folders sync across your devices.
+  L469   [Text(] New folder…
+FILE: lib/features/saved/folders_screen.dart (7)
+  L105   [eyebrow:] Saved
+  L106   [title:] Chat folders
+  L111   [footer:] Folders appear as tabs above your chats. Long-press a tab to edit it. Folders sync across your devices; only folder names and chat IDs are stored on your homeserver.
+  L118   [Text(] No folders yet
+  L120   [Text(] Group chats into tabs such as Work or Family.
+  L157   [tooltip:] Delete folder
+  L169   [label:] New folder
+FILE: lib/features/saved/note_to_self.dart (4)
+  L196   [message:] Pinned
+  L298   [Text(] Start your note to self
+  L307   [Text(] A private, encrypted chat just for you, synced across your devices.
+  L324   [tooltip:] Dismiss
+FILE: lib/features/saved/saved_hooks.dart (3)
+  L39    [label(expr)] Remove from saved
+  L39    [label(expr)] Save
+  L77    [label:] View
+FILE: lib/features/saved/saved_messages_screen.dart (11)
+  L201   [Text(] Removed from saved messages
+  L203   [label:] Undo
+  L239   [Text(] Go to message
+  L248   [Text(] Remove from saved
+  L303   [tooltip:] Back
+  L308   [Eyebrow(] Saved
+  L311   [Text(] Saved messages
+  L326   [label:] All rooms
+  L366   [Text(] Saved messages sync across your devices. Only links to them are stored on your homeserver, never their text. Swipe a message to remove it.
+  L647   [Text(] No saved messages yet
+  L657   [Text(] Long-press any message and choose Save to keep it here. Saved messages sync across your devices; only links to them are stored, never their text.
+FILE: lib/features/saved/saved_settings_section.dart (13)
+  L74    [Eyebrow(] Saved
+  L79    [footer:] Saved messages and folders sync across your devices through your account. Only chat and message IDs and folder names are stored, never message text.
+  L85    [Text(] Note to self
+  L88    [Text(expr)] Your private, encrypted notes
+  L89    [Text(expr)] Start a private, encrypted chat with just you
+  L101   [Text(] Saved messages
+  L104   [Text(expr)] Nothing saved yet
+  L106   [Text(expr)] 1 message
+  L107   [Text(expr)] $saved messages
+  L122   [Text(] Chat folders
+  L125   [Text(expr)] Group chats into tabs
+  L127   [Text(expr)] 1 folder
+  L128   [Text(expr)] $folders folders
+
+=== AREA: scheduled (key prefix: scheduled_*) ===
+FILE: lib/features/scheduled/scheduled_hooks.dart (1)
+  L24    [label:] Send later…
+FILE: lib/features/scheduled/scheduled_list.dart (16)
+  L137   [Text(] Next: ${describeSendTime(items.first.sendAt, now: widget.clock())}
+  L243   [Text(] Cancel this scheduled message?
+  L244   [Text(] It won’t be sent.
+  L248   [Text(] Keep
+  L252   [Text(] Cancel message
+  L268   [title:] Reschedule
+  L295   [Eyebrow(] Scheduled messages
+  L311   [Text(] Couldn’t refresh from your homeserver. Showing what’s saved on this device.
+  L319   [Text(] Retry
+  L330   [Text(] No scheduled messages in this room.
+  L340   [Text(] Encrypted messages were encrypted when you scheduled them. People who joined after that won’t be able to read them.
+  L384   [Text(expr)] Message preview isn’t available on this device.
+  L393   [Text(] Not confirmed with your homeserver yet.
+  L402   [Text(] Send now
+  L407   [Text(] Reschedule
+  L412   [Text(] Cancel
+FILE: lib/features/scheduled/send_later_sheet.dart (2)
+  L84    [Text(expr)] Further ahead than your homeserver allows
+  L94    [Text(] Pick date and time…
+FILE: lib/features/scheduled/undo_send_settings.dart (5)
+  L65    [Text(] Couldn’t save this setting.
+  L82    [Eyebrow(] Sending
+  L98    [Text(] Undo send
+  L101   [Text(expr)] Messages are sent straight away.
+  L102   [Text(expr)] Messages wait $seconds seconds before sending, so you can take them back. They send straight away if you leave the app.
+
+=== AREA: security (key prefix: security_*) ===
+FILE: lib/features/security/change_recovery_key_screen.dart (12)
+  L80    [_error=] Your recovery key was not changed. Check the current key or passphrase and your connection; your old key still works.
+  L106   [tooltip:] Back
+  L114   [Eyebrow(] Recovery
+  L118   [Text(expr)] Change recovery key?
+  L119   [Text(expr)] Your new recovery key is now active
+  L132   [message(expr)] Your old recovery key no longer works.
+  L133   [message(expr)] The new key is active, but some secrets are still also readable with your old key. Change the key again later to finish retiring it.
+  L144   [Text(] After changing your recovery key, your old one will no longer work. Every secret is copied to the new key and checked before the switch, so an interrupted change leaves your current key working. Keep other Matrix clients from changing recovery at the same time.
+  L162   [labelText:] Current recovery key or passphrase
+  L167   [Text(] Your new recovery phrase. Do not share this with anyone!
+  L185   [Text(expr)] Changing…
+  L185   [Text(expr)] Change recovery key
+FILE: lib/features/security/identity_change_banner.dart (11)
+  L196   [text:] $name’s 
+  L198   [text:] (${change.userId})
+  L203   [text(expr)]  verified digital identity was reset. 
+  L204   [text(expr)]  digital identity was reset. 
+  L207   [text:] Learn more
+  L218   [text(expr)] \n1 other person’s identity also changed.
+  L219   [text(expr)] \n$others other people’s identities also changed.
+  L242   [Text(expr)] Verify again
+  L242   [Text(expr)] Verify
+  L263   [Text(expr)] Withdraw verification
+  L263   [Text(expr)] Dismiss
+FILE: lib/features/security/key_export_screens.dart (31)
+  L174   [tooltip:] Back
+  L182   [Eyebrow(] Encryption
+  L335   [_error=] The file wasn’t saved. Choose where to save it to finish.
+  L340   [_error=] Couldn’t save the file. Try another place.
+  L356   [title:] Export room keys
+  L370   [Text(expr)] Exported ${_count(file.keyCount)}
+  L371   [Text(expr)] Your ${_count(file.keyCount)} are encrypted
+  L382   [Text(expr)] Saved as $keyExportFileName. Keep the file and its passphrase somewhere safe, and delete the file once you’ve imported it.
+  L385   [Text(expr)] Save the file to finish exporting.
+  L399   [label:] Done
+  L406   [label(expr)] Saving…
+  L406   [label(expr)] Save file
+  L412   [Text(] This process allows you to export the keys for messages you have received in encrypted rooms to a local file. You will then be able to import the file into another Matrix client in the future, so that client will also be able to decrypt these messages.
+  L430   [Text(] The exported file will allow anyone who can read it to decrypt any encrypted messages that you can see, so be careful to keep it secure. Enter a unique passphrase below; it is only used to encrypt this file, and the same passphrase is needed to import it.
+  L445   [label:] Enter passphrase
+  L469   [label:] Confirm passphrase
+  L473   [errorText(expr)] Passphrases must match
+  L487   [label(expr)] Exporting…
+  L487   [label(expr)] Export
+  L568   [_error=] Couldn’t open that file.
+  L614   [title:] Import room keys
+  L627   [Text(] Imported ${result.imported} of ${_count(result.total)}
+  L654   [label:] Done
+  L660   [Text(] This process allows you to import encryption keys that you had previously exported from another Matrix client. You will then be able to decrypt any messages that the other client could decrypt.
+  L668   [Text(] The export file is protected with a passphrase. Enter the passphrase here to decrypt the file.
+  L681   [Text(expr)] No file chosen
+  L693   [Text(expr)] Choose file
+  L693   [Text(expr)] Change
+  L702   [label:] Enter passphrase
+  L721   [label(expr)] Importing…
+  L721   [label(expr)] Import
+FILE: lib/features/security/key_storage_screen.dart (14)
+  L33    [Text(] Are you sure you want to delete key storage?
+  L35    [Text(] You will lose your encrypted chat history if you remove all your devices.
+  L41    [Text(] Cancel
+  L49    [Text(] Delete
+  L66    [_error=] Key storage was not fully deleted. Check your connection and try again.
+  L91    [tooltip:] Back
+  L99    [Eyebrow(] Key storage
+  L102   [Text(] Are you sure you want to turn off key storage and delete it?
+  L118   [Text(] Deleting key storage removes your message keys from the server and turns off the following security features:
+  L129   [text:] You will not have encrypted message history on new devices
+  L137   [text:] You will lose access to your encrypted messages if you are signed out of Parallax everywhere
+  L144   [text:] Your recovery key still confirms your digital identity on new devices
+  L162   [Text(expr)] Deleting…
+  L162   [Text(expr)] Delete key storage
+FILE: lib/features/security/reset_identity_screen.dart (28)
+  L62    [Text(] Are you sure you want to reset your digital identity?
+  L64    [Text(] This process is irreversible.
+  L68    [Text(] Cancel
+  L76    [Text(] Yes, reset now
+  L96    [Text(] Approve the reset
+  L98    [Text(] Your account provider needs you to confirm this reset in your browser (${url.host}). Approve it there, then come back and continue.
+  L105   [Text(] Cancel reset
+  L109   [Text(] Open browser
+  L113   [Text(] I’ve approved it
+  L144   [_error=] The reset did not complete. Check your account password and connection, then try again. Keep the new phrase you saved: if the server accepted part of the reset, it will be needed.
+  L170   [tooltip:] Back
+  L180   [Eyebrow(] Digital identity
+  L206   [message:] New cross-signing keys, secret storage and key storage are set up. Verify your other devices again; people you chat with will see that your identity was reset.
+  L232   [text:] Your account details, contacts, preferences, and chat list will be kept
+  L240   [text:] You will lose any message history that’s stored only on the server
+  L248   [text:] Other users will see that your digital identity has been reset
+  L255   [text:] Any devices you’re signed in to will need to be reconfirmed
+  L262   [Text(] Only reset your digital identity if you don’t have access to another verified device and you don’t have your recovery key.
+  L274   [Text(] Continue
+  L285   [Text(] 1. Save a new recovery phrase. It replaces your old recovery key and is shown before anything changes.
+  L298   [Text(] 2. Type $resetConfirmationWord to confirm you understand this cannot be undone.
+  L311   [labelText:] Type $resetConfirmationWord
+  L316   [Text(] 3. Enter your account password to continue.
+  L327   [labelText:] Account password
+  L329   [helperText:] Leave blank if you sign in through a browser; you’ll be asked to approve the reset there.
+  L347   [Text(expr)] Resetting…
+  L347   [Text(expr)] Reset digital identity
+  L353   [Text(] Creating new cross-signing keys, secret storage and key storage. Keep Parallax open.
+FILE: lib/features/security/security_gate.dart (26)
+  L259   [Text(] Device verified
+  L269   [Text(] Now you can read or send messages securely, and anyone you chat with can also trust this device.
+  L277   [label:] Continue
+  L374   [_error=] Incorrect recovery key, or the identity couldn’t be confirmed. Please try again.
+  L427   [Text(] Confirm later?
+  L429   [Text(] Element X requires this step; Parallax lets you continue for now. Until you confirm, this device can’t read encrypted history from your other devices or key storage, and people you chat with may see it as unverified. You’ll be asked again next time you open Parallax, or confirm any time in Settings → Security.
+  L438   [Text(] Go back
+  L442   [Text(] Continue without confirming
+  L474   [tooltip:] Back
+  L499   [Eyebrow(] Secure messaging
+  L503   [Text(expr)] Confirm your digital identity
+  L504   [Text(expr)] Set up secure messaging
+  L516   [Text(expr)] Choose how to verify to set up secure messaging.
+  L530   [Text(] Open the app on another verified device and accept the request. Make sure both devices stay open while you compare emojis.
+  L597   [label:] Use another device
+  L613   [Text(] Use recovery key
+  L617   [label:] Use recovery key
+  L627   [Text(] You don’t have access to any other verified devices or a recovery key, so you’ll need to reset your digital identity to use secure messaging on this device.
+  L641   [Text(] Can’t confirm?
+  L650   [label:] Set up encryption
+  L659   [label:] Use recovery key
+  L671   [Text(] Check again
+  L681   [Text(] Reset digital identity
+  L691   [Text(] Later
+  L749   [Text(] Device verified
+  L768   [Text(] Couldn’t check your identity. Try again.
+FILE: lib/features/security/security_settings.dart (28)
+  L164   [title:] Turn on key storage
+  L166   [description:] Enter your recovery key or passphrase. A new backup is created and protected by your existing recovery key.
+  L168   [action:] Turn on
+  L192   [Eyebrow(] Key storage and recovery
+  L206   [Text(expr)] Security status unavailable
+  L207   [Text(expr)] Checking security…
+  L216   [Text(] Retry
+  L258   [Text(expr)] This device is verified
+  L259   [Text(expr)] This device is not verified
+  L264   [Text(expr)] Signed by your digital identity.
+  L265   [Text(expr)] Confirm it to read encrypted history and be trusted by people you chat with.
+  L279   [Text(] Verify this device
+  L290   [Text(] Allow key storage
+  L326   [Text(] Finish turning off key storage
+  L331   [Text(] Recovery
+  L335   [Text(expr)] Your recovery key restores your digital identity and key storage if you lose access to all your devices.
+  L337   [Text(expr)] Set up recovery to keep your digital identity and chat history if you lose all your devices.
+  L346   [Text(] Set up recovery
+  L352   [Text(] Change recovery key
+  L356   [Text(] Recovery can’t be changed until your identity is complete on this account.
+  L363   [Text(] Room keys
+  L366   [Text(] Keep a passphrase-protected copy of your message keys, or bring in keys exported from Element or another Matrix app.
+  L374   [Text(] Export room keys
+  L380   [Text(] Save them to an encrypted file
+  L387   [Text(] Import room keys
+  L393   [Text(] Restore keys from an exported file
+  L403   [Text(] Reset digital identity
+  L407   [Text(] Only if you’ve lost your recovery key and every verified device.
+FILE: lib/features/security/security_ui.dart (8)
+  L133   [Text(] Screen protection is unavailable.
+  L191   [labelText:] Recovery key or passphrase
+  L199   [Text(] Cancel
+  L285   [Text(] I saved this phrase outside Parallax
+  L297   [labelText:] Re-enter the phrase to confirm
+  L337   [Text(] Recovery key (works instead of the phrase you saved):
+  L361   [Text(] I saved my recovery credentials
+  L366   [Text(] Done
+
+=== AREA: settings (key prefix: settings_*) ===
+FILE: lib/appearance_settings_screen.dart (44)
+  L49    [Text(] Couldn’t save this preference. Try again.
+  L68    [Text(] Double-tap reaction
+  L100   [Text(] More emoji…
+  L111   [Text(] Choose a single standard emoji.
+  L149   [Text(] Font
+  L159   [Text(] Text size
+  L160   [Text(] ${(preferences.textScale * 100).round()}%
+  L169   [label:] ${(preferences.textScale * 100).round()}%
+  L180   [Text(] Compact layout
+  L181   [Text(] Reduce spacing in conversations.
+  L192   [Text(] Same settings on all devices
+  L202   [Text(] Show chat themes
+  L204   [Text(] Bubble colours and backgrounds other Parallax users set for everyone in a chat. Your own choice for a chat always wins.
+  L219   [Text(] Chat row style
+  L221   [Text(] Cards, a flat list, or compact rows that fit more chats.
+  L245   [Text(] Message preview
+  L247   [Text(] How much of the last message each chat shows: none, one line or two.
+  L270   [Text(] Show all home options
+  L272   [Text(] Keep filters, Spaces and folders above your chats. When off, they’re in the options menu at the top.
+  L281   [Text(] App logos instead of letters
+  L283   [Text(] Chats without a picture show the app they come from: WhatsApp, Messenger, Google Messages, Discord, LinkedIn, Xbox or Matrix. Long-press a chat to set your own picture.
+  L297   [Text(] Double-tap reaction
+  L298   [Text(] Double-tap any message to react.
+  L308   [Text(] Haptic feedback
+  L310   [Text(] Vibrate when you long-press a message, send, react or pick a filter. Also follows your phone’s touch feedback setting.
+  L331   [Text(] Show media in timeline
+  L333   [Text(] Hidden media can always be shown by tapping on it. Loading media uses data.
+  L339   [Text(] Always show
+  L343   [Text(] Show in private rooms
+  L347   [Text(] Always hide
+  L358   [Text(] Send read receipts
+  L360   [Text(] Let others know when you’ve read messages. When off, receipts stay private to your account.
+  L369   [Text(] Send typing notifications
+  L371   [Text(] Let others see when you’re typing. Never sent in encrypted rooms.
+  L384   [Text(] Hide avatars in room invites
+  L386   [Text(] Don’t load pictures from people and rooms that invite you until you accept.
+  L433   [Eyebrow(] Theme
+  L443   [label:] Match system
+  L444   [caption:] Parallax or Parallax Day, following your device
+  L482   [eyebrow:] Pick your frequency
+  L483   [title:] Appearance
+  L489   [title:] Themes
+  L492   [title:] Reading
+  L495   [title:] Home screen
+FILE: lib/crypto_setup_screen.dart (21)
+  L65    [_error=] Screen protection is unavailable. Setup did not start.
+  L106   [_error=] Setup stopped. Keep your saved phrase. Go back and refresh the identity status. Repair only if offered; otherwise do not reset existing keys.
+  L122   [Text(] Leave incomplete setup?
+  L124   [Text(] Keep the phrase you saved. Refresh Settings before trying again; a partial identity must be repaired, not reset.
+  L130   [Text(] Stay
+  L134   [Text(] Leave
+  L168   [tooltip:] Back
+  L174   [Eyebrow(] Encryption
+  L178   [Text(expr)] Set up your identity
+  L179   [Text(expr)] Save your recovery key
+  L198   [Text(] Save this generated phrase outside Parallax before continuing. It may help repair a partially completed setup and can restore a completed identity on another device. Some failures cannot be repaired without another trusted client. Never share it. Keep other Matrix clients signed out during setup; simultaneous setup on another device is not atomic.
+  L222   [Text(] I saved this phrase outside the app
+  L232   [labelText:] Re-enter the phrase to confirm
+  L246   [Text(expr)] Setting up…
+  L246   [Text(expr)] Create encryption identity
+  L253   [Text(] Creating secret storage, cross-signing and key backup. Keep the app open; this can take a while.
+  L261   [Text(expr)] Secret storage, cross-signing and key backup are connected.
+  L262   [Text(expr)] The identity was created, but completion could not be confirmed. Keep both credentials and refresh Settings.
+  L267   [Text(] Recovery key (alternative to the phrase you saved):
+  L282   [Text(] I saved my recovery credentials
+  L287   [Text(] Finish setup
+FILE: lib/push_notifications.dart (3)
+  L1598  [AndroidNotificationDetails(] Messages
+  L1611  [AndroidNotificationDetails(] Messages
+  L1621  [AndroidNotificationAction(] Mark as read
+FILE: lib/push_settings_screen.dart (45)
+  L122   [Text(] Push cleanup failed. Retry before signing out.
+  L231   [Text(] Sign in before turning on notifications.
+  L251   [Text(] Save your complete HTTPS gateway/Firebase configuration and sign in before enabling push.
+  L262   [Text(] Enable push with your own services?
+  L264   [Text(] Your Matrix homeserver will send event/room identifiers and a device push token to your configured gateway. That gateway uses your matching Firebase project and Google FCM to deliver notifications.\n\nNo message content passes through them: Parallax fetches and decrypts each notified message on this device to show the sender, text and media previews (hide content under Settings → Notifications). Your gateway must send data-only payloads and echo the registration ID. Never use a friend’s service without authorization.\n\nContinue only if you own or are authorized to use this gateway and Firebase project. Android will also ask for notification permission. Live delivery is unverified.
+  L278   [Text(] Keep off
+  L282   [Text(] I agree — enable
+  L329   [Text(] Your gateway and Firebase configuration
+  L334   [Text(] No service credentials are bundled. Use a gateway you control or are authorized to use, configured for the same Firebase project. Client identifiers below are not gateway service-account keys. Configuration alone never enables push.
+  L359   [hint:] 1:sender:android:application
+  L364   [Text(] Save configuration (keep push off)
+  L374   [Text(] Looking for UnifiedPush distributors…
+  L381   [Text(] Refresh
+  L388   [Text(] No UnifiedPush distributor found. Install one, such as ntfy, connect it to its server, then refresh.
+  L403   [Text(] Find a distributor
+  L438   [Text(] Built into Parallax
+  L443   [Text(] Parallax stays connected to your homeserver in the background and shows new messages itself, like Element does but without Google, a push gateway or another app. Messages are fetched and decrypted on this device.
+  L460   [Text(] Get push through ntfy
+  L462   [Text(] Install ntfy from Google Play and open it once. Parallax then uses it automatically, with no ongoing notification and less battery use.
+  L470   [Text(] Get ntfy
+  L485   [Text(] Background activity
+  L488   [Text(expr)] Allowed. Android won’t stop the connection to save battery.
+  L489   [Text(expr)] Android may pause Parallax to save battery, which can delay notifications. Allow background activity to keep them on time.
+  L499   [Text(] Allow
+  L511   [Text(] UnifiedPush distributor
+  L516   [Text(] UnifiedPush delivers notifications through a distributor app you choose, such as ntfy, instead of Google. Parallax registers with it automatically, then checks its server for a Matrix gateway, as Element X does.
+  L530   [hint:] Leave empty to use your distributor’s gateway
+  L534   [Text(] Save UnifiedPush settings
+  L540   [Text(] Notifications on this device
+  L559   [Text(expr)] Notifications on this device
+  L560   [Text(expr)] Enable push notifications
+  L564   [Text(expr)] On by default. Turn off to stop notifications on this device.
+  L565   [Text(expr)] Off by default. Requires your own configured services and consent.
+  L585   [Text(expr)] Registered — delivery unverified
+  L586   [Text(expr)] Push is not active
+  L602   [Text(] How notifications arrive
+  L612   [Text(expr)] Built-in connection: Parallax keeps its own Matrix sync running and shows notifications fetched and decrypted on this device. It keeps running in the notification area when you close the window. UnifiedPush and Firebase delivery are Android-only.
+  L617   [Text(expr)] Built-in connection: Parallax keeps its own Matrix sync running and shows notifications fetched and decrypted on this device. On iPhone, iPad and Mac this works while Parallax is running; iOS does not allow the persistent background connection Android uses. UnifiedPush and Firebase delivery are Android-only for now.
+  L632   [Text(] Built in
+  L637   [Text(] Firebase
+  L642   [Text(] UnifiedPush
+  L665   [Text(] Retry push cleanup
+  L684   [Text(expr)] Android shows a small “Parallax is connected” notification while the connection runs; you can hide it in Android’s notification settings without stopping it. Some phone makers stop background apps anyway. Notifications show content fetched and decrypted on this device; you can hide it under Settings → Notifications.
+  L691   [Text(expr)] Parallax uses UnifiedPush automatically when a distributor app such as ntfy is installed, and its built-in connection otherwise or if UnifiedPush can’t start. Your homeserver sends only room and event IDs through your distributor’s server and its Matrix gateway (or the UnifiedPush project’s public gateway when it has none); Parallax fetches and decrypts each message on this device.
+  L698   [Text(expr)] Android only. Permission is not proof of delivery. A live test with your own Firebase project, gateway and Matrix account is still required. Configuration is kept for this app session; foreground restarts and account changes require enabling again. Notifications show content fetched on this device, falling back to a generic alert when it can’t be decrypted in time; stale notification taps are discarded.
+FILE: lib/security_overlay.dart (28)
+  L108   [Text(] Verify identity
+  L117   [SelectableText(] Device: ${details.deviceId}
+  L121   [Text(] This device received a verification request. Only accept if you started it on another device or are speaking to this person now.
+  L125   [Text(] Waiting for the other device. Keep both clients open. Do not confirm until you can compare the codes on both screens.
+  L129   [Text(] Start a short authentication string comparison on both devices.
+  L136   [Text(] Unlock your existing recovery key or passphrase to sign the verified keys. This is not sent to the other device.
+  L147   [labelText:] Recovery key or passphrase
+  L154   [Text(expr)] The comparison completed, but signing was skipped. Some keys may remain unverified on other devices.
+  L156   [Text(expr)] Verification completed. The devices agreed on their keys.
+  L159   [Text(] Verification did not complete${details.error == null ? 
+  L182   [Text(] Accept request
+  L189   [Text(] Compare emoji or numbers
+  L200   [Text(] They match exactly
+  L210   [Text(] They do not match
+  L221   [Text(] Unlock and sign
+  L227   [Text(] Continue without signing
+  L236   [Text(] Close
+  L243   [Text(] Cancel verification
+  L255   [Text(] Compare these on BOTH devices, in the same order. If even one differs, choose “They do not match”. Never confirm based only on a screenshot or message.
+  L288   [Text(] No comparison code available. Cancel and try again.
+  L293   [Text(expr)] Show emoji instead
+  L293   [Text(expr)] Show numbers instead
+  L315   [Text(] Unverified recipients
+  L319   [SelectableText(] Room: ${warning.roomId}
+  L322   [Text(] This encrypted room includes identities you have not verified. Encryption alone does not prove who controls their keys. To verify first, choose Do not send, verify a participant from the room, then retry. Continuing trusts the displayed keys on first use; missing keys cannot be trusted and will prompt again.
+  L341   [SelectableText(expr)] No cross-signing master key available
+  L350   [Text(] Do not send
+  L354   [Text(] Send without verification
+FILE: lib/security_settings_page.dart (38)
+  L94    [Text(] Screen protection is unavailable.
+  L126   [title:] Repair incomplete identity
+  L128   [description:] Enter the existing recovery key or passphrase. This keeps the current secret storage key and never resets it.
+  L143   [Text(] Encryption identity repaired.
+  L152   [Text(] Couldn’t repair the identity. Keep your existing recovery key; nothing was reset.
+  L178   [Text(] Verify with another device
+  L179   [Text(] Your other signed-in devices
+  L196   [Text(] Retry loading devices
+  L202   [Text(] Loading your other devices…
+  L211   [Text(] No other device found. Sign in on a second client first.
+  L220   [Text(expr)] ${device.id} · Verified
+  L221   [Text(expr)] ${device.id} · Not verified
+  L228   [Text(] Refresh devices
+  L248   [Text(] Couldn’t start device verification. Try again.
+  L271   [Text(] Encryption identity restored on this device.
+  L279   [Text(] Recovery failed. Check your key or passphrase.
+  L293   [Text(] Restore message history?
+  L295   [Text(] Downloading backed-up encryption keys may take time and use mobile data.
+  L301   [Text(] Cancel
+  L305   [Text(] Restore
+  L316   [Text(] Backed-up message keys restored.
+  L322   [Text(] Couldn’t restore backed-up keys.
+  L335   [eyebrow:] Keep it yours
+  L336   [title:] Security
+  L338   [Eyebrow(] Encryption
+  L356   [Text(expr)] Status unavailable
+  L357   [Text(expr)] Checking encryption identity…
+  L366   [Text(] Retry
+  L399   [Text(expr)] Key backup: ${status.keyBackupEnabled ? 
+  L426   [Text(] Set up encryption
+  L436   [Text(expr)] Repairing…
+  L436   [Text(expr)] Repair with existing key
+  L447   [Text(expr)] Restoring…
+  L447   [Text(expr)] Enter recovery key
+  L456   [Text(] Restore backed-up history
+  L514   [labelText:] Recovery key or passphrase
+  L522   [Text(] Cancel
+  L526   [Text(] Restore
+FILE: lib/settings_pages.dart (36)
+  L82    [Text(] Manage account
+  L90    [Text(] Profile and password
+  L91    [Text(] Display name, avatar and password
+  L111   [eyebrow:] Who you are
+  L112   [title:] Account
+  L117   [title:] Profile
+  L122   [title:] Devices
+  L127   [Text(] Devices
+  L128   [Text(] This and other sessions
+  L147   [title:] Danger zone
+  L149   [footer:] Deleting your account can’t be undone. To switch accounts, sign out from the main Settings screen instead.
+  L154   [Text(] Delete account
+  L156   [Text(] Permanently deactivate your account on this homeserver
+  L194   [eyebrow:] Say it your way
+  L195   [title:] Chats
+  L202   [title:] Touch
+  L238   [eyebrow:] Photos, videos and files
+  L239   [title:] Media
+  L246   [title:] In chats
+  L307   [eyebrow:] Your business
+  L308   [title:] Privacy
+  L313   [title:] This device
+  L317   [Text(] Screen lock
+  L321   [Text(expr)] PIN and biometric unlock
+  L322   [Text(expr)] PIN
+  L323   [Text(expr)] Off
+  L338   [title:] Activity
+  L343   [title:] Invites and blocking
+  L349   [Text(] Blocked users
+  L350   [Text(] People whose messages you don’t see
+  L399   [eyebrow:] Under the hood
+  L400   [title:] Advanced
+  L404   [title:] Required for advanced features
+  L406   [footer:] Optional additions for your own homeserver. Normal chats do not require a custom server.
+  L412   [Text(] Server & bridge setup
+  L414   [Text(] Video thumbnails, compatibility and setup instructions
+FILE: lib/settings_screen.dart (13)
+  L146   [Text(] CONNECTED TO MATRIX
+  L225   [title:] Security
+  L303   [tooltip:] Back
+  L309   [Eyebrow(] Make it yours
+  L331   [Text(] Profile, devices, deletion
+  L346   [Text(] Chats, mentions and calls
+  L375   [Text(] Theme: ${_followSystem ? 
+  L393   [Text(] Undo send, reactions, emoji
+  L406   [Text(] Thumbnails and upload quality
+  L425   [Text(] Screen lock, read receipts
+  L445   [Text(] Calls, links and server setup
+  L457   [Text(] Version, licences, feedback
+  L476   [Text(] Parallax $parallaxVersion · Every angle of the conversation.
+
+=== AREA: spaces_admin (key prefix: spaces_admin_*) ===
+FILE: lib/features/spaces_admin/add_rooms_to_space_screen.dart (11)
+  L123   [title:] Add rooms
+  L131   [Text(] Skip
+  L144   [hintText:] Search rooms
+  L154   [title(expr)] No rooms to add
+  L155   [title(expr)] No rooms found
+  L157   [message(expr)] Rooms you’ve joined that aren’t in this space yet appear here. Direct chats and spaces can’t be added.
+  L168   [footer:] Adding a room will not affect the room access. To change the access go to Room info › Security & privacy.
+  L232   [Text(] Suggest to space members
+  L240   [label(expr)] Add
+  L242   [label(expr)] Add 1 room
+  L243   [label(expr)] Add $count rooms
+FILE: lib/features/spaces_admin/create_space_screen.dart (19)
+  L266   [title(expr)] New room
+  L266   [title(expr)] New space
+  L272   [title:] Spaces are unavailable for this account.
+  L285   [label:] Choose $_noun avatar
+  L320   [labelText(expr)] Room name
+  L320   [labelText(expr)] Space name
+  L321   [hintText:] Add name…
+  L337   [labelText:] Topic (optional)
+  L338   [hintText:] Add description…
+  L344   [title:] Who has access
+  L376   [title:] Address
+  L378   [footer:] You’ll need an address in order to make it visible in the public directory.
+  L390   [labelText(expr)] Room address
+  L391   [labelText(expr)] Space address
+  L393   [suffixText:] :$server
+  L398   [errorText(expr)] Not a valid address
+  L427   [Text(] Check again
+  L437   [Text(] Retry
+  L451   [label(expr)] Creating…
+FILE: lib/features/spaces_admin/leave_space_screen.dart (24)
+  L82    [_error=] Couldn’t load this space’s rooms. Check your connection.
+  L112   [title:] Leave anyway?
+  L114   [message:] You’re the only administrator of ${plan.spaceName}. If you leave, nobody will be able to change its settings or manage its rooms.
+  L155   [title:] Leave space
+  L161   [title:] Spaces are unavailable for this account.
+  L169   [title:] Couldn’t prepare to leave
+  L191   [Text(expr)] You are the only administrator for ${plan.spaceName}
+  L192   [Text(expr)] Leave ${plan.spaceName}?
+  L210   [Text(] You need to assign another administrator for this space before you can leave.
+  L215   [Text(] Otherwise nobody will be able to manage it.
+  L224   [title:] Choose admins
+  L232   [title:] Rooms
+  L234   [footer:] Select the rooms you’d like to leave which you’re not the only administrator for.
+  L239   [Text(expr)] 1 room selected
+  L239   [Text(expr)] $count rooms selected
+  L252   [Text(expr)] Deselect all
+  L252   [Text(expr)] Select all
+  L292   [title:] Rooms you’ll stay in
+  L294   [footer:] You will not be removed from these rooms because you’re the only administrator.
+  L301   [Text(] ${room.name} (Admin)
+  L315   [label(expr)] Leave anyway
+  L317   [label(expr)] Leave space
+  L319   [label(expr)] Leave 1 room and space
+  L320   [label(expr)] Leave $count rooms and space
+FILE: lib/features/spaces_admin/manage_authorised_spaces_screen.dart (8)
+  L49    [title:] Manage spaces
+  L57    [Text(] Spaces where members can join the room without an invitation.
+  L64    [title:] Your spaces
+  L98    [title:] Other spaces you’re not a member of
+  L111   [Text(] (Unknown space)
+  L127   [title:] No spaces to choose from
+  L129   [message:] Add this room to a space you’ve joined, then try again.
+  L136   [label:] Done
+FILE: lib/features/spaces_admin/manage_space_screen.dart (20)
+  L80    [_error=] Couldn’t load this space. Check your connection.
+  L152   [title:] Remove ${child.label} from $_spaceName?
+  L154   [message:] Removing a room will not affect the room access. To change the access go to Room info › Security & privacy.
+  L179   [tooltip:] Space settings
+  L192   [tooltip:] Refresh
+  L201   [title:] Spaces are unavailable for this account.
+  L209   [title:] Space unavailable
+  L224   [title:] Add existing rooms
+  L239   [title:] Create a new room
+  L258   [title(expr)] Add your first room
+  L259   [title(expr)] No rooms in this space yet
+  L264   [title:] Rooms
+  L266   [footer(expr)] Suggested rooms are highlighted to space members. Use the menu to reorder or remove rooms.
+  L268   [footer(expr)] Only space admins can add, remove or reorder rooms.
+  L374   [tooltip:] Options for ${child.label}
+  L383   [Text(expr)] Remove suggestion
+  L383   [Text(expr)] Mark as suggested
+  L389   [Text(] Move up
+  L394   [Text(] Move down
+  L398   [Text(] Remove from space
+FILE: lib/features/spaces_admin/space_options_sheet.dart (5)
+  L43    [Text(] Space
+  L48    [Text(] Explore rooms
+  L54    [Text(] Manage rooms
+  L59    [Text(] Space settings
+  L64    [Text(] Leave space
+FILE: lib/features/spaces_admin/spaces_admin_hooks.dart (6)
+  L43    [title:] Rooms
+  L48    [title:] Manage rooms
+  L49    [subtitle:] Add, remove, suggest and reorder this space’s rooms
+  L91    [Text(] Add to space
+  L94    [Text(] Adding a room will not affect the room access.
+  L135   [title:] Add to space
+
+=== AREA: stories (key prefix: stories_*) ===
+FILE: lib/features/stories/post_story_screen.dart (11)
+  L56    [_error=] Couldn’t pick that photo.
+  L62    [_error=] Write a story or add a photo first.
+  L83    [message:] Couldn’t post your story. Try again.
+  L95    [Text(] New story
+  L108   [labelText:] Story
+  L109   [hintText:] Share a moment…
+  L128   [Text(] Remove photo
+  L135   [Text(] Add photo
+  L139   [Text(] Stories disappear after 24 hours. They’re end-to-end encrypted and only visible to people you share them with.
+  L151   [label(expr)] Posting…
+  L151   [label(expr)] Post story
+FILE: lib/features/stories/stories_bar.dart (1)
+  L114   [Text(] Add story
+FILE: lib/features/stories/stories_hooks.dart (2)
+  L60    [Text(] Stories
+  L62    [Text(] Show 24-hour photo and text updates at the top of your inbox
+FILE: lib/features/stories/story_viewer_screen.dart (3)
+  L52    [_error=] Couldn’t load stories.
+  L117   [Text(] No active stories
+  L123   [Text(] Close
+
+=== AREA: threads (key prefix: threads_*) ===
+FILE: lib/features/threads/message_search_settings.dart (12)
+  L22    [Text(] Turn off device search?
+  L24    [Text(] This deletes the search index stored on this device. Encrypted messages will no longer appear in message search.
+  L30    [Text(] Cancel
+  L34    [Text(] Turn off
+  L131   [Text(] Clear device search index?
+  L133   [Text(] Messages already indexed on this device are deleted. New messages are indexed again while device search is on.
+  L139   [Text(] Cancel
+  L143   [Text(] Clear
+  L160   [Eyebrow(] Message search
+  L185   [Text(] Search this device’s history
+  L189   [Text(] Include encrypted rooms in message search
+  L204   [Text(] Clear search index
+FILE: lib/features/threads/thread_hooks.dart (3)
+  L35    [tooltip:] Threads
+  L113   [Text(] Threads
+  L115   [Text(] Browse every thread in this room
+FILE: lib/features/threads/thread_list_screen.dart (7)
+  L162   [_error=] Couldn’t load threads. Try again.
+  L265   [tooltip:] Back
+  L273   [label:] Threads in $_roomName
+  L279   [Text(] Threads
+  L298   [tooltip:] Refresh
+  L346   [Text(] Retry
+  L404   [Text(expr)] Load more threads
+FILE: lib/features/threads/thread_widgets.dart (6)
+  L78    [label:] Open thread, $count
+  L189   [Text(] Jumped to this message
+  L207   [Text(] Jump to latest
+  L227   [Text(] Couldn’t load the latest messages.
+  L320   [label:] Unread replies
+  L351   [Text(] ${latest.senderLabel}: ${entryPreview(latest)}
+
+=== AREA: timeline (key prefix: timeline_*) ===
+FILE: lib/timeline/message_bubble.dart (5)
+  L220   [Text(expr)] In reply to an earlier message
+  L221   [Text(expr)] ${replyPreview!.senderLabel}: ${replyPreview!.body}
+  L330   [Text(] ${reaction.emoji} ${reaction.count}
+  L478   [Text(] (edited)
+  L485   [Text(]   $time
+FILE: lib/timeline/message_hover_menu.dart (1)
+  L219   [Text(] Couldn’t ${item.label.toLowerCase()}.
+FILE: lib/timeline/reply_quote.dart (1)
+  L52    [Text(] Couldn’t jump to that message.
+FILE: lib/timeline/swipe_reply.dart (2)
+  L83    [label:] Reply to message
+  L90    [Text(] Reply
+FILE: lib/timeline/timeline_view.dart (2)
+  L564   [Text(expr)] Loading…
+  L564   [Text(expr)] Load earlier messages
+
+=== AREA: transcription (key prefix: transcription_*) ===
+FILE: lib/features/transcription/transcript_widgets.dart (4)
+  L47    [tooltip:] Transcribe
+  L83    [Text(] Transcribing…
+  L91    [Text(expr)] Couldn’t transcribe this message.
+  L95    [label:] Transcript: ${state.text}
+FILE: lib/features/transcription/transcription_hooks.dart (1)
+  L30    [label:] Transcribe
+
+=== AREA: translation (key prefix: translation_*) ===
+FILE: lib/features/translation/translation_hooks.dart (10)
+  L27    [label:] Translate
+  L74    [Text(] On-device translation
+  L76    [Text(] Translation runs entirely on your phone. The first time you translate into a language, a small model (~30 MB) downloads. Your messages never leave the device.
+  L83    [Text(] Cancel
+  L87    [Text(] Continue
+  L110   [_error=] Translation failed. Try again.
+  L130   [Text(] Translate
+  L152   [Text(] Into
+  L176   [label(expr)] Translating…
+  L176   [label(expr)] Translate
+
+=== AREA: user_status (key prefix: user_status_*) ===
+FILE: lib/features/user_status/user_status_hooks.dart (2)
+  L67    [Text(] Status
+  L68    [label:] Set a status or note
+FILE: lib/features/user_status/user_status_screen.dart (8)
+  L65    [Text(] Your status
+  L71    [Text(] Clear
+  L84    [labelText:] Status
+  L85    [hintText:] What’s happening?
+  L89    [Text(] Emoji
+  L108   [Text(] Clear after
+  L129   [label(expr)] Saving…
+  L129   [label(expr)] Save status
+
+=== AREA: widgets_host (key prefix: widgets_host_*) ===
+FILE: lib/features/widgets_host/room_widgets_screen.dart (14)
+  L59    [Text(] Add widget
+  L66    [labelText:] Name
+  L75    [labelText:] HTTPS URL
+  L83    [Text(] Only for me
+  L85    [Text(] Otherwise added for everyone in the room
+  L94    [Text(] Cancel
+  L99    [Text(] Add
+  L110   [Text(] Enter a name and a valid HTTPS URL.
+  L131   [Text(] Couldn’t add the widget. Check your permissions.
+  L151   [Text(] Couldn’t remove the widget.
+  L180   [Text(] Apps & widgets
+  L185   [tooltip:] Add widget
+  L196   [Text(] No widgets yet.\nAdd an integration or custom widget with the + button.
+  L226   [Text(] ${w.url.host}${w.personal ? 
+FILE: lib/features/widgets_host/widget_web_view_screen.dart (4)
+  L59    [_error=] Couldn’t load the widget.
+  L177   [Text(] Deny
+  L181   [Text(] Allow
+  L231   [Text(] Sandboxed widget — access is denied until you approve it.
+FILE: lib/features/widgets_host/widgets_hooks.dart (3)
+  L20    [Text(] Apps & widgets
+  L22    [Text(expr)] Integrations and custom widgets
+  L22    [Text(expr)] $count widgets
+
