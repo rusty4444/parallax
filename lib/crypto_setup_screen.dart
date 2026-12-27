@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'chat_backend.dart';
+import 'l10n/app_localizations.dart';
 import 'secure_window.dart';
 import 'widgets.dart';
 
@@ -61,8 +62,9 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () =>
-              _error = 'Screen protection is unavailable. Setup did not start.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('crypto_setup_screen_protection_unavailable'),
         );
       }
     }
@@ -102,10 +104,9 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Setup stopped. Keep your saved phrase. Go back and refresh the '
-              'identity status. Repair only if offered; otherwise do not reset '
-              'existing keys.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('crypto_setup_stopped'),
         );
       }
     } finally {
@@ -118,23 +119,23 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
     if (_attempted && _result == null) {
       final leave = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Leave incomplete setup?'),
-          content: const Text(
-            'Keep the phrase you saved. Refresh Settings before trying again; '
-            'a partial identity must be repaired, not reset.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Stay'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Leave'),
-            ),
-          ],
-        ),
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n.t('crypto_setup_leave_title')),
+            content: Text(l10n.t('crypto_setup_leave_body')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.t('crypto_setup_stay')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.t('common_leave')),
+              ),
+            ],
+          );
+        },
       );
       if (leave != true || !mounted) return;
     }
@@ -146,6 +147,7 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -165,18 +167,18 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    tooltip: 'Back',
+                    tooltip: l10n.t('common_back'),
                     onPressed: _busy ? null : _exit,
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                 ),
                 const SizedBox(height: 20),
-                Eyebrow('Encryption', palette: p),
+                Eyebrow(l10n.t('security_encryption_group'), palette: p),
                 const SizedBox(height: 6),
                 Text(
                   _result == null
-                      ? 'Set up your identity'
-                      : 'Save your recovery key',
+                      ? l10n.t('crypto_setup_title_setup')
+                      : l10n.t('crypto_setup_title_save_key'),
                   style: TextStyle(
                     color: p.foreground,
                     fontSize: 29,
@@ -194,15 +196,7 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
                 if (!_secureReady && _error == null)
                   const Center(child: CircularProgressIndicator()),
                 if (_secureReady && _result == null) ...[
-                  const Text(
-                    'Save this generated phrase outside Parallax before '
-                    'continuing. It may help repair a partially completed '
-                    'setup and can restore a completed identity on another '
-                    'device. Some failures cannot be repaired without another '
-                    'trusted client. Never share '
-                    'it. Keep other Matrix clients signed out during setup; '
-                    'simultaneous setup on another device is not atomic.',
-                  ),
+                  Text(l10n.t('crypto_setup_phrase_instructions')),
                   const SizedBox(height: 16),
                   Card(
                     child: Padding(
@@ -219,7 +213,7 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
                         ? null
                         : (value) =>
                               setState(() => _savedPhrase = value ?? false),
-                    title: const Text('I saved this phrase outside the app'),
+                    title: Text(l10n.t('crypto_setup_saved_phrase_check')),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
                   TextField(
@@ -228,8 +222,8 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
                     enableSuggestions: false,
                     enableIMEPersonalizedLearning: false,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Re-enter the phrase to confirm',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('crypto_setup_confirm_phrase_label'),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -243,29 +237,25 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
                         : _start,
                     icon: const Icon(Icons.lock_outline),
                     label: Text(
-                      _busy ? 'Setting up…' : 'Create encryption identity',
+                      _busy
+                          ? l10n.t('crypto_setup_setting_up')
+                          : l10n.t('crypto_setup_create_button'),
                     ),
                   ),
                   if (_busy)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Creating secret storage, cross-signing and key backup. '
-                        'Keep the app open; this can take a while.',
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(l10n.t('crypto_setup_creating_progress')),
                     ),
                 ],
                 if (_result case final result?) ...[
                   Text(
                     result.ready
-                        ? 'Secret storage, cross-signing and key backup are connected.'
-                        : 'The identity was created, but completion could not be '
-                              'confirmed. Keep both credentials and refresh Settings.',
+                        ? l10n.t('crypto_setup_ready_message')
+                        : l10n.t('crypto_setup_unconfirmed_message'),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Recovery key (alternative to the phrase you saved):',
-                  ),
+                  Text(l10n.t('crypto_setup_recovery_key_heading')),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -279,12 +269,12 @@ class _CryptoSetupScreenState extends State<CryptoSetupScreen> {
                     value: _acknowledged,
                     onChanged: (value) =>
                         setState(() => _acknowledged = value ?? false),
-                    title: const Text('I saved my recovery credentials'),
+                    title: Text(l10n.t('crypto_setup_saved_credentials_check')),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
                   FilledButton(
                     onPressed: _acknowledged ? _exit : null,
-                    child: const Text('Finish setup'),
+                    child: Text(l10n.t('crypto_setup_finish_button')),
                   ),
                 ],
               ],

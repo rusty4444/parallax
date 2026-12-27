@@ -4,6 +4,7 @@ import 'app_theme.dart';
 import 'chat_backend.dart';
 import 'features/qr_login/qr_login_features.dart';
 import 'features/qr_login/qr_login_screen.dart';
+import 'l10n/app_localizations.dart';
 import 'matrix_auth_service.dart';
 import 'messaging_features.dart';
 import 'widgets.dart';
@@ -66,7 +67,11 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       MatrixAuthService.providerUri(_server.text);
     } on FormatException {
-      setState(() => _error = 'Enter a Matrix ID, server name or HTTPS URL.');
+      setState(
+        () => _error = ParallaxLocalizations.of(
+          context,
+        ).t('login_error_invalid_provider'),
+      );
       return;
     }
     final generation = ++_generation;
@@ -91,8 +96,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (_current(generation, backend)) {
         setState(
-          () => _error =
-              'Couldn’t discover sign-in options. Check the provider and connection.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('login_error_discover_failed'),
         );
       }
     } finally {
@@ -117,7 +123,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (_current(generation, backend)) {
         setState(
-          () => _error = 'Browser sign-in did not complete. You can try again.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('login_error_browser_failed'),
         );
       }
     } finally {
@@ -179,8 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (colon < 0) return null;
     final domain = user.substring(colon + 1).toLowerCase();
     if (domain == 'matrix.org') return null;
-    return 'This Matrix ID belongs to $domain. Choose Other and enter that '
-        'provider to sign in there.';
+    return ParallaxLocalizations.of(
+      context,
+    ).t('login_error_provider_mismatch', {'domain': domain});
   }
 
   @override
@@ -216,8 +225,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (_current(generation, backend)) {
         setState(
-          () => _error =
-              'Couldn’t sign in. Check your server, credentials and connection.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('login_error_sign_in_failed'),
         );
       }
     } finally {
@@ -241,7 +251,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 key: const ValueKey('login-cancel-add'),
                 onPressed: widget.onCancelAddAccount,
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                label: const Text('Back'),
+                label: Text(
+                  ParallaxLocalizations.of(context).t('common_back'),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
       body: GlowBackdrop(
@@ -298,262 +311,262 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _branding(AppPalette p, {required bool wide}) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: BrandMark(palette: p, size: wide ? 84 : 68),
-      ),
-      SizedBox(height: wide ? 28 : 32),
-      Eyebrow('Matrix messaging, in depth', palette: p),
-      const SizedBox(height: 12),
-      Text(
-        wide
-            ? 'Every angle of\nthe conversation.'
-            : 'Every angle\nof the\nconversation.',
-        style: TextStyle(
-          fontSize: wide ? 54 : 49,
-          height: 1.04,
-          fontWeight: FontWeight.w700,
-          letterSpacing: wide ? -2.8 : -2.5,
-          color: p.foreground,
+  Widget _branding(AppPalette p, {required bool wide}) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: BrandMark(palette: p, size: wide ? 84 : 68),
         ),
-      ),
-      const SizedBox(height: 16),
-      Text(
-        'Parallax keeps your conversations close — '
-        'encrypted, quick and warm.',
-        style: TextStyle(color: p.muted, fontSize: 16, height: 1.45),
-      ),
-    ],
-  );
-
-  Widget _signInPanel(AppPalette p, bool features, bool password) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: p.stroke),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'SIGN IN TO MATRIX',
-              style: TextStyle(
-                color: p.secondary,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-                letterSpacing: 1.8,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Account provider',
-              style: TextStyle(
-                color: p.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _ProviderTile(
-              palette: p,
-              icon: Icons.public_rounded,
-              title: 'matrix.org',
-              subtitle:
-                  'Matrix.org is a large, free server on the '
-                  'public Matrix network for secure, '
-                  'decentralised communication, run by the '
-                  'Matrix.org Foundation.',
-              selected: _choice == AccountProviderChoice.matrixOrg,
-              onTap: _busy
-                  ? null
-                  : () => _chooseProvider(AccountProviderChoice.matrixOrg),
-            ),
-            const SizedBox(height: 8),
-            _ProviderTile(
-              palette: p,
-              icon: Icons.dns_outlined,
-              title: 'Other',
-              subtitle:
-                  'Use a different account provider, such as '
-                  'your own private server or a work account.',
-              selected: _choice == AccountProviderChoice.other,
-              onTap: _busy
-                  ? null
-                  : () => _chooseProvider(AccountProviderChoice.other),
-            ),
-            const SizedBox(height: 18),
-            if (_providerHost case final host?) ...[
-              Text(
-                'You’re about to sign in to $host',
-                style: TextStyle(
-                  color: p.foreground,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            TextFormField(
-              controller: _server,
-              focusNode: _serverFocus,
-              enabled: !_busy,
-              readOnly: _choice == AccountProviderChoice.matrixOrg,
-              onChanged: (_) => setState(() {
-                _generation++;
-                _provider = null;
-                _error = null;
-              }),
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: _choice == AccountProviderChoice.matrixOrg
-                    ? 'Homeserver'
-                    : features
-                    ? 'Homeserver URL or Matrix ID'
-                    : 'Homeserver URL',
-                helperText: _choice == AccountProviderChoice.other
-                    ? 'If your account is provided by your '
-                          'company or a community, enter its '
-                          'address (example: companyname.com).'
-                    : null,
-                helperMaxLines: 3,
-                prefixIcon: const Icon(Icons.dns_outlined),
-              ),
-              validator: (value) {
-                if (features) {
-                  try {
-                    MatrixAuthService.providerUri(value ?? '');
-                    return null;
-                  } on FormatException {
-                    return 'Enter a Matrix ID or HTTPS homeserver';
-                  }
-                }
-                final uri = Uri.tryParse(value?.trim() ?? '');
-                return uri?.scheme == 'https' &&
-                        uri!.host.isNotEmpty &&
-                        uri.userInfo.isEmpty &&
-                        !uri.hasQuery &&
-                        !uri.hasFragment
-                    ? null
-                    : 'Enter an HTTPS homeserver URL';
-              },
-            ),
-            if (features) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _discover,
-                icon: const Icon(Icons.travel_explore),
-                label: const Text('Find sign-in options'),
-              ),
-              if (_provider?.sso == true) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _browserLogin(false),
-                  icon: const Icon(Icons.open_in_browser),
-                  label: const Text('Continue with SSO'),
-                ),
-              ],
-              if (_provider?.oidc == true) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _browserLogin(true),
-                  icon: const Icon(Icons.open_in_browser),
-                  label: const Text('Continue with OpenID Connect'),
-                ),
-              ],
-              if (_provider != null &&
-                  !_provider!.password &&
-                  !_provider!.sso &&
-                  !_provider!.oidc)
-                const Text('No supported sign-in methods were advertised.'),
-            ],
-            if (password) ...[
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _username,
-                enabled: !_busy,
-                textInputAction: TextInputAction.next,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Matrix ID or username',
-                  prefixIcon: Icon(Icons.alternate_email),
-                ),
-                validator: (v) => v == null || v.trim().isEmpty
-                    ? 'Enter your username'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _password,
-                enabled: !_busy,
-                obscureText: !_visible,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _login(),
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    tooltip: _visible ? 'Hide password' : 'Show password',
-                    onPressed: () => setState(() => _visible = !_visible),
-                    icon: Icon(
-                      _visible
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                    ),
-                  ),
-                ),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'Enter your password' : null,
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 14),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-            const SizedBox(height: 22),
-            if (password)
-              AccentButton(
-                palette: p,
-                label: _busy ? 'Connecting…' : 'Enter the matrix',
-                icon: Icons.arrow_forward_rounded,
-                onPressed: _busy ? null : _login,
-              ),
-          ],
-        ),
-      ),
-      if (qrLoginFeaturesOf(widget.backend)?.canSignInWithQrCode == true) ...[
-        const SizedBox(height: 14),
-        // Element X onboarding: "Sign in with QR code".
-        SizedBox(
-          height: 50,
-          child: OutlinedButton.icon(
-            onPressed: _busy ? null : _qrLogin,
-            icon: const Icon(Icons.qr_code_scanner_rounded),
-            label: const Text('Sign in with QR code'),
+        SizedBox(height: wide ? 28 : 32),
+        Eyebrow(l10n.t('login_eyebrow'), palette: p),
+        const SizedBox(height: 12),
+        Text(
+          wide ? l10n.t('login_headline_wide') : l10n.t('login_headline'),
+          style: TextStyle(
+            fontSize: wide ? 54 : 49,
+            height: 1.04,
+            fontWeight: FontWeight.w700,
+            letterSpacing: wide ? -2.8 : -2.5,
+            color: p.foreground,
           ),
         ),
+        const SizedBox(height: 16),
+        Text(
+          l10n.t('login_tagline'),
+          style: TextStyle(color: p.muted, fontSize: 16, height: 1.45),
+        ),
       ],
-      const SizedBox(height: 20),
-      Text(
-        features
-            ? 'Choose the sign-in methods advertised by your provider. Browser sign-in returns to this app.'
-            : 'Your account must already exist on the homeserver.',
-        style: TextStyle(color: p.muted, fontSize: 12, height: 1.4),
-      ),
-    ],
-  );
+    );
+  }
+
+  Widget _signInPanel(AppPalette p, bool features, bool password) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: p.stroke),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.t('login_panel_heading'),
+                style: TextStyle(
+                  color: p.secondary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                  letterSpacing: 1.8,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.t('login_account_provider'),
+                style: TextStyle(
+                  color: p.muted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _ProviderTile(
+                palette: p,
+                icon: Icons.public_rounded,
+                title: 'matrix.org',
+                subtitle: l10n.t('login_matrix_org_description'),
+                selected: _choice == AccountProviderChoice.matrixOrg,
+                onTap: _busy
+                    ? null
+                    : () => _chooseProvider(AccountProviderChoice.matrixOrg),
+              ),
+              const SizedBox(height: 8),
+              _ProviderTile(
+                palette: p,
+                icon: Icons.dns_outlined,
+                title: l10n.t('login_provider_other'),
+                subtitle: l10n.t('login_provider_other_description'),
+                selected: _choice == AccountProviderChoice.other,
+                onTap: _busy
+                    ? null
+                    : () => _chooseProvider(AccountProviderChoice.other),
+              ),
+              const SizedBox(height: 18),
+              if (_providerHost case final host?) ...[
+                Text(
+                  l10n.t('login_about_to_sign_in', {'host': host}),
+                  style: TextStyle(
+                    color: p.foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextFormField(
+                controller: _server,
+                focusNode: _serverFocus,
+                enabled: !_busy,
+                readOnly: _choice == AccountProviderChoice.matrixOrg,
+                onChanged: (_) => setState(() {
+                  _generation++;
+                  _provider = null;
+                  _error = null;
+                }),
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  labelText: _choice == AccountProviderChoice.matrixOrg
+                      ? l10n.t('login_homeserver_label')
+                      : features
+                      ? l10n.t('login_homeserver_or_id_label')
+                      : l10n.t('login_homeserver_url_label'),
+                  helperText: _choice == AccountProviderChoice.other
+                      ? l10n.t('login_homeserver_helper')
+                      : null,
+                  helperMaxLines: 3,
+                  prefixIcon: const Icon(Icons.dns_outlined),
+                ),
+                validator: (value) {
+                  if (features) {
+                    try {
+                      MatrixAuthService.providerUri(value ?? '');
+                      return null;
+                    } on FormatException {
+                      return l10n.t('login_validate_provider');
+                    }
+                  }
+                  final uri = Uri.tryParse(value?.trim() ?? '');
+                  return uri?.scheme == 'https' &&
+                          uri!.host.isNotEmpty &&
+                          uri.userInfo.isEmpty &&
+                          !uri.hasQuery &&
+                          !uri.hasFragment
+                      ? null
+                      : l10n.t('login_validate_https_url');
+                },
+              ),
+              if (features) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _discover,
+                  icon: const Icon(Icons.travel_explore),
+                  label: Text(l10n.t('login_find_options')),
+                ),
+                if (_provider?.sso == true) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _browserLogin(false),
+                    icon: const Icon(Icons.open_in_browser),
+                    label: Text(l10n.t('login_continue_sso')),
+                  ),
+                ],
+                if (_provider?.oidc == true) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _browserLogin(true),
+                    icon: const Icon(Icons.open_in_browser),
+                    label: Text(l10n.t('login_continue_oidc')),
+                  ),
+                ],
+                if (_provider != null &&
+                    !_provider!.password &&
+                    !_provider!.sso &&
+                    !_provider!.oidc)
+                  Text(l10n.t('login_no_supported_methods')),
+              ],
+              if (password) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _username,
+                  enabled: !_busy,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('login_username_label'),
+                    prefixIcon: const Icon(Icons.alternate_email),
+                  ),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? l10n.t('login_validate_username')
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _password,
+                  enabled: !_busy,
+                  obscureText: !_visible,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _login(),
+                  decoration: InputDecoration(
+                    labelText: l10n.t('common_password'),
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      tooltip: _visible
+                          ? l10n.t('login_hide_password')
+                          : l10n.t('login_show_password'),
+                      onPressed: () => setState(() => _visible = !_visible),
+                      icon: Icon(
+                        _visible
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                      ),
+                    ),
+                  ),
+                  validator: (v) => v == null || v.isEmpty
+                      ? l10n.t('login_validate_password')
+                      : null,
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 22),
+              if (password)
+                AccentButton(
+                  palette: p,
+                  label: _busy
+                      ? l10n.t('login_connecting')
+                      : l10n.t('login_submit'),
+                  icon: Icons.arrow_forward_rounded,
+                  onPressed: _busy ? null : _login,
+                ),
+            ],
+          ),
+        ),
+        if (qrLoginFeaturesOf(widget.backend)?.canSignInWithQrCode == true) ...[
+          const SizedBox(height: 14),
+          // Element X onboarding: "Sign in with QR code".
+          SizedBox(
+            height: 50,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _qrLogin,
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              label: Text(l10n.t('login_qr_code')),
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        Text(
+          features
+              ? l10n.t('login_footer_features')
+              : l10n.t('login_footer_basic'),
+          style: TextStyle(color: p.muted, fontSize: 12, height: 1.4),
+        ),
+      ],
+    );
+  }
 }
 
 class _ProviderTile extends StatelessWidget {

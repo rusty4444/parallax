@@ -373,9 +373,7 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
     } catch (error) {
       if (!mounted || _closing) return;
       if (error is! TimeoutException) _pushInitializing = null;
-      _pushError =
-          'Push notifications are unavailable: local notification storage could '
-          'not be cleared. Push stays off. Retry to enable notification settings.';
+      _pushError = ParallaxLocalizations.current.t('core_push_unavailable');
     }
     _scheduleRebuild();
   }
@@ -402,9 +400,9 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
       if (!mounted || _closing) return;
       // Injected/platform implementations may throw without changing connection.
       // Render a retry instead of leaving SessionStatus.loading spinning forever.
-      _startupError =
-          'Could not initialize local Matrix storage or encryption. '
-          'Try again; if this continues, check device storage and permissions.';
+      _startupError = ParallaxLocalizations.current.t(
+        'core_startup_storage_error',
+      );
       _scheduleRebuild();
     }
   }
@@ -492,9 +490,7 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
       }
     } catch (_) {
       if (!mounted || _closing || generation != _pushGeneration) return;
-      _pushError =
-          'Push cleanup failed. Retry before enabling push or signing '
-          'out; you may need to remove this device’s pusher on your homeserver.';
+      _pushError = ParallaxLocalizations.current.t('core_push_cleanup_failed');
     }
     _scheduleRebuild();
   }
@@ -583,8 +579,9 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
       if (!current()) return;
       final room = listed();
       if (room == null) {
-        _pushError =
-            'This notification\u2019s room is not joined or is unavailable.';
+        _pushError = ParallaxLocalizations.current.t(
+          'core_push_room_unavailable',
+        );
         _scheduleRebuild();
         return;
       }
@@ -620,15 +617,18 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
           (_) {},
           onError: (Object _, StackTrace _) {
             if (!current()) return;
-            _pushError = 'Could not open the notification’s room. Try again.';
+            _pushError = ParallaxLocalizations.current.t(
+              'core_push_room_open_failed',
+            );
             _scheduleRebuild();
           },
         ),
       );
     } catch (_) {
       if (!current()) return;
-      _pushError =
-          'Could not resolve the notification’s room. Refresh and retry.';
+      _pushError = ParallaxLocalizations.current.t(
+        'core_push_room_resolve_failed',
+      );
       _scheduleRebuild();
     }
   }
@@ -819,7 +819,11 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
                       actions: [
                         TextButton(
                           onPressed: () => unawaited(_retryPush()),
-                          child: const Text('Retry notifications'),
+                          child: Text(
+                            ParallaxLocalizations.of(
+                              context,
+                            ).t('core_retry_notifications'),
+                          ),
                         ),
                       ],
                     ),
@@ -925,7 +929,9 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
                         Icon(Icons.error_outline, color: p.accent, size: 48),
                         const SizedBox(height: 18),
                         Text(
-                          'Couldn’t start Parallax',
+                          ParallaxLocalizations.of(
+                            context,
+                          ).t('core_could_not_start'),
                           style: TextStyle(
                             color: p.foreground,
                             fontSize: 22,
@@ -936,14 +942,18 @@ class _ParallaxAppState extends State<ParallaxApp> with WidgetsBindingObserver {
                         Text(
                           _startupError ??
                               _backend.error ??
-                              'Something went wrong.',
+                              ParallaxLocalizations.of(
+                                context,
+                              ).t('common_something_went_wrong'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: p.muted),
                         ),
                         const SizedBox(height: 24),
                         AccentButton(
                           palette: p,
-                          label: 'Try again',
+                          label: ParallaxLocalizations.of(
+                            context,
+                          ).t('common_try_again'),
                           onPressed: () => unawaited(_start()),
                         ),
                       ],

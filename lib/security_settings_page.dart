@@ -7,6 +7,7 @@ import 'crypto_setup_screen.dart';
 import 'feature_settings_scope.dart';
 import 'features/home/settings_widgets.dart';
 import 'hooks/registry.dart';
+import 'l10n/app_localizations.dart';
 import 'secure_window.dart';
 import 'widgets.dart';
 
@@ -66,12 +67,14 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   });
 
   Future<String?> _askRecoveryCredential({
-    String title = 'Restore encryption identity',
-    String description =
-        'Enter your existing recovery key or passphrase. '
-        'It will not be saved by Parallax. Never share it.',
+    String? title,
+    String? description,
   }) async {
     if (!mounted || !_owner.isCurrent || _credentialDialogOpen) return null;
+    final l10n = ParallaxLocalizations.of(context);
+    final resolvedTitle = title ?? l10n.t('security_restore_identity_title');
+    final resolvedDescription =
+        description ?? l10n.t('security_restore_identity_desc');
     _credentialDialogOpen = true;
     final setSecure = widget.setSecureWindow ?? SecureWindow.setEnabled;
     var protected = false;
@@ -81,7 +84,10 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       if (!mounted || !_owner.isCurrent) return null;
       final route = DialogRoute<String>(
         context: context,
-        builder: (_) => _RecoveryDialog(title: title, description: description),
+        builder: (_) => _RecoveryDialog(
+          title: resolvedTitle,
+          description: resolvedDescription,
+        ),
       );
       final credential = await Navigator.of(context).push(route);
       // Navigator.push completes at pop, while the dialog can still be visible
@@ -91,7 +97,13 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Screen protection is unavailable.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('security_screen_protection_unavailable'),
+            ),
+          ),
         );
       }
       return null;
@@ -122,11 +134,10 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
   Future<void> _repairCrypto() async {
     if (!mounted || !_owner.isCurrent || _restoring) return;
+    final l10n = ParallaxLocalizations.of(context);
     final credential = await _askRecoveryCredential(
-      title: 'Repair incomplete identity',
-      description:
-          'Enter the existing recovery key or passphrase. '
-          'This keeps the current secret storage key and never resets it.',
+      title: l10n.t('security_repair_title'),
+      description: l10n.t('security_repair_desc'),
     );
     if (credential == null ||
         credential.trim().isEmpty ||
@@ -140,17 +151,20 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       if (mounted && _owner.isCurrent) {
         _refreshCrypto();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Encryption identity repaired.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('security_identity_repaired'),
+            ),
+          ),
         );
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         _refreshCrypto();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Couldn’t repair the identity. Keep your existing recovery key; '
-              'nothing was reset.',
+              ParallaxLocalizations.of(context).t('security_repair_failed'),
             ),
           ),
         );
@@ -162,79 +176,84 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
   /// "Verify with another device": collapsed until tapped, so a long list
   /// of sessions doesn't fill the screen and isn't fetched on every visit.
-  Widget _devicesSection(AppPalette p) => Material(
-    color: p.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: p.stroke),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListTile(
-          key: const ValueKey('devices-toggle'),
-          leading: const Icon(Icons.devices_other_rounded),
-          title: const Text('Verify with another device'),
-          subtitle: const Text('Your other signed-in devices'),
-          trailing: AnimatedRotation(
-            turns: _devicesExpanded ? 0.5 : 0,
-            duration: const Duration(milliseconds: 200),
-            child: const Icon(Icons.expand_more_rounded),
-          ),
-          onTap: _toggleDevices,
-        ),
-        if (_devicesExpanded)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: FutureBuilder<List<VerificationDevice>>(
-              future: _devicesFuture,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return TextButton(
-                    onPressed: _refreshDevices,
-                    child: const Text('Retry loading devices'),
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Text('Loading your other devices…'),
-                  );
-                }
-                final devices = snapshot.data!;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (devices.isEmpty)
-                      const Text(
-                        'No other device found. Sign in on a second client first.',
-                      )
-                    else
-                      for (final device in devices)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(device.name),
-                          subtitle: Text(
-                            device.verified
-                                ? '${device.id} · Verified'
-                                : '${device.id} · Not verified',
-                          ),
-                          trailing: const Icon(Icons.verified_user_outlined),
-                          onTap: () => _verifyDevice(device),
-                        ),
-                    TextButton(
-                      onPressed: _refreshDevices,
-                      child: const Text('Refresh devices'),
-                    ),
-                  ],
-                );
-              },
+  Widget _devicesSection(AppPalette p) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Material(
+      color: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: p.stroke),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            key: const ValueKey('devices-toggle'),
+            leading: const Icon(Icons.devices_other_rounded),
+            title: Text(l10n.t('security_verify_other_device')),
+            subtitle: Text(l10n.t('security_verify_other_device_sub')),
+            trailing: AnimatedRotation(
+              turns: _devicesExpanded ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: const Icon(Icons.expand_more_rounded),
             ),
+            onTap: _toggleDevices,
           ),
-      ],
-    ),
-  );
+          if (_devicesExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: FutureBuilder<List<VerificationDevice>>(
+                future: _devicesFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return TextButton(
+                      onPressed: _refreshDevices,
+                      child: Text(l10n.t('security_retry_loading_devices')),
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(l10n.t('security_loading_other_devices')),
+                    );
+                  }
+                  final devices = snapshot.data!;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (devices.isEmpty)
+                        Text(l10n.t('security_no_other_devices'))
+                      else
+                        for (final device in devices)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(device.name),
+                            subtitle: Text(
+                              device.verified
+                                  ? l10n.t('security_device_verified', {
+                                      'id': device.id,
+                                    })
+                                  : l10n.t('security_device_not_verified', {
+                                      'id': device.id,
+                                    }),
+                            ),
+                            trailing: const Icon(Icons.verified_user_outlined),
+                            onTap: () => _verifyDevice(device),
+                          ),
+                      TextButton(
+                        onPressed: _refreshDevices,
+                        child: Text(l10n.t('security_refresh_devices')),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _verifyDevice(VerificationDevice device) async {
     final userId = widget.backend.userId;
@@ -244,8 +263,12 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Couldn’t start device verification. Try again.'),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('security_start_verification_failed'),
+            ),
           ),
         );
       }
@@ -267,16 +290,20 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       if (mounted && _owner.isCurrent) {
         _refreshCrypto();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Encryption identity restored on this device.'),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('security_identity_restored'),
+            ),
           ),
         );
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Recovery failed. Check your key or passphrase.'),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('security_recovery_failed'),
+            ),
           ),
         );
       }
@@ -289,23 +316,23 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     if (!mounted || !_owner.isCurrent || _restoring) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restore message history?'),
-        content: const Text(
-          'Downloading backed-up encryption keys may take '
-          'time and use mobile data.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.t('security_restore_history_title')),
+          content: Text(l10n.t('security_restore_history_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('security_restore_action')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || !_owner.isCurrent) return;
     setState(() => _restoring = true);
@@ -313,13 +340,23 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       await widget.backend.restoreBackedUpKeys();
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backed-up message keys restored.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('security_keys_restored'),
+            ),
+          ),
         );
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t restore backed-up keys.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('security_keys_restore_failed'),
+            ),
+          ),
         );
       }
     } finally {
@@ -330,12 +367,13 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return SettingsPage(
       palette: p,
-      eyebrow: 'Keep it yours',
-      title: 'Security',
+      eyebrow: l10n.t('security_eyebrow'),
+      title: l10n.security,
       children: [
-        Eyebrow('Encryption', palette: p),
+        Eyebrow(l10n.t('security_encryption_group'), palette: p),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(18),
@@ -353,8 +391,8 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                   children: [
                     Text(
                       snapshot.hasError
-                          ? 'Status unavailable'
-                          : 'Checking encryption identity…',
+                          ? l10n.t('security_status_unavailable')
+                          : l10n.t('security_checking_identity'),
                       style: TextStyle(
                         color: p.foreground,
                         fontWeight: FontWeight.w700,
@@ -363,7 +401,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     if (snapshot.hasError)
                       TextButton(
                         onPressed: _refreshCrypto,
-                        child: const Text('Retry'),
+                        child: Text(l10n.t('common_retry')),
                       ),
                   ],
                 );
@@ -374,18 +412,24 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                 children: [
                   Text(
                     switch (status.setupAvailability) {
-                      CryptoSetupAvailability.connected =>
-                        'Identity connected on this device',
-                      CryptoSetupAvailability.restore =>
-                        'Recovery required on this device',
-                      CryptoSetupAvailability.create =>
-                        'Set up encryption for this new account',
-                      CryptoSetupAvailability.repair =>
-                        'Finish setting up your existing identity',
-                      CryptoSetupAvailability.needsSingleDevice =>
-                        'Other devices are signed in',
-                      CryptoSetupAvailability.blocked =>
-                        'Existing identity needs careful recovery',
+                      CryptoSetupAvailability.connected => l10n.t(
+                        'security_status_connected',
+                      ),
+                      CryptoSetupAvailability.restore => l10n.t(
+                        'settings_security_restore_required',
+                      ),
+                      CryptoSetupAvailability.create => l10n.t(
+                        'security_status_create',
+                      ),
+                      CryptoSetupAvailability.repair => l10n.t(
+                        'security_status_repair',
+                      ),
+                      CryptoSetupAvailability.needsSingleDevice => l10n.t(
+                        'security_status_other_devices',
+                      ),
+                      CryptoSetupAvailability.blocked => l10n.t(
+                        'security_status_blocked',
+                      ),
                     },
                     style: TextStyle(
                       color: p.foreground,
@@ -396,24 +440,28 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                   const SizedBox(height: 6),
                   Text(
                     status.initialized
-                        ? 'Key backup: ${status.keyBackupEnabled ? 'on' : 'off'} · '
-                              'Cross-signing: ${status.crossSigningEnabled ? 'on' : 'off'}'
+                        ? l10n.t('security_key_backup_cross_signing', {
+                            'backup': status.keyBackupEnabled
+                                ? l10n.t('security_state_on')
+                                : l10n.t('security_state_off'),
+                            'crossSigning': status.crossSigningEnabled
+                                ? l10n.t('security_state_on')
+                                : l10n.t('security_state_off'),
+                          })
                         : switch (status.setupAvailability) {
-                            CryptoSetupAvailability.create =>
-                              'Create secret storage, cross-signing and key backup. '
-                                  'You must save a recovery phrase first.',
-                            CryptoSetupAvailability.repair =>
-                              'Use your existing recovery credential to '
-                                  'complete setup without rotating keys.',
-                            CryptoSetupAvailability.needsSingleDevice =>
-                              'New identity setup is only available when '
-                                  'this is your sole signed-in device. '
-                                  'Sign out other devices, then refresh.',
-                            CryptoSetupAvailability.blocked =>
-                              'Existing keys or backup cannot be repaired '
-                                  'safely here. Keep your recovery phrase; '
-                                  'this app will not rotate them automatically.',
-                            _ => 'Encryption identity is incomplete.',
+                            CryptoSetupAvailability.create => l10n.t(
+                              'security_detail_create',
+                            ),
+                            CryptoSetupAvailability.repair => l10n.t(
+                              'security_detail_repair',
+                            ),
+                            CryptoSetupAvailability.needsSingleDevice => l10n.t(
+                              'security_detail_other_devices',
+                            ),
+                            CryptoSetupAvailability.blocked => l10n.t(
+                              'security_detail_blocked',
+                            ),
+                            _ => l10n.t('security_detail_incomplete'),
                           },
                     style: TextStyle(color: p.muted, fontSize: 12),
                   ),
@@ -423,7 +471,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     FilledButton.icon(
                       onPressed: _restoring ? null : _beginCryptoSetup,
                       icon: const Icon(Icons.add_moderator_outlined),
-                      label: const Text('Set up encryption'),
+                      label: Text(l10n.t('security_setup_button')),
                     ),
                   ],
                   if (status.setupAvailability ==
@@ -433,7 +481,9 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                       onPressed: _restoring ? null : _repairCrypto,
                       icon: const Icon(Icons.healing_outlined),
                       label: Text(
-                        _restoring ? 'Repairing…' : 'Repair with existing key',
+                        _restoring
+                            ? l10n.t('security_repairing')
+                            : l10n.t('security_repair_button'),
                       ),
                     ),
                   ],
@@ -444,7 +494,9 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                       onPressed: _restoring ? null : _restoreCrypto,
                       icon: const Icon(Icons.key_rounded),
                       label: Text(
-                        _restoring ? 'Restoring…' : 'Enter recovery key',
+                        _restoring
+                            ? l10n.t('security_restoring')
+                            : l10n.t('security_enter_recovery_key'),
                       ),
                     ),
                   ],
@@ -453,7 +505,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     OutlinedButton.icon(
                       onPressed: _restoring ? null : _restoreHistory,
                       icon: const Icon(Icons.cloud_download_outlined),
-                      label: const Text('Restore backed-up history'),
+                      label: Text(l10n.t('security_restore_history_button')),
                     ),
                   ],
                 ],
@@ -473,12 +525,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 }
 
 class _RecoveryDialog extends StatefulWidget {
-  const _RecoveryDialog({
-    this.title = 'Restore encryption identity',
-    this.description =
-        'Enter your existing recovery key or passphrase. '
-        'It will not be saved by Parallax. Never share it.',
-  });
+  const _RecoveryDialog({required this.title, required this.description});
   final String title;
   final String description;
 
@@ -497,34 +544,37 @@ class _RecoveryDialogState extends State<_RecoveryDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(widget.description),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _controller,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          keyboardType: TextInputType.visiblePassword,
-          decoration: const InputDecoration(
-            labelText: 'Recovery key or passphrase',
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.description),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _controller,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.visiblePassword,
+            decoration: InputDecoration(
+              labelText: l10n.t('security_recovery_key_or_passphrase'),
+            ),
           ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.t('security_restore_action')),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _controller.text),
-        child: const Text('Restore'),
-      ),
-    ],
-  );
+    );
+  }
 }

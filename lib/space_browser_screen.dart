@@ -9,6 +9,7 @@ import 'features/threads/thread_widgets.dart' show paletteFromTheme;
 import 'features/spaces_admin/manage_space_screen.dart';
 import 'features/spaces_admin/space_options_sheet.dart';
 import 'features/spaces_admin/spaces_admin_features.dart';
+import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'room_details_screen.dart';
 import 'room_join_dialog.dart';
@@ -157,7 +158,11 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
       });
     } catch (_) {
       if (current()) {
-        setState(() => _error = 'Couldn’t load this Space. Try again.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('space_browser_load_failed'),
+        );
       }
     } finally {
       if (current()) setState(() => _loading = false);
@@ -192,7 +197,11 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
       });
     } catch (_) {
       if (_current(generation)) {
-        setState(() => _error = 'Couldn’t load more rooms. Try again.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('space_browser_load_more_failed'),
+        );
       }
     } finally {
       if (_current(generation)) setState(() => _paging = false);
@@ -203,8 +212,10 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
     if (!_ownerCurrent) return;
     if (space.id == widget.spaceId || widget.ancestors.contains(space.id)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This Space is already open in the current path.'),
+        SnackBar(
+          content: Text(
+            ParallaxLocalizations.of(context).t('space_browser_already_open'),
+          ),
         ),
       );
       return;
@@ -251,9 +262,11 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
     } catch (_) {
       if (mounted && _ownerCurrent && generation == _joinGeneration) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Couldn’t join this room. Your server may require an invitation.',
+              ParallaxLocalizations.of(
+                context,
+              ).t('space_browser_join_invite_required'),
             ),
           ),
         );
@@ -295,7 +308,12 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
     }
     unawaited(_refresh());
     await _openSpace(
-      SpaceSummary(id: spaceId, name: 'Space', isSpace: true, joined: true),
+      SpaceSummary(
+        id: spaceId,
+        name: ParallaxLocalizations.of(context).t('space_browser_space_label'),
+        isSpace: true,
+        joined: true,
+      ),
     );
   }
 
@@ -340,23 +358,23 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
     if (spaceId == null || features == null || !_ownerCurrent) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Leave this Space?'),
-        content: const Text(
-          'You will leave the Space itself. Rooms you joined through it stay '
-          'in your chat list until you leave them too.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Leave Space'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.t('space_browser_leave_title')),
+          content: Text(l10n.t('space_browser_leave_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('space_browser_leave_space')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || !_ownerCurrent) return;
     final generation = _joinGeneration;
@@ -368,7 +386,11 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
     } catch (_) {
       if (mounted && _ownerCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t leave this Space.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('space_browser_leave_failed'),
+            ),
+          ),
         );
       }
     }
@@ -383,140 +405,147 @@ class _SpaceBrowserScreenState extends State<SpaceBrowserScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.spaceId == null ? 'Spaces' : 'Browse Space'),
-      actions: [
-        if (widget.spaceId == null && _spacesAdmin && !_expired)
-          IconButton(
-            tooltip: 'New space',
-            onPressed: _newSpace,
-            icon: const Icon(Icons.add_rounded),
-          ),
-        if (_joinedSpace && _spacesAdmin) ...[
-          IconButton(
-            tooltip: 'Manage rooms',
-            onPressed: () => _manage(
-              ManageSpaceScreen(
-                backend: widget.backend,
-                palette: _palette,
-                spaceId: widget.spaceId!,
-              ),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.spaceId == null
+              ? l10n.t('space_browser_title_spaces')
+              : l10n.t('space_browser_title_browse'),
+        ),
+        actions: [
+          if (widget.spaceId == null && _spacesAdmin && !_expired)
+            IconButton(
+              tooltip: l10n.t('space_browser_new_space'),
+              onPressed: _newSpace,
+              icon: const Icon(Icons.add_rounded),
             ),
-            icon: const Icon(Icons.dashboard_customize_outlined),
-          ),
-          IconButton(
-            tooltip: 'Space settings',
-            onPressed: () => _manage(
-              RoomDetailsScreen(
-                backend: widget.backend,
-                palette: _palette,
-                roomId: widget.spaceId!,
+          if (_joinedSpace && _spacesAdmin) ...[
+            IconButton(
+              tooltip: l10n.t('space_browser_manage_rooms'),
+              onPressed: () => _manage(
+                ManageSpaceScreen(
+                  backend: widget.backend,
+                  palette: _palette,
+                  spaceId: widget.spaceId!,
+                ),
               ),
+              icon: const Icon(Icons.dashboard_customize_outlined),
             ),
-            icon: const Icon(Icons.settings_outlined),
+            IconButton(
+              tooltip: l10n.t('space_browser_space_settings'),
+              onPressed: () => _manage(
+                RoomDetailsScreen(
+                  backend: widget.backend,
+                  palette: _palette,
+                  roomId: widget.spaceId!,
+                ),
+              ),
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ],
+          if (_canLeave || _joinedSpace && _spacesAdmin)
+            IconButton(
+              tooltip: l10n.t('space_browser_leave_space'),
+              onPressed: _leave,
+              icon: const Icon(Icons.exit_to_app_rounded),
+            ),
+          IconButton(
+            tooltip: l10n.t('common_refresh'),
+            onPressed: _expired || _features == null ? null : _refresh,
+            icon: const Icon(Icons.refresh),
           ),
         ],
-        if (_canLeave || _joinedSpace && _spacesAdmin)
-          IconButton(
-            tooltip: 'Leave Space',
-            onPressed: _leave,
-            icon: const Icon(Icons.exit_to_app_rounded),
-          ),
-        IconButton(
-          tooltip: 'Refresh',
-          onPressed: _expired || _features == null ? null : _refresh,
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    ),
-    body: SafeArea(
-      child: _expired
-          ? const Center(child: Text('Account changed. Reopen Spaces.'))
-          : _features == null
-          ? const Center(
-              child: Text('Spaces are unavailable for this account.'),
-            )
-          : _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          TextButton(
-                            onPressed: _rooms.isEmpty ? _refresh : _more,
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (_rooms.isEmpty && _error == null)
-                    Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(
-                        widget.spaceId == null
-                            ? _spacesAdmin
-                                  ? 'No joined Spaces yet. Create one, or join a Space from the room directory to browse its rooms.'
-                                  : 'No joined Spaces yet. Join a Space from the room directory to browse its rooms.'
-                            : 'No accessible rooms in this Space.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  for (final room in _rooms)
-                    ListTile(
-                      leading: Icon(
-                        room.isSpace
-                            ? Icons.workspaces_outline
-                            : Icons.chat_bubble_outline,
-                      ),
-                      title: Text(room.name),
-                      subtitle: Text(
-                        [
-                          if (room.topic?.isNotEmpty == true) room.topic!,
-                          '${room.members} members',
-                          room.id,
-                        ].join('\n'),
-                      ),
-                      onTap: _joining != null
-                          ? null
-                          : () => room.isSpace
-                                ? _openSpace(room)
-                                : _openRoom(room),
-                      trailing: room.isSpace
-                          ? const Icon(Icons.chevron_right)
-                          : TextButton(
-                              onPressed: _joining != null
-                                  ? null
-                                  : () => _openRoom(room),
-                              child: Text(
-                                _joining == room.id
-                                    ? 'Joining…'
-                                    : room.joined
-                                    ? 'Open'
-                                    : 'Join',
-                              ),
+      ),
+      body: SafeArea(
+        child: _expired
+            ? Center(child: Text(l10n.t('space_browser_account_changed')))
+            : _features == null
+            ? Center(child: Text(l10n.t('space_browser_unavailable')))
+            : _loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Text(_error!, textAlign: TextAlign.center),
+                            TextButton(
+                              onPressed: _rooms.isEmpty ? _refresh : _more,
+                              child: Text(l10n.t('common_retry')),
                             ),
-                    ),
-                  if (_paging)
-                    const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  if (_nextBatch != null && !_paging)
-                    TextButton(
-                      onPressed: _more,
-                      child: const Text('Load more'),
-                    ),
-                ],
+                          ],
+                        ),
+                      ),
+                    if (_rooms.isEmpty && _error == null)
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          widget.spaceId == null
+                              ? _spacesAdmin
+                                    ? l10n.t('space_browser_empty_admin')
+                                    : l10n.t('space_browser_empty')
+                              : l10n.t('space_browser_empty_rooms'),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    for (final room in _rooms)
+                      ListTile(
+                        leading: Icon(
+                          room.isSpace
+                              ? Icons.workspaces_outline
+                              : Icons.chat_bubble_outline,
+                        ),
+                        title: Text(room.name),
+                        subtitle: Text(
+                          [
+                            if (room.topic?.isNotEmpty == true) room.topic!,
+                            l10n.t('directory_members_count', {
+                              'count': room.members,
+                            }),
+                            room.id,
+                          ].join('\n'),
+                        ),
+                        onTap: _joining != null
+                            ? null
+                            : () => room.isSpace
+                                  ? _openSpace(room)
+                                  : _openRoom(room),
+                        trailing: room.isSpace
+                            ? const Icon(Icons.chevron_right)
+                            : TextButton(
+                                onPressed: _joining != null
+                                    ? null
+                                    : () => _openRoom(room),
+                                child: Text(
+                                  _joining == room.id
+                                      ? l10n.t('space_browser_joining')
+                                      : room.joined
+                                      ? l10n.t('common_open')
+                                      : l10n.t('common_join'),
+                                ),
+                              ),
+                      ),
+                    if (_paging)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    if (_nextBatch != null && !_paging)
+                      TextButton(
+                        onPressed: _more,
+                        child: Text(l10n.t('common_load_more')),
+                      ),
+                  ],
+                ),
               ),
-            ),
-    ),
-  );
+      ),
+    );
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show StringCharacters;
 
 import 'features/app_fonts/app_fonts.dart';
 import 'features/message_fonts/message_fonts.dart' show messageFontById;
+import 'l10n/app_localizations.dart';
 
 /// Element X "Show media in timeline" (TimelineProtection) choices.
 enum MediaPreviewMode {
@@ -20,32 +21,38 @@ enum MediaPreviewMode {
 /// How rows look in the home room list.
 enum HomeRowStyle {
   /// Rounded cards with space between them (the original look).
-  cards('Cards'),
+  cards('appearance_row_style_cards'),
 
   /// Flat full-width rows separated by thin lines.
-  list('List'),
+  list('appearance_row_style_list'),
 
   /// Flat rows with smaller pictures and less padding, to fit more chats.
-  compact('Compact');
+  compact('appearance_row_style_compact');
 
-  const HomeRowStyle(this.label);
-  final String label;
+  const HomeRowStyle(this._labelKey);
+  final String _labelKey;
+
+  String get label => ParallaxLocalizations.current.t(_labelKey);
+  String localizedLabel(ParallaxLocalizations l10n) => l10n.t(_labelKey);
 }
 
 /// How much of the last message the home room list shows.
 enum HomePreview {
   /// No message preview: the room name and time only.
-  none('None', 0),
+  none('appearance_preview_none', 0),
 
   /// One line.
-  small('Small', 1),
+  small('appearance_preview_small', 1),
 
   /// Up to two lines (the original look).
-  long('Long', 2);
+  long('appearance_preview_long', 2);
 
-  const HomePreview(this.label, this.maxLines);
-  final String label;
+  const HomePreview(this._labelKey, this.maxLines);
+  final String _labelKey;
   final int maxLines;
+
+  String get label => ParallaxLocalizations.current.t(_labelKey);
+  String localizedLabel(ParallaxLocalizations l10n) => l10n.t(_labelKey);
 }
 
 /// App-wide, nonsensitive display and messaging preferences.

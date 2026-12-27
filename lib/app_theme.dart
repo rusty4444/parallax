@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'features/app_fonts/app_fonts.dart';
+import 'l10n/app_localizations.dart';
 
 /// Visual themes. [parallax] is the brand default; the others are alternatives.
 enum VisualTheme { parallax, parallaxDay, ultraviolet, ember, daylight }
@@ -36,20 +37,24 @@ abstract final class ParallaxBrand {
 }
 
 extension VisualThemeName on VisualTheme {
-  String get label => switch (this) {
+  String get label => localizedLabel(ParallaxLocalizations.current);
+
+  String localizedLabel(ParallaxLocalizations l10n) => switch (this) {
     VisualTheme.parallax => 'Parallax',
-    VisualTheme.parallaxDay => 'Parallax Day',
-    VisualTheme.ultraviolet => 'Ultraviolet',
-    VisualTheme.ember => 'Afterglow',
-    VisualTheme.daylight => 'Daybreak',
+    VisualTheme.parallaxDay => l10n.t('theme_parallax_day_label'),
+    VisualTheme.ultraviolet => l10n.t('theme_ultraviolet_label'),
+    VisualTheme.ember => l10n.t('theme_ember_label'),
+    VisualTheme.daylight => l10n.t('theme_daylight_label'),
   };
 
-  String get caption => switch (this) {
-    VisualTheme.parallax => 'Ember ink · vermilion · amber',
-    VisualTheme.parallaxDay => 'Warm paper · vermilion · rust',
-    VisualTheme.ultraviolet => 'Electric violet · mint',
-    VisualTheme.ember => 'Midnight ink · warm coral',
-    VisualTheme.daylight => 'Soft ivory · cobalt',
+  String get caption => localizedCaption(ParallaxLocalizations.current);
+
+  String localizedCaption(ParallaxLocalizations l10n) => switch (this) {
+    VisualTheme.parallax => l10n.t('theme_parallax_caption'),
+    VisualTheme.parallaxDay => l10n.t('theme_parallax_day_caption'),
+    VisualTheme.ultraviolet => l10n.t('theme_ultraviolet_caption'),
+    VisualTheme.ember => l10n.t('theme_ember_caption'),
+    VisualTheme.daylight => l10n.t('theme_daylight_caption'),
   };
 }
 
