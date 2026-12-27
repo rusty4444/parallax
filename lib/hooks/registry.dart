@@ -10,6 +10,7 @@ import '../features/chat_lock/chat_lock_hooks.dart';
 import '../features/composer/composer_hooks.dart';
 import '../features/gif/gif_hooks.dart';
 import '../features/home/home_hooks.dart';
+import '../features/jitsi/jitsi_hooks.dart';
 import '../features/link_previews/link_preview_hooks.dart';
 import '../features/live_location/live_location_hooks.dart';
 import '../features/media/media_hooks.dart';
@@ -123,6 +124,7 @@ List<Widget> roomHeaderActionsFor(BuildContext context, RoomHookContext ctx) =>
 List<Widget> roomBannersFor(BuildContext context, RoomHookContext ctx) => [
   ...securityRoomBanners(context, ctx),
   ...callRoomBanners(context, ctx),
+  ...jitsiRoomBanners(context, ctx),
   ...roomsAdminRoomBanners(context, ctx),
   ...liveLocationRoomBanners(context, ctx),
   ...scheduledRoomBanners(context, ctx),
