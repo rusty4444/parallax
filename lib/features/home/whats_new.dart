@@ -9,6 +9,14 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.9.0': [
+    'More of the interface is translated into Spanish, French, German, '
+        'Portuguese, Italian, Dutch, Japanese, Chinese and Russian.',
+    'Join existing Jitsi calls from a room banner or its widget list. '
+        'Calls requiring unsupported sign-in open in your browser.',
+    'Android calls gain Answer and Decline notifications, lock-screen '
+        'controls, picture-in-picture and an audio output picker.',
+  ],
   '1.8.13': [
     'Links shared one after another stay tappable. When someone sends '
         'several posts or videos in a row through a bridge such as '

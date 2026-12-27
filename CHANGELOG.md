@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.9.0
+
+### Languages
+
+- Expanded interface translations in Spanish, French, German, Portuguese, Italian, Dutch, Japanese, Chinese and Russian, with 2,938 catalogue entries per language. Some release notes and About text remain in English.
+
+### Calls
+
+- Join existing room Jitsi widgets from a room banner or the widget list. Each new call domain requires confirmation. Unsupported OpenID JWT sign-in opens in the browser instead.
+- Android incoming-call notifications have Answer and Decline actions, lock-screen presentation, Telecom integration, ongoing-call controls, picture-in-picture and an audio output picker. Ringing respects muted rooms, Do Not Disturb and locked-chat privacy.
+- Background call notifications while the app is running are available on Apple platforms and Windows. Closed-app Apple ringing is not included. Terminated-app Android FCM delivery uses a fallback notification rather than the full native Telecom path.
+
+### Candidate verification
+
+- The integrated source passed 2,796 Flutter tests and 16 Android unit tests and built an ARM64 APK. Live cross-client calls, OEM lock screens and physical audio devices still need testing; these checks do not establish interoperability.
+
 ## 1.8.13
 
 ### Links sent in a row stay tappable
