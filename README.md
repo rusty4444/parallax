@@ -2,15 +2,21 @@
 
 ![Parallax](assets/parallax_icon.png)
 
-Parallax is a messaging app for [Matrix](https://matrix.org), written in Flutter and separate from the Element X fork. It was previously called MatriXpress. It ships for Android, Windows, iPhone, iPad and Mac from one codebase; the [Windows port](docs/windows-port.md) documents the desktop feature mapping and build.
+Parallax is a messaging app for [Matrix](https://matrix.org), written in Flutter and separate from the Element X fork. It was previously called MatriXpress. One codebase builds the Android, Windows, iPhone, iPad and Mac apps.
+
+- **Android:** [Google Play](https://play.google.com/store/apps/details?id=net.samrussell.parallax)
+- **Windows:** [Microsoft Store](https://apps.microsoft.com/detail/9PJW27BX8QH5)
+- **iPhone, iPad and Mac:** submitted to the App Store and waiting for review.
+
+The store builds are a small one-off purchase. This repository is the same code, under the AGPL (see [Licence](#licence)). The [Windows port](docs/windows-port.md) notes document the desktop feature mapping and build.
 
 The logo shows three message bubbles offset like layers, in crimson, vermilion and amber, to suggest the parallax effect. The default **Parallax** theme uses those colours on a dark ink background. **Parallax Day** is the light version, and the older Ultraviolet, Afterglow and Daybreak palettes are still available. Settings can switch between the two Parallax themes automatically to follow the system's light or dark mode.
 
-## 0.4 preview: Element X parity
+## Features
 
 Parallax covers the features Element X Android v26.11.0 turns on by default, plus its own extras. [docs/element-x-parity.md](docs/element-x-parity.md) is the row-by-row record of what is built, partial or missing.
 
-- **Signing in:** choose matrix.org or another homeserver, then sign in with a password, OIDC/MAS or SSO. After signing in, confirm your identity with another device or your recovery key.
+- **Signing in:** choose matrix.org or another homeserver, then sign in with a password, OIDC/MAS or SSO, or by scanning a QR code from a device that is already signed in. After signing in, confirm your identity with another device or your recovery key.
 - **Security:** emoji verification, warnings when someone's identity changes, key storage, recovery key set-up and change, identity reset, and a PIN or biometric app lock.
 - **Chat list:** filters for unread, people, rooms, favourites, low priority and invites. Mention badges, a long-press menu (read/unread, favourite, low priority, mute, copy link, leave), a Spaces switcher, and "decline and block" for invites.
 - **Timeline:** formatted messages, links and mention pills; sender avatars, day separators, readable room changes, read receipts and typing notifications.
@@ -21,14 +27,15 @@ Parallax covers the features Element X Android v26.11.0 turns on by default, plu
 - **Notifications and links:** notifications on by default with no opt-in, through UnifiedPush when a distributor such as ntfy is installed or Parallax's own background connection otherwise (no Google needed), optional Firebase delivery, and global notification settings. Share into Parallax from other apps, with your recent chats suggested in Android's share menu, and open matrix.to or `matrix:` links in Parallax.
 - **Android Auto:** message notifications are read aloud in the car with voice Reply and Mark as read, and Parallax's car screen lists your recent chats to play, answer and mark read. Locked chats never reach the car. See [docs/android-auto.md](docs/android-auto.md), including why the car screen is left out of Play production builds.
 - **Search:** an on-device search index of your encrypted history alongside server search.
-- **Account and settings:** profile, sessions, blocked users, account management, sign out (warns if key backup isn't on) and account deactivation.
-- **Parallax extras:** room backgrounds, per-room bubble colours (yours and theirs, with automatic or custom text colour), an app font for every screen (16 bundled fonts or your device's own, in Settings → Appearance), with the theme, font, bubble colours and backgrounds synced to your other devices through your Matrix account, chat themes (colours and a background) shared with the other Parallax users in a chat, message fonts chosen in the compose box (other Parallax users see them; other apps show the default font), Messenger-style reactions on the bubble's bottom edge, photo-grid bubbles, avatar collages, double-tap heart, a durable outbox with retry, a choice of palettes, and encrypted drafts.
+- **Account and settings:** several accounts with a switcher (Settings → Account → Switch or add account), profile, sessions, blocked users, account management, sign out (warns if key backup isn't on) and account deactivation.
+- **Spaces and keys:** Space administration (create, add and order rooms) and room key export and import.
+- **Parallax extras:** custom emoji and sticker packs, room backgrounds, per-room bubble colours (yours and theirs, with automatic or custom text colour), an app font for every screen (16 bundled fonts or your device's own, in Settings → Appearance), with the theme, font, bubble colours and backgrounds synced to your other devices through your Matrix account, chat themes (colours and a background) shared with the other Parallax users in a chat, message fonts chosen in the compose box (other Parallax users see them; other apps show the default font), Messenger-style reactions on the bubble's bottom edge, photo-grid bubbles, avatar collages, double-tap heart, a durable outbox with retry, a choice of palettes, and encrypted drafts.
 
 Ideas from other messaging apps after parity are in [docs/feature-ideas.md](docs/feature-ideas.md).
 
 ## Apple platforms (iPhone, iPad, iPhone Fold, Mac)
 
-The same Dart codebase runs on iOS, iPadOS and macOS (`feat/apple-port`), including the shared Windows desktop and Android tablet layout improvements. Android retains its existing platform integrations.
+The same Dart codebase runs on iOS, iPadOS and macOS, including the shared Windows desktop and Android tablet layout improvements. Android retains its existing platform integrations.
 
 - **Adaptive layout.** The shared tablet/foldable two-pane layout (`lib/two_pane.dart`): windows at least 600 pt wide and 480 pt tall — iPad landscape, the iPhone Fold unfolded, and Mac windows — show the room list beside the open chat, with a drag-resizable divider (persisted width, double-click resets) and hinge-aware splitting on foldables. Folding/unfolding or resizing keeps the open chat on screen, moving it between the detail pane and a full-screen route. iPhone and the Fold's outer screen keep the phone flow.
 - **Desktop UX on Mac.** The native title bar is hidden and blended into the theme gradient (traffic lights kept). The wide inbox and embedded chat headers sit flush at the top; narrow windows and secondary screens reserve space below the native controls. The inbox header reflows at narrow pane widths. Right-click opens the message action menu, message text is drag-selectable (Cmd+C copies), Enter sends (Shift+Enter newline) and Cmd+V pastes clipboard images and copied files (several at once) — the same desktop behaviour as the Windows port.
@@ -38,19 +45,18 @@ The same Dart codebase runs on iOS, iPadOS and macOS (`feat/apple-port`), includ
 - **Secure window.** While a recovery secret is shown, iOS covers the app-switcher snapshot with an overlay (screenshots while active cannot be blocked on iOS); macOS excludes the window from screen capture and sharing.
 - **Database.** iOS uses sqflite; macOS uses sqlite3 via FFI (`sqflite_common_ffi` + `sqlite3_flutter_libs`). The SDK database is inside the app sandbox (macOS App Sandbox enabled) with no SQLCipher layer, as on Android.
 
-**Nothing on the Apple platforms has been tested against a live homeserver, a second Matrix client or a physical device yet** — the same acceptance gate as the Android parity ledger applies.
+The iPhone, iPad and Mac versions have had less live testing than Android and Windows, and are not on the App Store yet.
 
-## What hasn't been verified
+## Status and known gaps
 
-The shared code has automated coverage; a passing suite or build does not prove live interoperability. **The Apple port has not been tested against a live homeserver, a second Matrix client or a physical phone yet.** That includes sign-in providers, encrypted reactions as Element X sees them, Element Call (which needs a homeserver with MatrixRTC/LiveKit) and push delivery.
+Parallax is released on Google Play and the Microsoft Store. It is a one-person project. The automated tests and the store releases are engineering checks, not a security audit, and the [parity ledger](docs/element-x-parity.md) lists the live two-device tests that are still outstanding.
 
 Known gaps:
 
-- **Calls:** no ringing while the app is in the background, and no picture-in-picture.
-- **Notifications:** they never show the sender or message text, by design.
-- **Missing features:** QR-code sign-in, Space administration and exporting room keys.
-
-Don't move your main account to Parallax, or rely on it for important encrypted conversations, until the acceptance tests in the parity ledger have passed.
+- **Languages:** only the settings menus are translated, into 10 languages. The rest of the app is in English.
+- **Calls:** calls use Element Call, which needs a homeserver with MatrixRTC. Legacy 1:1 Matrix calls and Jitsi conferences are not supported.
+- **Apple platforms:** notifications do not arrive while the app is fully closed.
+- **Sync:** Parallax uses standard Matrix sync, not sliding sync.
 
 The SDK database relies on Android's app sandbox and device encryption, with app backup disabled; there's no SQLCipher layer on top. The on-device search index is stored the same way, is deleted when you sign out, and can be turned off in Settings. Saved thumbnails stay encrypted for encrypted chats and are deleted when you sign out. See [security and privacy](docs/security-and-privacy.md).
 
@@ -66,7 +72,7 @@ To report a problem, use About → Report a problem in the app, or email <sam@sa
 
 `.gitea/workflows/android-apk.yml` checks and builds each push. Pushes to `main` also publish a per-commit prerelease APK (`build-<12-character SHA>`). It runs on Sam's Mac as the self-hosted Gitea Actions runner `sam-mac-parallax` (label `parallax-android`, LaunchAgent `ai.hermes.gitea-runner`), so the Mac needs to be awake for builds to run.
 
-The app ID is **`net.samrussell.parallax`**. It installs as a new app alongside the old MatriXpress preview (`net.samrussell.matrixpress`), so sign in again and confirm your identity. Builds are signed with the same personal debug certificate as before (SHA-256 `2E:1C:94:…:EF:F7`), so later Parallax test builds update in place. They are **test builds**, not production-signed releases.
+The app ID is **`net.samrussell.parallax`**. Store builds are signed with the release key for each store. The per-commit APKs from CI are test builds signed with a personal debug certificate (SHA-256 `2E:1C:94:…:EF:F7`). They update one another in place, but Android will not install a test build over a store build, or a store build over a test build.
 
 ## Build
 
