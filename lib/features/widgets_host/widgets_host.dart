@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
 import '../../room_events.dart';
+import '../jitsi/jitsi_widget.dart';
 
 /// A Matrix widget (room state widget or a personal account-data widget).
 @immutable
@@ -15,6 +16,8 @@ class MatrixWidget {
     required this.url,
     required this.type,
     this.personal = false,
+    this.data = const {},
+    this.stateType = roomStateType,
   });
 
   final String id;
@@ -22,6 +25,8 @@ class MatrixWidget {
   final Uri url;
   final String type;
   final bool personal;
+  final Map<String, Object?> data;
+  final String stateType;
 
   static const roomStateType = 'im.vector.modular.widgets';
   static const newStateType = 'm.widget';
@@ -48,7 +53,11 @@ abstract interface class WidgetsFeatures {
     required Uri url,
     String type = 'custom',
   });
-  Future<void> removeRoomWidget(String roomId, String id);
+  Future<void> removeRoomWidget(
+    String roomId,
+    String id, {
+    String stateType = MatrixWidget.roomStateType,
+  });
   Future<void> addPersonalWidget({
     required String id,
     required String name,
@@ -83,20 +92,47 @@ class MatrixWidgets implements WidgetsFeatures {
 
   bool _current(matrix.Client client) => _sdk.isSessionCurrent(client);
 
-  MatrixWidget? _parse(String id, Object? content, {bool personal = false}) {
-    if (content is! Map) return null;
+  MatrixWidget? _parse(
+    String id,
+    Object? content, {
+    bool personal = false,
+    String stateType = MatrixWidget.roomStateType,
+  }) {
+    if (content is! Map || content.isEmpty) return null;
+    final rawType = content['type'];
+    final type = rawType is String ? rawType : 'custom';
+    final rawData = content['data'];
+    final data = rawData is Map
+        ? Map<String, Object?>.unmodifiable(Map<String, Object?>.from(rawData))
+        : const <String, Object?>{};
+
+    if (!personal && isJitsiWidgetType(type)) {
+      final jitsi = parseJitsiWidget(id, content, stateType: stateType);
+      if (jitsi == null) return null;
+      return MatrixWidget(
+        id: id,
+        name: jitsi.name,
+        url: jitsi.conferenceBaseUrl,
+        type: type,
+        personal: false,
+        data: data,
+        stateType: stateType,
+      );
+    }
+
     final url = content['url'];
     if (url is! String) return null;
     final parsed = parseWidgetUrl(url);
     if (parsed == null) return null;
     final name = content['name'];
-    final type = content['type'];
     return MatrixWidget(
       id: id,
       name: name is String && name.isNotEmpty ? name : parsed.host,
       url: parsed,
-      type: type is String ? type : 'custom',
+      type: type,
       personal: personal,
+      data: data,
+      stateType: stateType,
     );
   }
 
@@ -112,7 +148,7 @@ class MatrixWidgets implements WidgetsFeatures {
       final byKey = room.states[type];
       if (byKey == null) continue;
       for (final entry in byKey.entries) {
-        final widget = _parse(entry.key, entry.value.content);
+        final widget = _parse(entry.key, entry.value.content, stateType: type);
         if (widget != null) widgets.add(widget);
       }
     }
@@ -155,14 +191,13 @@ class MatrixWidgets implements WidgetsFeatures {
   }
 
   @override
-  Future<void> removeRoomWidget(String roomId, String id) async {
+  Future<void> removeRoomWidget(
+    String roomId,
+    String id, {
+    String stateType = MatrixWidget.roomStateType,
+  }) async {
     final client = _client();
-    await _events.setRoomState(
-      roomId,
-      MatrixWidget.roomStateType,
-      {},
-      stateKey: id,
-    );
+    await _events.setRoomState(roomId, stateType, {}, stateKey: id);
     if (!_current(client)) throw StateError('Session changed');
   }
 
