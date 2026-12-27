@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../two_pane.dart';
 import '../home/room_list_tile.dart';
 import 'saved_features.dart';
-import 'saved_models.dart';
 
 /// Opens a room from the saved module's screens. Tests replace it to observe
 /// navigation without building a full room screen.
@@ -72,13 +72,15 @@ Future<String?> openNoteToSelfRoom(
     if (context.mounted && owner.isCurrent) {
       showSavedSnack(
         context,
-        'Your note to self is ready but hasn’t synced yet. Try again in a '
-        'moment.',
+        ParallaxLocalizations.of(context).t('saved_note_to_self_not_synced'),
       );
     }
   } catch (_) {
     if (context.mounted && owner.isCurrent) {
-      showSavedSnack(context, 'Couldn’t open your note to self. Try again.');
+      showSavedSnack(
+        context,
+        ParallaxLocalizations.of(context).t('saved_note_to_self_open_error'),
+      );
     }
   } finally {
     owner.release();
@@ -105,7 +107,7 @@ class NoteToSelfAvatar extends StatelessWidget {
       Icons.bookmarks_rounded,
       size: size * 0.46,
       color: palette.accentOn,
-      semanticLabel: noteToSelfTitle,
+      semanticLabel: ParallaxLocalizations.of(context).t('saved_note_to_self'),
     ),
   );
 }
@@ -143,10 +145,11 @@ class NoteToSelfTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final unread = room.unread > 0 || room.manuallyUnread;
     final preview = room.preview.isEmpty
-        ? 'Notes, links and files just for you'
+        ? l10n.t('saved_note_to_self_empty_preview')
         : room.preview;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -179,7 +182,7 @@ class NoteToSelfTile extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              noteToSelfTitle,
+                              l10n.t('saved_note_to_self'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -193,7 +196,7 @@ class NoteToSelfTile extends StatelessWidget {
                           ),
                           if (pinned) ...[
                             Tooltip(
-                              message: 'Pinned',
+                              message: l10n.t('saved_pinned'),
                               child: Icon(
                                 Icons.push_pin_rounded,
                                 size: 15,
@@ -271,6 +274,7 @@ class StartNoteToSelfRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -295,7 +299,7 @@ class StartNoteToSelfRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Start your note to self',
+                        l10n.t('saved_start_note_to_self'),
                         style: TextStyle(
                           color: p.foreground,
                           fontWeight: FontWeight.w700,
@@ -304,8 +308,7 @@ class StartNoteToSelfRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'A private, encrypted chat just for you, synced '
-                        'across your devices.',
+                        l10n.t('saved_start_note_to_self_subtitle'),
                         style: TextStyle(color: p.muted, fontSize: 12.5),
                       ),
                     ],
@@ -321,7 +324,7 @@ class StartNoteToSelfRow extends StatelessWidget {
                   )
                 else
                   IconButton(
-                    tooltip: 'Dismiss',
+                    tooltip: l10n.t('common_dismiss'),
                     onPressed: onDismiss,
                     icon: Icon(Icons.close_rounded, color: p.muted),
                   ),

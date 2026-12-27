@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'location_map.dart';
 import 'location_model.dart';
@@ -40,11 +41,12 @@ class LocationBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final caption =
         location.description ??
         (location.asset == LocationAsset.pin
-            ? 'Shared location'
-            : '$senderName’s location');
+            ? l10n.t('polls_shared_location')
+            : l10n.t('polls_sender_location_caption', {'sender': senderName}));
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: maxWidth),
       child: Column(
@@ -53,7 +55,7 @@ class LocationBody extends StatelessWidget {
         children: [
           Semantics(
             button: true,
-            label: 'Show location on the map',
+            label: l10n.t('polls_show_location_on_map'),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: SizedBox(
@@ -102,7 +104,7 @@ class LocationBody extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: () => _openInMaps(context, location, senderName),
-                child: const Text('Open in maps'),
+                child: Text(l10n.t('polls_open_in_maps')),
               ),
             ],
           ),
@@ -117,11 +119,12 @@ Future<void> _openInMaps(
   SharedLocation location,
   String label,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final opened = await openInMaps(location.point, label: label);
   if (!opened) {
     messenger?.showSnackBar(
-      const SnackBar(content: Text('No app could open this location.')),
+      SnackBar(content: Text(l10n.t('polls_error_open_location'))),
     );
   }
 }
@@ -142,6 +145,7 @@ class LocationViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final shared = location.sharedAt ?? sentAt;
     final local = shared.toLocal();
@@ -157,13 +161,13 @@ class LocationViewerScreen extends StatelessWidget {
               Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: l10n.t('common_back'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   Expanded(
                     child: Text(
-                      'Location',
+                      l10n.t('polls_location_title'),
                       style: TextStyle(
                         color: p.foreground,
                         fontSize: 20,
@@ -243,7 +247,7 @@ class LocationViewerScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Eyebrow('On the map', palette: p),
+                    Eyebrow(l10n.t('polls_on_the_map'), palette: p),
                     const SizedBox(height: 6),
                     Text(
                       location.description ?? senderName,
@@ -257,9 +261,11 @@ class LocationViewerScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Shared $when · '
-                      '${location.point.latitude.toStringAsFixed(5)}, '
-                      '${location.point.longitude.toStringAsFixed(5)}',
+                      l10n.t('polls_shared_at_coords', {
+                        'when': when,
+                        'lat': location.point.latitude.toStringAsFixed(5),
+                        'lon': location.point.longitude.toStringAsFixed(5),
+                      }),
                       style: TextStyle(color: p.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 14),
@@ -267,7 +273,7 @@ class LocationViewerScreen extends StatelessWidget {
                       width: double.infinity,
                       child: AccentButton(
                         palette: p,
-                        label: 'Open in maps',
+                        label: l10n.t('polls_open_in_maps'),
                         icon: Icons.map_outlined,
                         onPressed: () =>
                             _openInMaps(context, location, senderName),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../home/settings_widgets.dart';
 import 'folder_tabs.dart';
@@ -65,28 +66,26 @@ class _SavedSettingsSectionState extends State<SavedSettingsSection> {
     return AnimatedBuilder(
       animation: _changes,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final saved = widget.features.bookmarks.length;
         final folders = widget.features.folders.folders.length;
         final hasNote = widget.features.noteToSelfRoomId != null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Eyebrow('Saved', palette: p),
+            Eyebrow(l10n.t('saved_eyebrow'), palette: p),
             const SizedBox(height: 10),
             SettingsGroup(
               palette: p,
-              footer:
-                  'Saved messages and folders sync across your devices '
-                  'through your account. Only chat and message IDs and '
-                  'folder names are stored, never message text.',
+              footer: l10n.t('saved_settings_footer'),
               children: [
                 ListTile(
                   leading: NoteToSelfAvatar(palette: p, size: 36),
-                  title: const Text('Note to self'),
+                  title: Text(l10n.t('saved_note_to_self')),
                   subtitle: Text(
                     hasNote
-                        ? 'Your private, encrypted notes'
-                        : 'Start a private, encrypted chat with just you',
+                        ? l10n.t('saved_note_to_self_subtitle_exists')
+                        : l10n.t('saved_note_to_self_subtitle_new'),
                   ),
                   trailing: _opening
                       ? const SizedBox.square(
@@ -98,13 +97,11 @@ class _SavedSettingsSectionState extends State<SavedSettingsSection> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.bookmarks_outlined),
-                  title: const Text('Saved messages'),
+                  title: Text(l10n.t('saved_messages_title')),
                   subtitle: Text(
                     saved == 0
-                        ? 'Nothing saved yet'
-                        : saved == 1
-                        ? '1 message'
-                        : '$saved messages',
+                        ? l10n.t('saved_nothing_saved_yet')
+                        : l10n.t('saved_message_count', {'count': saved}),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).push<void>(
@@ -119,13 +116,11 @@ class _SavedSettingsSectionState extends State<SavedSettingsSection> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.folder_copy_outlined),
-                  title: const Text('Chat folders'),
+                  title: Text(l10n.t('saved_chat_folders')),
                   subtitle: Text(
                     folders == 0
-                        ? 'Group chats into tabs'
-                        : folders == 1
-                        ? '1 folder'
-                        : '$folders folders',
+                        ? l10n.t('saved_group_chats_into_tabs')
+                        : l10n.t('saved_folder_count', {'count': folders}),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => openFoldersScreen(

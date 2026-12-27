@@ -6,6 +6,7 @@ import '../../app_theme.dart';
 import '../../attachment_picker.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'media_actions.dart';
 import 'media_bubbles.dart';
 import 'media_content.dart';
@@ -159,45 +160,48 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.open_in_full_rounded),
-              title: const Text('Open'),
-              onTap: () => Navigator.pop(sheetContext, 'open'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.share_outlined),
-              title: const Text('Share'),
-              onTap: () => Navigator.pop(sheetContext, 'share'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.download_rounded),
-              title: const Text('Save'),
-              onTap: () => Navigator.pop(sheetContext, 'save'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.info_outline_rounded),
-              title: const Text('File info'),
-              onTap: () => Navigator.pop(sheetContext, 'info'),
-            ),
-            if (entry.mine)
+      builder: (sheetContext) {
+        final sheetL10n = ParallaxLocalizations.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: Colors.redAccent,
-                ),
-                title: const Text(
-                  'Delete',
-                  style: TextStyle(color: Colors.redAccent),
-                ),
-                onTap: () => Navigator.pop(sheetContext, 'delete'),
+                leading: const Icon(Icons.open_in_full_rounded),
+                title: Text(sheetL10n.t('common_open')),
+                onTap: () => Navigator.pop(sheetContext, 'open'),
               ),
-          ],
-        ),
-      ),
+              ListTile(
+                leading: const Icon(Icons.share_outlined),
+                title: Text(sheetL10n.t('common_share')),
+                onTap: () => Navigator.pop(sheetContext, 'share'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.download_rounded),
+                title: Text(sheetL10n.t('common_save')),
+                onTap: () => Navigator.pop(sheetContext, 'save'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.info_outline_rounded),
+                title: Text(sheetL10n.t('media_file_info')),
+                onTap: () => Navigator.pop(sheetContext, 'info'),
+              ),
+              if (entry.mine)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Colors.redAccent,
+                  ),
+                  title: Text(
+                    sheetL10n.t('common_delete'),
+                    style: const TextStyle(color: Colors.redAccent),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, 'delete'),
+                ),
+            ],
+          ),
+        );
+      },
     );
     if (!mounted || !_owner.isCurrent || choice == null) return;
     switch (choice) {
@@ -228,14 +232,22 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
         } catch (_) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Couldn’t delete this file.')),
+              SnackBar(
+                content: Text(
+                  ParallaxLocalizations.of(context).t('media_delete_failed'),
+                ),
+              ),
             );
           }
         }
     }
   }
 
-  Widget _status({required bool media, required bool empty}) {
+  Widget _status(
+    ParallaxLocalizations l10n, {
+    required bool media,
+    required bool empty,
+  }) {
     final p = widget.palette;
     if (_loading) {
       return Padding(
@@ -249,9 +261,13 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             const SizedBox(width: 12),
-            Text(
-              media ? 'Loading media…' : 'Loading files…',
-              style: TextStyle(color: p.muted),
+            Flexible(
+              child: Text(
+                media
+                    ? l10n.t('media_gallery_loading_media')
+                    : l10n.t('media_gallery_loading_files'),
+                style: TextStyle(color: p.muted),
+              ),
             ),
           ],
         ),
@@ -263,12 +279,15 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
         child: Column(
           children: [
             Text(
-              'Check your internet connection and try again.',
+              l10n.t('media_gallery_load_failed'),
               textAlign: TextAlign.center,
               style: TextStyle(color: p.foreground),
             ),
             const SizedBox(height: 8),
-            TextButton(onPressed: _userLoadMore, child: const Text('Retry')),
+            TextButton(
+              onPressed: _userLoadMore,
+              child: Text(l10n.t('common_retry')),
+            ),
           ],
         ),
       );
@@ -285,7 +304,9 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
             ),
             const SizedBox(height: 14),
             Text(
-              media ? 'No media uploaded yet' : 'No files uploaded yet',
+              media
+                  ? l10n.t('media_gallery_empty_media_title')
+                  : l10n.t('media_gallery_empty_files_title'),
               style: TextStyle(
                 color: p.foreground,
                 fontSize: 18,
@@ -295,9 +316,8 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
             const SizedBox(height: 6),
             Text(
               media
-                  ? 'Images and videos uploaded to this room will be shown here.'
-                  : 'Documents, audio files, and voice messages uploaded to '
-                        'this room will be shown here.',
+                  ? l10n.t('media_gallery_empty_media_body')
+                  : l10n.t('media_gallery_empty_files_body'),
               textAlign: TextAlign.center,
               style: TextStyle(color: p.muted),
             ),
@@ -309,7 +329,9 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          media ? 'No more media to show' : 'No more files to show',
+          media
+              ? l10n.t('media_gallery_no_more_media')
+              : l10n.t('media_gallery_no_more_files'),
           textAlign: TextAlign.center,
           style: TextStyle(color: p.muted),
         ),
@@ -320,7 +342,7 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
       child: Center(
         child: TextButton(
           onPressed: _loading ? null : _userLoadMore,
-          child: const Text('Load more'),
+          child: Text(l10n.t('common_load_more')),
         ),
       ),
     );
@@ -338,25 +360,17 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
     return false;
   }
 
-  List<(String, List<ChatEntry>)> _byMonth(List<ChatEntry> items) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
+  List<(String, List<ChatEntry>)> _byMonth(
+    ParallaxLocalizations l10n,
+    List<ChatEntry> items,
+  ) {
     final groups = <(String, List<ChatEntry>)>[];
     for (final item in items) {
       final local = item.time.toLocal();
-      final label = '${months[local.month - 1]} ${local.year}';
+      final label = l10n.t('media_gallery_month_year', {
+        'month': localizedMediaMonth(l10n, local.month),
+        'year': local.year,
+      });
       if (groups.isEmpty || groups.last.$1 != label) {
         groups.add((label, []));
       }
@@ -378,14 +392,14 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
     ),
   );
 
-  Widget _mediaTab() {
+  Widget _mediaTab(ParallaxLocalizations l10n) {
     final media = _media;
     final autoLoad = autoLoadMediaFor(context, widget.backend, widget.roomId);
     return NotificationListener<ScrollNotification>(
       onNotification: _nearEnd,
       child: CustomScrollView(
         slivers: [
-          for (final (label, group) in _byMonth(media)) ...[
+          for (final (label, group) in _byMonth(l10n, media)) ...[
             SliverToBoxAdapter(child: _header(label)),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -397,23 +411,32 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
                 ),
                 itemCount: group.length,
                 itemBuilder: (context, index) =>
-                    _tile(group[index], media, autoLoad),
+                    _tile(l10n, group[index], media, autoLoad),
               ),
             ),
           ],
-          SliverToBoxAdapter(child: _status(media: true, empty: media.isEmpty)),
+          SliverToBoxAdapter(
+            child: _status(l10n, media: true, empty: media.isEmpty),
+          ),
         ],
       ),
     );
   }
 
-  Widget _tile(ChatEntry entry, List<ChatEntry> media, bool autoLoad) {
+  Widget _tile(
+    ParallaxLocalizations l10n,
+    ChatEntry entry,
+    List<ChatEntry> media,
+    bool autoLoad,
+  ) {
     final info = MediaInfo.fromEntry(entry);
     final video = entry.kind == EntryKind.video;
     final p = widget.palette;
     return Semantics(
       button: true,
-      label: '${video ? 'Video' : 'Image'}: ${info.name}',
+      label: video
+          ? l10n.t('media_gallery_video_semantics', {'name': info.name})
+          : l10n.t('media_gallery_image_semantics', {'name': info.name}),
       child: GestureDetector(
         onTap: () => unawaited(_open(entry, media)),
         onLongPress: () {
@@ -483,14 +506,14 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
     );
   }
 
-  Widget _filesTab() {
+  Widget _filesTab(ParallaxLocalizations l10n) {
     final files = _files;
     final p = widget.palette;
     return NotificationListener<ScrollNotification>(
       onNotification: _nearEnd,
       child: CustomScrollView(
         slivers: [
-          for (final (label, group) in _byMonth(files)) ...[
+          for (final (label, group) in _byMonth(l10n, files)) ...[
             SliverToBoxAdapter(child: _header(label)),
             SliverList.builder(
               itemCount: group.length,
@@ -499,7 +522,7 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
                 final info = MediaInfo.fromEntry(entry);
                 final voice = entry.kind == EntryKind.voice;
                 final details = [
-                  if (voice) 'Voice message',
+                  if (voice) l10n.t('media_voice_message'),
                   if (info.duration != null)
                     formatMediaDuration(info.duration!),
                   if (info.size != null) formatFileSize(info.size!),
@@ -544,7 +567,9 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
                         style: TextStyle(color: p.muted),
                       ),
                       trailing: IconButton(
-                        tooltip: 'More options for ${info.name}',
+                        tooltip: l10n.t('media_gallery_more_options_for', {
+                          'name': info.name,
+                        }),
                         icon: const Icon(Icons.more_vert_rounded),
                         onPressed: () => unawaited(_actions(entry)),
                       ),
@@ -556,7 +581,7 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
             ),
           ],
           SliverToBoxAdapter(
-            child: _status(media: false, empty: files.isEmpty),
+            child: _status(l10n, media: false, empty: files.isEmpty),
           ),
         ],
       ),
@@ -565,6 +590,7 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Scaffold(
       body: GlowBackdrop(
@@ -575,13 +601,13 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
               Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: l10n.t('common_back'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   Expanded(
                     child: Text(
-                      'Media and files',
+                      l10n.t('media_and_files'),
                       style: TextStyle(
                         color: p.foreground,
                         fontSize: 20,
@@ -596,15 +622,15 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen>
                 labelColor: p.foreground,
                 unselectedLabelColor: p.muted,
                 indicatorColor: p.accent,
-                tabs: const [
-                  Tab(text: 'Media'),
-                  Tab(text: 'Files'),
+                tabs: [
+                  Tab(text: l10n.t('media')),
+                  Tab(text: l10n.t('media_gallery_tab_files')),
                 ],
               ),
               Expanded(
                 child: TabBarView(
                   controller: _tabs,
-                  children: [_mediaTab(), _filesTab()],
+                  children: [_mediaTab(l10n), _filesTab(l10n)],
                 ),
               ),
             ],

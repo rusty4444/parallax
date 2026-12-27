@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'poll_features.dart';
 import 'poll_model.dart';
@@ -86,23 +87,25 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
     if (!_dirty || _saving) return !_saving;
     final discard = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_editing ? 'Edit poll' : 'Create Poll'),
-        content: const Text(
-          'Your changes have not been saved. '
-          'Are you sure you want to go back?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(
+            _editing ? l10n.t('polls_edit_poll') : l10n.t('polls_create_poll'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+          content: Text(l10n.t('polls_discard_message')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('common_ok')),
+            ),
+          ],
+        );
+      },
     );
     return discard == true;
   }
@@ -125,11 +128,12 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
       Navigator.pop(context, true);
     } catch (_) {
       if (!mounted) return;
+      final l10n = ParallaxLocalizations.of(context);
       setState(() {
         _saving = false;
         _error = editing == null
-            ? 'Couldn’t create this poll. Check your connection and try again.'
-            : 'Couldn’t save this poll. Check your connection and try again.';
+            ? l10n.t('polls_error_create')
+            : l10n.t('polls_error_save');
       });
     }
   }
@@ -139,20 +143,23 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
     if (editing == null || _saving) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Poll'),
-        content: const Text('Are you sure you want to delete this poll?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.t('polls_delete_poll')),
+          content: Text(l10n.t('polls_delete_confirm')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('common_delete')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     setState(() {
@@ -165,9 +172,10 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
       Navigator.pop(context, true);
     } catch (_) {
       if (!mounted) return;
+      final l10n = ParallaxLocalizations.of(context);
       setState(() {
         _saving = false;
-        _error = 'Couldn’t delete this poll. Try again.';
+        _error = l10n.t('polls_error_delete');
       });
     }
   }
@@ -211,6 +219,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final draft = _draft;
     return PopScope(
@@ -229,13 +238,15 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                 Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: () => Navigator.maybePop(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                     Expanded(
                       child: Text(
-                        _editing ? 'Edit poll' : 'Create Poll',
+                        _editing
+                            ? l10n.t('polls_edit_poll')
+                            : l10n.t('polls_create_poll'),
                         style: TextStyle(
                           color: p.foreground,
                           fontSize: 20,
@@ -245,7 +256,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     ),
                     if (_editing)
                       IconButton(
-                        tooltip: 'Delete Poll',
+                        tooltip: l10n.t('polls_delete_poll'),
                         onPressed: _saving ? null : _delete,
                         icon: const Icon(Icons.delete_outline_rounded),
                       ),
@@ -257,7 +268,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: [
                       _card([
-                        Eyebrow('Question or topic', palette: p),
+                        Eyebrow(l10n.t('polls_question_section'), palette: p),
                         const SizedBox(height: 10),
                         TextField(
                           key: const ValueKey('poll-question'),
@@ -269,8 +280,8 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                           maxLines: 4,
                           textCapitalization: TextCapitalization.sentences,
                           decoration: _field(
-                            'Question',
-                            hint: 'What is the poll about?',
+                            l10n.t('polls_question_label'),
+                            hint: l10n.t('polls_question_hint'),
                           ),
                           onChanged: (text) => setState(
                             () => _draft = _draft.copyWith(question: text),
@@ -279,7 +290,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                       ]),
                       const SizedBox(height: 14),
                       _card([
-                        Eyebrow('Options', palette: p),
+                        Eyebrow(l10n.t('polls_options_section'), palette: p),
                         const SizedBox(height: 10),
                         for (var i = 0; i < _answers.length; i++)
                           Padding(
@@ -294,10 +305,12 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                                   MaxLengthEnforcement.enforced,
                               textCapitalization: TextCapitalization.sentences,
                               decoration: _field(
-                                'Option ${i + 1}',
+                                l10n.t('polls_option_label', {'number': i + 1}),
                                 suffix: draft.canDeleteAnswer
                                     ? IconButton(
-                                        tooltip: 'Delete option ${i + 1}',
+                                        tooltip: l10n.t('polls_delete_option', {
+                                          'number': i + 1,
+                                        }),
                                         onPressed: _saving
                                             ? null
                                             : () => _removeAnswer(i),
@@ -317,23 +330,23 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                           TextButton.icon(
                             onPressed: _saving ? null : _addAnswer,
                             icon: const Icon(Icons.add_rounded),
-                            label: const Text('Add option'),
+                            label: Text(l10n.t('polls_add_option')),
                           ),
                       ]),
                       const SizedBox(height: 14),
                       _card([
-                        Eyebrow('Settings', palette: p),
+                        Eyebrow(l10n.t('settings'), palette: p),
                         const SizedBox(height: 6),
                         Row(
                           children: [
                             Expanded(
                               child: Text(
-                                'Votes allowed per person',
+                                l10n.t('polls_votes_per_person'),
                                 style: TextStyle(color: p.foreground),
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Decrease votes allowed per person',
+                              tooltip: l10n.t('polls_decrease_votes'),
                               onPressed: _saving || draft.maxSelections <= 1
                                   ? null
                                   : () => setState(
@@ -351,7 +364,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Increase votes allowed per person',
+                              tooltip: l10n.t('polls_increase_votes'),
                               onPressed:
                                   _saving ||
                                       draft.maxSelections >=
@@ -368,10 +381,8 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Hide votes'),
-                          subtitle: const Text(
-                            'Show results only after poll ends',
-                          ),
+                          title: Text(l10n.t('polls_hide_votes')),
+                          subtitle: Text(l10n.t('polls_hide_votes_subtitle')),
                           value: !draft.disclosed,
                           onChanged: _saving
                               ? null
@@ -389,7 +400,9 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                       const SizedBox(height: 18),
                       AccentButton(
                         palette: p,
-                        label: _editing ? 'Done' : 'Create',
+                        label: _editing
+                            ? l10n.t('common_done')
+                            : l10n.t('common_create'),
                         icon: _editing
                             ? Icons.check_rounded
                             : Icons.poll_outlined,

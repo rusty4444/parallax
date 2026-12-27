@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'location_map.dart';
 import 'location_model.dart';
@@ -198,23 +199,19 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
   }
 
   Future<void> _explain(LocatorFailure failure) async {
+    final l10n = ParallaxLocalizations.of(context);
     final (message, settings) = switch (failure) {
       LocatorFailure.serviceDisabled => (
-        'Please enable your GPS to access location-based features.',
+        l10n.t('polls_location_gps_disabled'),
         widget.locator.openLocationSettings,
       ),
       LocatorFailure.deniedForever => (
-        'Parallax does not have permission to access your location. '
-            'You can enable access in Settings.',
+        l10n.t('polls_location_denied_forever'),
         widget.locator.openAppSettings,
       ),
-      LocatorFailure.denied => (
-        'Parallax does not have permission to access your location. '
-            'You can still drop a pin by moving the map.',
-        null,
-      ),
+      LocatorFailure.denied => (l10n.t('polls_location_denied'), null),
       LocatorFailure.unavailable => (
-        'Parallax could not access your location. Please try again later.',
+        l10n.t('polls_location_unavailable'),
         null,
       ),
     };
@@ -224,20 +221,23 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
     }
     final open = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Location sharing'),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Open settings'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('polls_location_sharing_title')),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('polls_open_settings')),
+            ),
+          ],
+        );
+      },
     );
     if (open == true) {
       try {
@@ -272,15 +272,16 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error =
-            'Couldn’t share this location. Check your connection and '
-            'try again.';
+        _error = ParallaxLocalizations.of(
+          context,
+        ).t('polls_error_share_location');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final shareMine = _tracking && _myLocation != null;
     return Scaffold(
@@ -292,13 +293,13 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
               Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: l10n.t('common_back'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   Expanded(
                     child: Text(
-                      'Share location',
+                      l10n.t('polls_share_location'),
                       style: TextStyle(
                         color: p.foreground,
                         fontSize: 20,
@@ -373,7 +374,7 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
                                 asset: shareMine
                                     ? LocationAsset.self
                                     : LocationAsset.pin,
-                                senderName: 'Me',
+                                senderName: l10n.t('polls_marker_me'),
                               ),
                             ),
                           ),
@@ -392,7 +393,7 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
                               side: BorderSide(color: p.stroke),
                             ),
                             child: IconButton(
-                              tooltip: 'Move the map to my location',
+                              tooltip: l10n.t('polls_move_map_to_my_location'),
                               color: _tracking ? p.accent : p.foreground,
                               onPressed: _locating || _sending ? null : _locate,
                               icon: _locating
@@ -422,8 +423,8 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
                   children: [
                     Text(
                       shareMine
-                          ? 'Your current location'
-                          : 'Move the map to place the pin',
+                          ? l10n.t('polls_your_current_location')
+                          : l10n.t('polls_move_map_to_place_pin'),
                       style: TextStyle(color: p.muted, fontSize: 13),
                     ),
                     if (_error != null) ...[
@@ -437,8 +438,8 @@ class _ShareLocationScreenState extends State<ShareLocationScreen> {
                     AccentButton(
                       palette: p,
                       label: shareMine
-                          ? 'Share my location'
-                          : 'Share selected location',
+                          ? l10n.t('polls_share_my_location')
+                          : l10n.t('polls_share_selected_location'),
                       icon: shareMine
                           ? Icons.my_location_rounded
                           : Icons.location_on_outlined,

@@ -1,6 +1,7 @@
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../message_text.dart';
 import '../../room_events.dart';
 import '../../timeline_kinds.dart';
@@ -328,11 +329,12 @@ ChatEntry entryFromSdkEvent(matrix.Event event, String? ownUserId) {
   final memberAvatar = member?.content['avatar_url'];
   final format = content['format'];
   final formatted = content['formatted_body'];
+  final l10n = ParallaxLocalizations.current;
   String body;
   if (redacted) {
-    body = 'Message removed';
+    body = l10n.t('common_message_removed');
   } else if (event.type == matrix.EventTypes.Encrypted) {
-    body = '🔒 Unable to decrypt this message';
+    body = l10n.t('reactions_unable_to_decrypt_lock');
   } else if (event.type == matrix.EventTypes.Message ||
       event.type == matrix.EventTypes.Sticker) {
     body = visibleMessageBody(event.text, isReply: replyTo != null);

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import '../threads/event_projection.dart';
 import 'saved_features.dart';
@@ -239,9 +240,10 @@ class MatrixSavedFeatures extends ChangeNotifier implements SavedFeatures {
     }
     // 4. Create a private, encrypted room with nobody else in it.
     if (!client.encryptionEnabled) {
-      throw const NoteToSelfUnavailable(
-        'Encryption isn’t available on this device yet, so your note to '
-        'self wasn’t created. Set up encryption, then try again.',
+      throw NoteToSelfUnavailable(
+        ParallaxLocalizations.current.t(
+          'saved_note_to_self_encryption_unavailable',
+        ),
       );
     }
     final roomId = await client.createRoom(

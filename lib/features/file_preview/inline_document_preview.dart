@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_preview_policy.dart';
 import '../media/media_content.dart';
 import 'document_loader.dart';
@@ -163,13 +164,16 @@ class _InlineDocumentPreviewState extends State<InlineDocumentPreview> {
         : _previews.inlineOrNull(ctx.roomId, ctx.entry.id);
     final empty = page == null && preview == null;
     if (empty && !_loading) return const SizedBox.shrink();
+    final l10n = ParallaxLocalizations.of(context);
     final colours = DocumentColours.onBubble(ctx.onBubble, ctx.ink.accent);
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Semantics(
         label: empty
-            ? 'Loading preview'
-            : 'Preview of ${MediaInfo.fromEntry(ctx.entry).name}',
+            ? l10n.t('file_preview_loading_preview')
+            : l10n.t('file_preview_preview_of', {
+                'name': MediaInfo.fromEntry(ctx.entry).name,
+              }),
         child: Container(
           key: const ValueKey('document.inline'),
           width: InlineDocumentPreview.width,

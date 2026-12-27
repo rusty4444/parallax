@@ -9,6 +9,7 @@ import '../../attachment_picker.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_viewer.dart';
 import '../../message_image.dart';
 import '../file_preview/inline_document_preview.dart';
@@ -438,6 +439,7 @@ class _VideoMessageBodyState extends State<VideoMessageBody>
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final l10n = ParallaxLocalizations.of(context);
       final info = MediaInfo.fromEntry(widget.ctx.entry);
       final player = _player;
       final declaredAspect = info.aspectRatio;
@@ -511,14 +513,14 @@ class _VideoMessageBodyState extends State<VideoMessageBody>
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (_failed)
-                    const IgnorePointer(
+                    IgnorePointer(
                       child: Center(
                         child: Padding(
-                          padding: EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(16),
                           child: Text(
-                            'Couldn’t play this video.',
+                            l10n.t('media_video_play_failed'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white),
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
                       ),
@@ -537,7 +539,9 @@ class _VideoMessageBodyState extends State<VideoMessageBody>
                           );
                         },
                         child: IconButton.filled(
-                          tooltip: playing ? 'Pause video' : 'Play video',
+                          tooltip: playing
+                              ? l10n.t('media_pause_video')
+                              : l10n.t('media_play_video'),
                           onPressed: _toggle,
                           icon: Icon(
                             playing
@@ -552,7 +556,7 @@ class _VideoMessageBodyState extends State<VideoMessageBody>
                     top: 4,
                     right: 4,
                     child: IconButton.filledTonal(
-                      tooltip: 'Full screen video',
+                      tooltip: l10n.t('media_fullscreen_video'),
                       onPressed: _fullScreen,
                       icon: const Icon(Icons.fullscreen_rounded),
                     ),
@@ -689,6 +693,7 @@ class _PlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final status = controller?.status ?? InlineAudioStatus.idle;
     final playing = controller?.playing ?? false;
     final mine = ctx.mine;
@@ -708,10 +713,10 @@ class _PlayButton extends StatelessWidget {
             )
           : IconButton.filled(
               tooltip: status == InlineAudioStatus.failed
-                  ? 'Retry'
+                  ? l10n.t('common_retry')
                   : playing
-                  ? 'Pause'
-                  : 'Play',
+                  ? l10n.t('media_pause')
+                  : l10n.t('media_play'),
               padding: EdgeInsets.zero,
               style: IconButton.styleFrom(
                 backgroundColor: background,
@@ -787,6 +792,7 @@ class _VoiceMessageBodyState extends State<VoiceMessageBody>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final ctx = widget.ctx;
     final info = MediaInfo.fromEntry(ctx.entry);
     final controller = _controller;
@@ -798,8 +804,9 @@ class _VoiceMessageBodyState extends State<VoiceMessageBody>
         : (controller?.duration ?? info.duration ?? Duration.zero);
     final foreground = ctx.onBubble;
     return Semantics(
-      label:
-          'Voice message, ${formatMediaDuration(info.duration ?? Duration.zero)}',
+      label: l10n.t('media_voice_message_semantics', {
+        'duration': formatMediaDuration(info.duration ?? Duration.zero),
+      }),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 252),
         child: Row(
@@ -841,9 +848,9 @@ class _VoiceMessageBodyState extends State<VoiceMessageBody>
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
-                  semanticsLabel:
-                      'Playback speed ${formatSpeed(voicePlaybackSpeed.value)}. '
-                      'Tap to change.',
+                  semanticsLabel: l10n.t('media_playback_speed_semantics', {
+                    'speed': formatSpeed(voicePlaybackSpeed.value),
+                  }),
                 ),
               ),
             ),
@@ -987,12 +994,13 @@ class StickerMessageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final info = MediaInfo.fromEntry(ctx.entry);
     final ratio = info.aspectRatio ?? 1;
     final width = ratio >= 1 ? 180.0 : 180.0 * ratio;
     final height = ratio >= 1 ? 180.0 / ratio : 180.0;
     return Semantics(
-      label: 'Sticker: ${ctx.entry.body}',
+      label: l10n.t('media_sticker_semantics', {'description': ctx.entry.body}),
       image: true,
       child: Tooltip(
         message: ctx.entry.body,
@@ -1141,7 +1149,9 @@ class FileMessageBody extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  tooltip: 'Save ${info.name}',
+                  tooltip: ParallaxLocalizations.of(
+                    context,
+                  ).t('media_save_file_tooltip', {'name': info.name}),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     Icons.download_rounded,

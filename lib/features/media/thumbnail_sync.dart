@@ -8,6 +8,7 @@ import 'dart:collection';
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_disk_cache.dart';
 import '../../room_events.dart';
 import 'matrix_thumbnail_sync.dart';
@@ -174,8 +175,10 @@ class ThumbnailSync extends ChangeNotifier {
     }
     if (run != _run) return;
     if (pass == null) {
-      _state = const ThumbnailSyncState(
-        error: 'Thumbnails can’t be saved right now. Check you’re signed in.',
+      _state = ThumbnailSyncState(
+        error: ParallaxLocalizations.current.t(
+          'media_thumbnails_signed_out_error',
+        ),
       );
       _notify();
       return;
@@ -199,7 +202,9 @@ class ThumbnailSync extends ChangeNotifier {
         failed: failed,
         finished: !running && roomsDone == rooms.length,
         error: !running && !pass!.isCurrent
-            ? 'Stopped because you signed out.'
+            ? ParallaxLocalizations.current.t(
+                'media_thumbnails_stopped_signed_out',
+              )
             : null,
       );
       _notify();

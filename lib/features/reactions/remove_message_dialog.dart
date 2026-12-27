@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 
 const maxRemovalReasonLength = 500;
 
@@ -34,15 +35,16 @@ class _RemoveMessageDialogState extends State<_RemoveMessageDialog> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: const Text('Remove message?'),
+      title: Text(l10n.t('reactions_remove_message_title')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'This removes the message for everyone in the room.',
+            l10n.t('reactions_remove_message_body'),
             style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 14),
@@ -53,9 +55,9 @@ class _RemoveMessageDialogState extends State<_RemoveMessageDialog> {
             minLines: 1,
             maxLines: 3,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Reason (optional)',
-              hintText: 'Enter reason…',
+            decoration: InputDecoration(
+              labelText: l10n.t('reactions_reason_optional'),
+              hintText: l10n.t('reactions_enter_reason'),
             ),
           ),
         ],
@@ -63,7 +65,7 @@ class _RemoveMessageDialogState extends State<_RemoveMessageDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('common_cancel')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -71,7 +73,7 @@ class _RemoveMessageDialogState extends State<_RemoveMessageDialog> {
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.pop(context, _reason.text.trim()),
-          child: const Text('Remove'),
+          child: Text(l10n.t('common_remove')),
         ),
       ],
     );

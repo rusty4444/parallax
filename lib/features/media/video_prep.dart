@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../../app_temporary_directory.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import '../../voice_recorder.dart'
     show maxComposerMediaBytes, readComposerMedia;
@@ -109,7 +110,11 @@ class PlatformVideoTools implements VideoTools {
       'shortSide': shortSide,
       'videoBitrate': videoBitrate,
     });
-    if (output == null) throw const FormatException('Video compression failed');
+    if (output == null) {
+      throw FormatException(
+        ParallaxLocalizations.current.t('media_video_compression_failed'),
+      );
+    }
     return output;
   }
 
@@ -157,7 +162,10 @@ const _audioBitrate = 128000;
 String get maxVideoLengthLabel {
   final seconds =
       (maxComposerMediaBytes * 0.9 * 8) / (_minVideoBitrate + _audioBitrate);
-  return '${(seconds / 60).floor()} minutes';
+  final minutes = (seconds / 60).floor();
+  return ParallaxLocalizations.current.t('media_minutes_count', {
+    'count': minutes,
+  });
 }
 
 /// A picked or recorded video as a composer attachment of at most
@@ -191,8 +199,8 @@ Future<MediaSelection> prepareVideoForSending(
     );
   }
   if (info == null) {
-    throw const FormatException(
-      'This video is larger than 20 MB and can’t be compressed here.',
+    throw FormatException(
+      ParallaxLocalizations.current.t('media_video_too_large_no_compress'),
     );
   }
   final seconds = math.max(1, (info.durationMs ?? 60000) / 1000);
@@ -201,8 +209,9 @@ Future<MediaSelection> prepareVideoForSending(
   final bitrate = math.min(budget, _maxVideoBitrate);
   if (bitrate < _minVideoBitrate) {
     throw FormatException(
-      'This video is too long to send. Videos can be up to about '
-      '$maxVideoLengthLabel.',
+      ParallaxLocalizations.current.t('media_video_too_long', {
+        'maxLength': maxVideoLengthLabel,
+      }),
     );
   }
   final output = await video.compress(
@@ -218,8 +227,9 @@ Future<MediaSelection> prepareVideoForSending(
     final size = await compressed.length();
     if (size > maxBytes) {
       throw FormatException(
-        'This video is too long to send. Videos can be up to about '
-        '$maxVideoLengthLabel.',
+        ParallaxLocalizations.current.t('media_video_too_long', {
+          'maxLength': maxVideoLengthLabel,
+        }),
       );
     }
     return MediaSelection(

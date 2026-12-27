@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'media_preferences.dart';
 
@@ -61,7 +62,13 @@ class _MediaSettingsSectionState extends State<MediaSettingsSection> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t save this setting.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(
+                context,
+              ).t('common_could_not_save_setting'),
+            ),
+          ),
         );
       }
     } finally {
@@ -71,11 +78,12 @@ class _MediaSettingsSectionState extends State<MediaSettingsSection> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Eyebrow('Uploads', palette: p),
+        Eyebrow(l10n.t('media_settings_uploads'), palette: p),
         const SizedBox(height: 10),
         // Material (not a decorated box) so list tiles keep their ink.
         Material(
@@ -94,21 +102,16 @@ class _MediaSettingsSectionState extends State<MediaSettingsSection> {
                   Icons.photo_size_select_large_rounded,
                   color: p.secondary,
                 ),
-                title: const Text('Optimise image upload quality'),
-                subtitle: const Text(
-                  'Automatically optimise images for faster uploads and '
-                  'smaller file sizes.',
+                title: Text(l10n.t('media_settings_optimise_images_title')),
+                subtitle: Text(
+                  l10n.t('media_settings_optimise_images_subtitle'),
                 ),
               ),
               Divider(height: 1, color: p.stroke),
               ListTile(
                 leading: Icon(Icons.videocam_outlined, color: p.secondary),
-                title: const Text('Video upload quality'),
-                subtitle: const Text(
-                  'Videos up to 20 MB and 1080p are sent as recorded. Larger '
-                  'ones are compressed to 720p so they fit (up to about '
-                  '4 minutes).',
-                ),
+                title: Text(l10n.t('media_settings_video_quality_title')),
+                subtitle: Text(l10n.t('media_settings_video_quality_subtitle')),
               ),
             ],
           ),

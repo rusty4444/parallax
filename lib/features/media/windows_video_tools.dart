@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../l10n/app_localizations.dart';
 import 'video_prep.dart';
 
 /// Runs one helper process to completion; tests inject a fake so no
@@ -218,7 +219,9 @@ class WindowsVideoTools implements VideoTools {
   }) async {
     final ffmpeg = _ffmpeg ??= _tool('ffmpeg');
     if (ffmpeg == null) {
-      throw const FormatException('Video compression is not available here');
+      throw FormatException(
+        ParallaxLocalizations.current.t('media_video_compression_unavailable'),
+      );
     }
     final dir = await Directory.systemTemp.createTemp('parallax-video-');
     final output = p.join(dir.path, 'out.mp4');
@@ -256,14 +259,18 @@ class WindowsVideoTools implements VideoTools {
         output,
       ], compressTimeout);
       if (result.exitCode != 0 || !File(output).existsSync()) {
-        throw const FormatException('Video compression failed');
+        throw FormatException(
+          ParallaxLocalizations.current.t('media_video_compression_failed'),
+        );
       }
       return output;
     } catch (_) {
       try {
         await dir.delete(recursive: true);
       } catch (_) {}
-      throw const FormatException('Video compression failed');
+      throw FormatException(
+        ParallaxLocalizations.current.t('media_video_compression_failed'),
+      );
     }
   }
 

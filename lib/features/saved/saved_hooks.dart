@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'note_to_self.dart';
 import 'saved_features.dart';
 import 'saved_messages_screen.dart';
@@ -29,6 +30,7 @@ List<MessageActionItem> savedMessageActions(
       !isEventIdLike(entry.id)) {
     return const [];
   }
+  final l10n = ParallaxLocalizations.of(context);
   final saved = features.bookmarks.contains(ctx.roomId, entry.id);
   return [
     MessageActionItem(
@@ -36,7 +38,7 @@ List<MessageActionItem> savedMessageActions(
       icon: saved
           ? Icons.bookmark_remove_outlined
           : Icons.bookmark_add_outlined,
-      label: saved ? 'Remove from saved' : 'Save',
+      label: saved ? l10n.t('saved_remove_from_saved') : l10n.t('common_save'),
       onSelected: (context) => toggleSavedMessage(
         context,
         backend: ctx.backend,
@@ -64,17 +66,21 @@ Future<void> toggleSavedMessage(
     await features.setSaved(roomId, eventId, saved: save);
   } catch (_) {
     if (context.mounted) {
-      showSavedSnack(context, 'Couldn’t update your saved messages.');
+      showSavedSnack(
+        context,
+        ParallaxLocalizations.of(context).t('saved_update_error'),
+      );
     }
     return;
   }
   if (!context.mounted) return;
+  final l10n = ParallaxLocalizations.of(context);
   showSavedSnack(
     context,
-    save ? 'Message saved' : 'Removed from saved messages',
+    save ? l10n.t('saved_message_saved') : l10n.t('saved_removed_from_saved'),
     action: save
         ? SnackBarAction(
-            label: 'View',
+            label: l10n.t('saved_view'),
             onPressed: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) => SavedMessagesScreen(

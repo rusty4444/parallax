@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Bounded media metadata read from untrusted event content.
 ///
@@ -72,7 +73,12 @@ class MediaInfo {
       height = swap;
     }
     return MediaInfo(
-      name: _safeName(filename ?? (text.isEmpty ? 'Attachment' : text)),
+      name: _safeName(
+        filename ??
+            (text.isEmpty
+                ? ParallaxLocalizations.current.t('media_attachment_fallback')
+                : text),
+      ),
       mimeType: _mime(mime) ?? _mime(fileMime),
       size: _boundedInt(info['size'], 1 << 40),
       width: width,
@@ -127,7 +133,9 @@ int? _boundedInt(Object? raw, int max, {int min = 0}) {
 
 String _safeName(String raw) {
   final name = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), ' ').trim();
-  if (name.isEmpty) return 'Attachment';
+  if (name.isEmpty) {
+    return ParallaxLocalizations.current.t('media_attachment_fallback');
+  }
   return name.length > 200 ? '${name.substring(0, 200)}…' : name;
 }
 
@@ -198,7 +206,7 @@ String fileTypeLabel(String name, String? mimeType) {
   if (subtype != null && RegExp(r'^[a-z0-9]{1,8}$').hasMatch(subtype)) {
     return subtype.toUpperCase();
   }
-  return 'FILE';
+  return ParallaxLocalizations.current.t('media_file_type_fallback');
 }
 
 IconData fileTypeIcon(String name, String? mimeType) {

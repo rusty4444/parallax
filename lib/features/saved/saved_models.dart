@@ -11,6 +11,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Account-data event types owned by this module.
 abstract final class SavedAccountData {
@@ -609,7 +610,7 @@ int folderUnreadCount(
 /// treated as a direct chat (People filter), whatever its stored name.
 ChatRoom presentNoteToSelf(ChatRoom room) => ChatRoom(
   id: room.id,
-  name: noteToSelfTitle,
+  name: ParallaxLocalizations.current.t('saved_note_to_self'),
   preview: room.preview,
   lastActivity: room.lastActivity,
   unread: room.unread,

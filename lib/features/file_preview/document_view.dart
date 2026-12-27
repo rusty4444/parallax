@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../rich_timeline/message_actions.dart';
 import 'document_model.dart';
 
@@ -57,22 +58,24 @@ class _TruncatedNote extends StatelessWidget {
   final DocumentColours colours;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
-    child: Row(
-      children: [
-        Icon(Icons.content_cut_rounded, size: 16, color: colours.muted),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'This preview shows the start of the file. Save or share it to '
-            'see the rest.',
-            style: TextStyle(color: colours.muted, fontSize: 12.5),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+      child: Row(
+        children: [
+          Icon(Icons.content_cut_rounded, size: 16, color: colours.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.t('file_preview_truncated_note'),
+              style: TextStyle(color: colours.muted, fontSize: 12.5),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// A parsed file, full size and scrollable.
@@ -387,6 +390,7 @@ class DocumentBlockView extends StatelessWidget {
           child: Divider(height: 1, color: colours.stroke),
         );
       case SlideBlock(:final number):
+        final l10n = ParallaxLocalizations.of(context);
         return Padding(
           padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 10),
           child: Row(
@@ -401,7 +405,7 @@ class DocumentBlockView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'Slide $number',
+                  l10n.t('file_preview_slide_number', {'number': number}),
                   style: TextStyle(
                     color: colours.text,
                     fontSize: 12,
@@ -484,7 +488,9 @@ class _DocumentTable extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '${rows.length - shown.length} more rows',
+                ParallaxLocalizations.of(context).t('file_preview_more_rows', {
+                  'count': rows.length - shown.length,
+                }),
                 style: TextStyle(color: colours.muted, fontSize: 12.5),
               ),
             ),
@@ -516,6 +522,7 @@ class _SheetDocumentState extends State<_SheetDocument> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final colours = widget.colours;
     final sheets = widget.preview.sheets;
     if (sheets.isEmpty) return const SizedBox.shrink();
@@ -523,11 +530,15 @@ class _SheetDocumentState extends State<_SheetDocument> {
     final total = sheet.totalRows;
     final summary = [
       if (total != null)
-        'Showing ${sheet.rows.length} of $total rows'
+        l10n.t('file_preview_showing_rows', {
+          'shown': sheet.rows.length,
+          'total': total,
+        })
       else
-        '${sheet.rows.length} ${sheet.rows.length == 1 ? 'row' : 'rows'}',
-      '${sheet.columnCount} ${sheet.columnCount == 1 ? 'column' : 'columns'}',
-      if (sheet.truncated && total == null) 'start of the sheet',
+        l10n.t('file_preview_row_count', {'count': sheet.rows.length}),
+      l10n.t('file_preview_column_count', {'count': sheet.columnCount}),
+      if (sheet.truncated && total == null)
+        l10n.t('file_preview_start_of_sheet'),
     ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -544,7 +555,9 @@ class _SheetDocumentState extends State<_SheetDocument> {
               itemBuilder: (context, index) => ChoiceChip(
                 label: Text(
                   sheets[index].name.isEmpty
-                      ? 'Sheet ${index + 1}'
+                      ? l10n.t('file_preview_sheet_number', {
+                          'number': index + 1,
+                        })
                       : sheets[index].name,
                 ),
                 selected: index == _sheet,
@@ -636,47 +649,53 @@ class _SheetGridState extends State<SheetGrid> {
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
-        builder: (sheetContext) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Cell ${columnLetters(column)}${_rowNumber(row)}',
-                          style: Theme.of(sheetContext).textTheme.titleMedium,
+        builder: (sheetContext) {
+          final sheetL10n = ParallaxLocalizations.of(sheetContext);
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            sheetL10n.t('file_preview_cell_ref', {
+                              'cell':
+                                  '${columnLetters(column)}${_rowNumber(row)}',
+                            }),
+                            style: Theme.of(sheetContext).textTheme.titleMedium,
+                          ),
                         ),
-                      ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.copy_rounded, size: 18),
-                        label: const Text('Copy'),
-                        onPressed: () {
-                          unawaited(
-                            Clipboard.setData(ClipboardData(text: text)),
-                          );
-                          Navigator.pop(sheetContext);
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    text,
-                    style: TextStyle(color: colours.text, fontSize: 15),
-                  ),
-                ],
+                        TextButton.icon(
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          label: Text(sheetL10n.t('common_copy')),
+                          onPressed: () {
+                            unawaited(
+                              Clipboard.setData(ClipboardData(text: text)),
+                            );
+                            Navigator.pop(sheetContext);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      text,
+                      style: TextStyle(color: colours.text, fontSize: 15),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -727,7 +746,7 @@ class _SheetGridState extends State<SheetGrid> {
     if (sheet.rows.isEmpty || _widths.isEmpty) {
       return Center(
         child: Text(
-          'This sheet is empty.',
+          ParallaxLocalizations.of(context).t('file_preview_sheet_empty'),
           style: TextStyle(color: colours.muted),
         ),
       );

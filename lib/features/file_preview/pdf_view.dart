@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import 'pdf_tools.dart';
 
@@ -112,6 +113,7 @@ class _PdfDocumentPageState extends State<PdfDocumentPage> {
   }
 
   Widget _message(
+    ParallaxLocalizations l10n,
     IconData icon,
     String title,
     String detail, {
@@ -131,7 +133,7 @@ class _PdfDocumentPageState extends State<PdfDocumentPage> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => unawaited(_load()),
-              child: const Text('Retry'),
+              child: Text(l10n.t('common_retry')),
             ),
           ],
         ],
@@ -142,27 +144,30 @@ class _PdfDocumentPageState extends State<PdfDocumentPage> {
   @override
   Widget build(BuildContext context) {
     if (!_owner.isCurrent) return const SizedBox.shrink();
+    final l10n = ParallaxLocalizations.of(context);
     return switch (_status) {
-      _Status.loading => const Center(
+      _Status.loading => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Opening PDF…'),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(l10n.t('file_preview_opening_pdf')),
           ],
         ),
       ),
       _Status.failed => _message(
+        l10n,
         Icons.picture_as_pdf_outlined,
-        'Couldn’t load this file.',
-        'Check your connection and try again.',
+        l10n.t('file_preview_load_failed'),
+        l10n.t('file_preview_check_connection'),
         retry: true,
       ),
       _Status.locked => _message(
+        l10n,
         Icons.lock_outline_rounded,
-        'This PDF is locked with a password.',
-        'Save or share it to open it in another app.',
+        l10n.t('file_preview_pdf_locked_title'),
+        l10n.t('file_preview_pdf_locked_detail'),
       ),
       _Status.unreadable => widget.fallback,
       _Status.ready => PdfDocumentView(document: _document!),
@@ -570,10 +575,15 @@ class _PdfPageState extends State<_PdfPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final image = _image;
-    final label = 'Page ${widget.index + 1}';
+    final pageNumber = widget.index + 1;
+    final label = l10n.t('file_preview_page_number', {'page': pageNumber});
     return Semantics(
-      label: '$label of ${widget.pageCount}',
+      label: l10n.t('file_preview_page_of_total', {
+        'page': pageNumber,
+        'total': widget.pageCount,
+      }),
       image: true,
       child: SizedBox(
         key: ValueKey('document.pdf.page.${widget.index}'),
@@ -602,7 +612,11 @@ class _PdfPageState extends State<_PdfPage> {
                       : null,
                   child: Center(
                     child: Text(
-                      _failed ? 'Couldn’t draw $label. Tap to retry.' : label,
+                      _failed
+                          ? l10n.t('file_preview_page_draw_failed', {
+                              'page': pageNumber,
+                            })
+                          : label,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Color(0xFF8A8A8A),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../widgets.dart';
 import 'forward_content.dart';
@@ -20,8 +21,10 @@ class ForwardResult {
   final int rooms;
 
   /// Element X: "1 message forwarded" / "N messages forwarded".
-  String get summary =>
-      messages == 1 ? '1 message forwarded' : '$messages messages forwarded';
+  String summaryFor(ParallaxLocalizations l10n) =>
+      l10n.t('reactions_forwarded_count', {'count': messages});
+
+  String get summary => summaryFor(ParallaxLocalizations.current);
 }
 
 /// Opens the forward picker and confirms the outcome with a snackbar.
@@ -34,6 +37,7 @@ Future<void> openForwardScreen(
   List<ChatEntry> candidates = const [],
 }) async {
   if (!canForward(entry)) return;
+  final l10n = ParallaxLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final result = await Navigator.of(context).push<ForwardResult>(
     MaterialPageRoute(
@@ -49,7 +53,7 @@ Future<void> openForwardScreen(
   if (result == null) return;
   messenger
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(result.summary)));
+    ..showSnackBar(SnackBar(content: Text(result.summaryFor(l10n))));
 }
 
 /// Element X Forward: pick up to [maxForwardRooms] joined rooms (recent rooms
@@ -130,12 +134,13 @@ class _ForwardScreenState extends State<ForwardScreen> {
       return;
     }
     if (_selected.length >= maxForwardRooms) {
+      final l10n = ParallaxLocalizations.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'You can forward to up to $maxForwardRooms rooms at once.',
+              l10n.t('reactions_forward_max_rooms', {'max': maxForwardRooms}),
             ),
           ),
         );
@@ -210,16 +215,19 @@ class _ForwardScreenState extends State<ForwardScreen> {
       return;
     }
     final names = {for (final room in widget.backend.rooms) room.id: room.name};
+    final l10n = ParallaxLocalizations.of(context);
+    final failedNames = failed.map((id) => names[id] ?? id).join(', ');
     setState(() {
       _sending = false;
       _selected
         ..clear()
         ..addAll(failed);
-      _error =
-          'Couldn’t forward to ${failed.map((id) => names[id] ?? id).join(', ')}. '
-          '${_completed.isEmpty ? '' : 'Sent to ${_completed.length} other '
-                    '${_completed.length == 1 ? 'room' : 'rooms'}. '}'
-          'Try again.';
+      _error = _completed.isEmpty
+          ? l10n.t('reactions_forward_failed', {'rooms': failedNames})
+          : l10n.t('reactions_forward_partial_failed', {
+              'rooms': failedNames,
+              'sentCount': _completed.length,
+            });
     });
   }
 
@@ -243,10 +251,11 @@ class _ForwardScreenState extends State<ForwardScreen> {
   }
 
   Widget _body(BuildContext context, AppPalette p) {
+    final l10n = ParallaxLocalizations.of(context);
     if (!_owner.isCurrent) {
       return Center(
         child: Text(
-          'Account changed. Forward again from the message.',
+          l10n.t('reactions_forward_account_changed'),
           style: TextStyle(color: p.muted),
         ),
       );
@@ -269,14 +278,14 @@ class _ForwardScreenState extends State<ForwardScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: l10n.t('common_back'),
                 onPressed: _sending ? null : () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  count == 1 ? 'Forward message' : 'Forward $count messages',
+                  l10n.t('reactions_forward_title', {'count': count}),
                   style: TextStyle(
                     color: p.foreground,
                     fontWeight: FontWeight.w700,
@@ -304,14 +313,16 @@ class _ForwardScreenState extends State<ForwardScreen> {
                     children: [
                       for (final message in _messages.take(3))
                         Text(
-                          '${message.senderLabel}: ${messagePreviewText(message)}',
+                          '${message.senderLabel}: ${messagePreviewText(message, l10n)}',
                           maxLines: count == 1 ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: p.foreground, fontSize: 13),
                         ),
                       if (count > 3)
                         Text(
-                          '+${count - 3} more',
+                          l10n.t('reactions_forward_more_count', {
+                            'count': count - 3,
+                          }),
                           style: TextStyle(color: p.muted, fontSize: 12),
                         ),
                     ],
@@ -320,7 +331,7 @@ class _ForwardScreenState extends State<ForwardScreen> {
                 if (_selectable.length > 1)
                   TextButton(
                     onPressed: _sending ? null : _chooseMessages,
-                    child: const Text('Select messages'),
+                    child: Text(l10n.t('reactions_select_messages')),
                   ),
               ],
             ),
@@ -332,9 +343,9 @@ class _ForwardScreenState extends State<ForwardScreen> {
             key: const ValueKey('forward-search'),
             controller: _query,
             enabled: !_sending,
-            decoration: const InputDecoration(
-              hintText: 'Search rooms',
-              prefixIcon: Icon(Icons.search_rounded),
+            decoration: InputDecoration(
+              hintText: l10n.t('reactions_search_rooms'),
+              prefixIcon: const Icon(Icons.search_rounded),
             ),
           ),
         ),
@@ -342,9 +353,11 @@ class _ForwardScreenState extends State<ForwardScreen> {
           child: matches.isEmpty
               ? Center(
                   child: Text(
-                    rooms.isEmpty
-                        ? 'No rooms you can post in yet.'
-                        : 'No rooms match your search.',
+                    l10n.t(
+                      rooms.isEmpty
+                          ? 'reactions_forward_no_rooms'
+                          : 'reactions_forward_no_matches',
+                    ),
                     style: TextStyle(color: p.muted),
                   ),
                 )
@@ -352,11 +365,12 @@ class _ForwardScreenState extends State<ForwardScreen> {
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   children: [
                     if (suggestions.isNotEmpty) ...[
-                      _label('Suggestions', p),
-                      for (final room in suggestions) _roomTile(room, p),
-                      if (rest.isNotEmpty) _label('All rooms', p),
+                      _label(l10n.t('reactions_forward_suggestions'), p),
+                      for (final room in suggestions) _roomTile(room, p, l10n),
+                      if (rest.isNotEmpty)
+                        _label(l10n.t('reactions_forward_all_rooms'), p),
                     ],
-                    for (final room in rest) _roomTile(room, p),
+                    for (final room in rest) _roomTile(room, p, l10n),
                   ],
                 ),
         ),
@@ -374,12 +388,12 @@ class _ForwardScreenState extends State<ForwardScreen> {
             palette: p,
             icon: Icons.forward_rounded,
             label: _sending
-                ? 'Forwarding…'
+                ? l10n.t('reactions_forwarding')
                 : _selected.isEmpty
-                ? 'Choose rooms'
-                : _selected.length == 1
-                ? 'Forward to 1 room'
-                : 'Forward to ${_selected.length} rooms',
+                ? l10n.t('reactions_choose_rooms')
+                : l10n.t('reactions_forward_to_rooms', {
+                    'count': _selected.length,
+                  }),
             onPressed: _selected.isEmpty || _sending ? null : _forward,
           ),
         ),
@@ -392,7 +406,7 @@ class _ForwardScreenState extends State<ForwardScreen> {
     child: Eyebrow(text, palette: p),
   );
 
-  Widget _roomTile(ChatRoom room, AppPalette p) {
+  Widget _roomTile(ChatRoom room, AppPalette p, ParallaxLocalizations l10n) {
     final selected = _selected.contains(room.id);
     final done = _completed.contains(room.id);
     return ListTile(
@@ -414,11 +428,13 @@ class _ForwardScreenState extends State<ForwardScreen> {
         style: TextStyle(color: p.foreground, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        done
-            ? 'Forwarded'
-            : room.encrypted
-            ? 'Encrypted'
-            : 'Not encrypted',
+        l10n.t(
+          done
+              ? 'reactions_forwarded'
+              : room.encrypted
+              ? 'reactions_encrypted'
+              : 'reactions_not_encrypted',
+        ),
         style: TextStyle(color: p.muted, fontSize: 12),
       ),
       trailing: done
@@ -465,6 +481,7 @@ class _MessageSelectionSheetState extends State<_MessageSelectionSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final newestFirst = widget.entries.reversed.toList();
     return SafeArea(
       top: false,
@@ -478,12 +495,15 @@ class _MessageSelectionSheetState extends State<_MessageSelectionSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Eyebrow('Select messages', palette: p),
+              child: Eyebrow(l10n.t('reactions_select_messages'), palette: p),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                '${_selected.length} of up to $maxForwardMessages selected',
+                l10n.t('reactions_selected_of_max', {
+                  'selected': _selected.length,
+                  'max': maxForwardMessages,
+                }),
                 style: TextStyle(color: p.muted, fontSize: 13),
               ),
             ),
@@ -510,7 +530,7 @@ class _MessageSelectionSheetState extends State<_MessageSelectionSheet> {
                       ),
                     ),
                     subtitle: Text(
-                      messagePreviewText(entry),
+                      messagePreviewText(entry, l10n),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.muted),
@@ -524,7 +544,7 @@ class _MessageSelectionSheetState extends State<_MessageSelectionSheet> {
               child: AccentButton(
                 palette: p,
                 icon: Icons.check_rounded,
-                label: 'Done',
+                label: l10n.t('common_done'),
                 onPressed: _selected.isEmpty
                     ? null
                     : () => Navigator.pop(context, [

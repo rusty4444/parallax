@@ -8,6 +8,7 @@ import '../../app_temporary_directory.dart';
 import '../../attachment_picker.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import '../../room_events.dart';
 import 'media_content.dart';
@@ -66,14 +67,15 @@ Future<void> shareMedia(
   required ChatBackend backend,
   required MediaLoader loader,
 }) async {
+  final l10n = ParallaxLocalizations.of(context);
   final owner = BackendSessionOwner(backend);
   final messenger = ScaffoldMessenger.maybeOf(context);
   Directory? directory;
   try {
     messenger?.showSnackBar(
-      const SnackBar(
-        content: Text('Preparing to share…'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.t('media_preparing_to_share')),
+        duration: const Duration(seconds: 2),
       ),
     );
     final file = await loader();
@@ -88,7 +90,7 @@ Future<void> shareMedia(
   } catch (_) {
     if (owner.isCurrent) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Couldn’t share this file.')),
+        SnackBar(content: Text(l10n.t('media_share_failed'))),
       );
     }
   } finally {
@@ -105,24 +107,24 @@ Future<void> shareMedia(
 Future<bool> confirmDeleteMedia(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete file?'),
-        content: const Text(
-          'This file will be removed from the room and members won’t have '
-          'access to it.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('media_delete_file_title')),
+          content: Text(dialogL10n.t('media_delete_file_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('common_delete')),
+            ),
+          ],
+        );
+      },
     ) ==
     true;
 
@@ -140,74 +142,87 @@ Future<void> deleteMediaEvent(
   return backend.redactMessage(roomId, eventId);
 }
 
-String _date(DateTime time) {
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+String localizedMediaMonth(ParallaxLocalizations l10n, int month) =>
+    switch (month) {
+      1 => l10n.t('media_month_1'),
+      2 => l10n.t('media_month_2'),
+      3 => l10n.t('media_month_3'),
+      4 => l10n.t('media_month_4'),
+      5 => l10n.t('media_month_5'),
+      6 => l10n.t('media_month_6'),
+      7 => l10n.t('media_month_7'),
+      8 => l10n.t('media_month_8'),
+      9 => l10n.t('media_month_9'),
+      10 => l10n.t('media_month_10'),
+      11 => l10n.t('media_month_11'),
+      _ => l10n.t('media_month_12'),
+    };
+
+String _date(ParallaxLocalizations l10n, DateTime time) {
   final local = time.toLocal();
   final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final minute = local.minute.toString().padLeft(2, '0');
-  final period = local.hour < 12 ? 'am' : 'pm';
-  return '${local.day} ${months[local.month - 1]} ${local.year}, '
-      '$hour:$minute $period';
+  final period = local.hour < 12 ? l10n.t('media_am') : l10n.t('media_pm');
+  return l10n.t('media_uploaded_date_format', {
+    'day': local.day,
+    'month': localizedMediaMonth(l10n, local.month),
+    'year': local.year,
+    'hour': hour,
+    'minute': minute,
+    'period': period,
+  });
 }
 
 /// Element X "File info": name, uploader, date, format and size.
 Future<void> showMediaInfo(BuildContext context, ChatEntry entry) {
+  final l10n = ParallaxLocalizations.of(context);
   final info = MediaInfo.fromEntry(entry);
   final rows = <(String, String)>[
-    ('Name', info.name),
-    ('Uploaded by', entry.senderLabel),
-    ('Uploaded on', _date(entry.time)),
-    if (info.mimeType != null) ('Format', info.mimeType!),
-    if (info.size != null) ('Size', formatFileSize(info.size!)),
+    (l10n.t('media_info_name'), info.name),
+    (l10n.t('media_info_uploaded_by'), entry.senderLabel),
+    (l10n.t('media_info_uploaded_on'), _date(l10n, entry.time)),
+    if (info.mimeType != null) (l10n.t('media_info_format'), info.mimeType!),
+    if (info.size != null)
+      (l10n.t('media_info_size'), formatFileSize(info.size!)),
     if (info.width != null && info.height != null)
-      ('Dimensions', '${info.width} × ${info.height}'),
+      (l10n.t('media_info_dimensions'), '${info.width} × ${info.height}'),
     if (info.duration != null)
-      ('Duration', formatMediaDuration(info.duration!)),
-    if (info.caption != null) ('Caption', info.caption!),
+      (l10n.t('media_info_duration'), formatMediaDuration(info.duration!)),
+    if (info.caption != null) (l10n.t('media_info_caption'), info.caption!),
   ];
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'File info',
-              style: Theme.of(sheetContext).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 14),
-            for (final (label, value) in rows) ...[
+    builder: (sheetContext) {
+      final sheetL10n = ParallaxLocalizations.of(sheetContext);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                label,
-                style: Theme.of(sheetContext).textTheme.labelMedium?.copyWith(
-                  color: Theme.of(sheetContext).colorScheme.secondary,
-                  fontWeight: FontWeight.w700,
-                ),
+                sheetL10n.t('media_file_info'),
+                style: Theme.of(sheetContext).textTheme.titleLarge,
               ),
-              const SizedBox(height: 2),
-              SelectableText(value),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              for (final (label, value) in rows) ...[
+                Text(
+                  label,
+                  style: Theme.of(sheetContext).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(sheetContext).colorScheme.secondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SelectableText(value),
+                const SizedBox(height: 12),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

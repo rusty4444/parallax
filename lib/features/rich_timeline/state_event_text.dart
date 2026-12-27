@@ -1,4 +1,5 @@
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../timeline_kinds.dart' show chatThemeEventType;
 import '../appearance/chat_theme.dart' show describeChatThemeChange;
 import 'rich_timeline_features.dart';
@@ -26,7 +27,9 @@ String? describeStateEvent(
   required String? ownUserId,
   PreviousState? previous,
   String? Function(String userId)? nameOf,
+  ParallaxLocalizations? l10n,
 }) {
+  final t = l10n ?? ParallaxLocalizations.current;
   final content = entry.content;
   final senderIsYou = entry.sender == ownUserId;
   final sender = entry.senderLabel;
@@ -39,81 +42,130 @@ String? describeStateEvent(
         sender: senderIsYou ? null : sender,
       );
     case 'm.room.member':
-      return _membership(entry, ownUserId, previous, nameOf);
+      return _membership(entry, ownUserId, previous, nameOf, t);
     case 'm.room.name':
       final name = text(content['name']);
       if (name.isEmpty) {
         return senderIsYou
-            ? 'You removed the room name'
-            : '$sender removed the room name';
+            ? t.t('rich_timeline_state_you_removed_room_name')
+            : t.t('rich_timeline_state_removed_room_name', {'sender': sender});
       }
       return senderIsYou
-          ? 'You changed the room name to: $name'
-          : '$sender changed the room name to: $name';
+          ? t.t('rich_timeline_state_you_changed_room_name', {'name': name})
+          : t.t('rich_timeline_state_changed_room_name', {
+              'sender': sender,
+              'name': name,
+            });
     case 'm.room.topic':
       final topic = text(content['topic']);
       if (topic.isEmpty) {
         return senderIsYou
-            ? 'You removed the room topic'
-            : '$sender removed the room topic';
+            ? t.t('rich_timeline_state_you_removed_topic')
+            : t.t('rich_timeline_state_removed_topic', {'sender': sender});
       }
       return senderIsYou
-          ? 'You changed the topic to: $topic'
-          : '$sender changed the topic to: $topic';
+          ? t.t('rich_timeline_state_you_changed_topic', {'topic': topic})
+          : t.t('rich_timeline_state_changed_topic', {
+              'sender': sender,
+              'topic': topic,
+            });
     case 'm.room.avatar':
       final hasAvatar = text(content['url']).isNotEmpty;
       return switch ((senderIsYou, hasAvatar)) {
-        (true, true) => 'You changed the room avatar',
-        (true, false) => 'You removed the room avatar',
-        (false, true) => '$sender changed the room avatar',
-        (false, false) => '$sender removed the room avatar',
+        (true, true) => t.t('rich_timeline_state_you_changed_room_avatar'),
+        (true, false) => t.t('rich_timeline_state_you_removed_room_avatar'),
+        (false, true) => t.t('rich_timeline_state_changed_room_avatar', {
+          'sender': sender,
+        }),
+        (false, false) => t.t('rich_timeline_state_removed_room_avatar', {
+          'sender': sender,
+        }),
       };
     case 'm.room.create':
-      return senderIsYou ? 'You created the room' : '$sender created the room';
+      return senderIsYou
+          ? t.t('rich_timeline_state_you_created_room')
+          : t.t('rich_timeline_state_created_room', {'sender': sender});
     case 'm.room.encryption':
-      return 'Encryption enabled';
+      return t.t('rich_timeline_state_encryption_enabled');
     case 'm.room.tombstone':
-      return 'This room has been replaced and is no longer active';
+      return t.t('rich_timeline_state_room_replaced');
     case 'm.room.pinned_events':
-      return _pins(entry, senderIsYou, sender, previous);
+      return _pins(entry, senderIsYou, sender, previous, t);
     case 'm.room.power_levels':
-      return _powerLevels(entry, senderIsYou, sender, previous, nameOf);
+      return _powerLevels(entry, senderIsYou, sender, previous, nameOf, t);
     case 'm.room.join_rules':
-      final who = senderIsYou ? 'You' : sender;
       return switch (content['join_rule']) {
-        'public' => '$who made the room public to anyone who knows the link',
-        'invite' => '$who made the room invite only',
-        'knock' => '$who changed the room to ask to join',
-        'restricted' ||
-        'knock_restricted' => '$who limited who can join this room',
-        _ => '$who changed who can join this room',
+        'public' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_join_public')
+              : t.t('rich_timeline_state_join_public', {'sender': sender}),
+        'invite' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_join_invite')
+              : t.t('rich_timeline_state_join_invite', {'sender': sender}),
+        'knock' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_join_knock')
+              : t.t('rich_timeline_state_join_knock', {'sender': sender}),
+        'restricted' || 'knock_restricted' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_join_restricted')
+              : t.t('rich_timeline_state_join_restricted', {'sender': sender}),
+        _ =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_join_changed')
+              : t.t('rich_timeline_state_join_changed', {'sender': sender}),
       };
     case 'm.room.history_visibility':
-      final who = senderIsYou ? 'You' : sender;
-      final audience = switch (content['history_visibility']) {
-        'world_readable' => 'anyone',
-        'shared' => 'all room members',
-        'invited' => 'all room members, from the point they are invited',
-        'joined' => 'all room members, from the point they joined',
-        _ => null,
+      return switch (content['history_visibility']) {
+        'world_readable' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_history_world')
+              : t.t('rich_timeline_state_history_world', {'sender': sender}),
+        'shared' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_history_shared')
+              : t.t('rich_timeline_state_history_shared', {'sender': sender}),
+        'invited' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_history_invited')
+              : t.t('rich_timeline_state_history_invited', {'sender': sender}),
+        'joined' =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_history_joined')
+              : t.t('rich_timeline_state_history_joined', {'sender': sender}),
+        _ =>
+          senderIsYou
+              ? t.t('rich_timeline_state_you_history_changed')
+              : t.t('rich_timeline_state_history_changed', {'sender': sender}),
       };
-      return audience == null
-          ? '$who changed who can read the room history'
-          : '$who made future room history visible to $audience';
     case 'm.room.canonical_alias':
-      final who = senderIsYou ? 'You' : sender;
       final alias = text(content['alias']);
-      return alias.isEmpty
-          ? '$who removed the main address for this room'
-          : '$who set the main address for this room to $alias';
+      if (alias.isEmpty) {
+        return senderIsYou
+            ? t.t('rich_timeline_state_you_removed_alias')
+            : t.t('rich_timeline_state_removed_alias', {'sender': sender});
+      }
+      return senderIsYou
+          ? t.t('rich_timeline_state_you_set_alias', {'alias': alias})
+          : t.t('rich_timeline_state_set_alias', {
+              'sender': sender,
+              'alias': alias,
+            });
     case 'm.room.guest_access':
-      final who = senderIsYou ? 'You' : sender;
       return content['guest_access'] == 'can_join'
-          ? '$who allowed guests to join the room'
-          : '$who prevented guests from joining the room';
+          ? (senderIsYou
+                ? t.t('rich_timeline_state_you_allowed_guests')
+                : t.t('rich_timeline_state_allowed_guests', {'sender': sender}))
+          : (senderIsYou
+                ? t.t('rich_timeline_state_you_prevented_guests')
+                : t.t('rich_timeline_state_prevented_guests', {
+                    'sender': sender,
+                  }));
     case 'm.room.server_acl':
-      final who = senderIsYou ? 'You' : sender;
-      return '$who changed the server access rules for this room';
+      return senderIsYou
+          ? t.t('rich_timeline_state_you_changed_server_acl')
+          : t.t('rich_timeline_state_changed_server_acl', {'sender': sender});
     default:
       return null;
   }
@@ -124,6 +176,7 @@ String? _membership(
   String? ownUserId,
   PreviousState? previous,
   String? Function(String userId)? nameOf,
+  ParallaxLocalizations t,
 ) {
   final content = entry.content;
   final target = entry.stateKey ?? entry.sender;
@@ -150,32 +203,53 @@ String? _membership(
     case 'invite':
       if (oldMembership == 'knock') {
         return senderIsYou
-            ? 'You allowed $targetName to join'
-            : '$sender granted access to $targetName';
+            ? t.t('rich_timeline_state_you_allowed_join', {
+                'target': targetName,
+              })
+            : t.t('rich_timeline_state_granted_access', {
+                'sender': sender,
+                'target': targetName,
+              });
       }
-      if (senderIsYou) return 'You invited $targetName';
-      if (memberIsYou) return '$sender invited you';
-      return '$sender invited $targetName';
+      if (senderIsYou) {
+        return t.t('rich_timeline_state_you_invited', {'target': targetName});
+      }
+      if (memberIsYou) {
+        return t.t('rich_timeline_state_invited_you', {'sender': sender});
+      }
+      return t.t('rich_timeline_state_invited', {
+        'sender': sender,
+        'target': targetName,
+      });
     case 'ban':
       return senderIsYou
-          ? withReason('You banned $targetName')
-          : withReason('$sender banned $targetName');
+          ? withReason(
+              t.t('rich_timeline_state_you_banned', {'target': targetName}),
+            )
+          : withReason(
+              t.t('rich_timeline_state_banned', {
+                'sender': sender,
+                'target': targetName,
+              }),
+            );
     case 'knock':
       return memberIsYou
-          ? 'You requested to join'
-          : '$sender is requesting to join';
+          ? t.t('rich_timeline_state_you_requested_join')
+          : t.t('rich_timeline_state_requested_join', {'sender': sender});
   }
   if (oldMembership == null) return null; // Ambiguous until loaded.
   if (membership == 'join') {
     if (oldMembership == 'invite') {
       return memberIsYou
-          ? 'You accepted the invite'
-          : '$targetName accepted the invite';
+          ? t.t('rich_timeline_state_you_accepted_invite')
+          : t.t('rich_timeline_state_accepted_invite', {'target': targetName});
     }
     if (oldMembership == 'join') {
-      return _profileChange(entry, prev ?? const {}, senderIsYou);
+      return _profileChange(entry, prev ?? const {}, senderIsYou, t);
     }
-    return memberIsYou ? 'You joined the room' : '$sender joined the room';
+    return memberIsYou
+        ? t.t('rich_timeline_state_you_joined')
+        : t.t('rich_timeline_state_joined', {'sender': sender});
   }
   if (membership == 'leave') {
     final self = entry.sender == target;
@@ -183,34 +257,68 @@ String? _membership(
       case 'invite':
         if (self) {
           return memberIsYou
-              ? 'You rejected the invitation'
-              : '$targetName rejected the invitation';
+              ? t.t('rich_timeline_state_you_rejected_invite')
+              : t.t('rich_timeline_state_rejected_invite', {
+                  'target': targetName,
+                });
         }
         return senderIsYou
-            ? 'You revoked the invitation for $targetName to join the room'
-            : '$sender revoked the invitation for $targetName to join the room';
+            ? t.t('rich_timeline_state_you_revoked_invite', {
+                'target': targetName,
+              })
+            : t.t('rich_timeline_state_revoked_invite', {
+                'sender': sender,
+                'target': targetName,
+              });
       case 'ban':
         return senderIsYou
-            ? 'You unbanned $targetName'
-            : '$sender unbanned $targetName';
+            ? t.t('rich_timeline_state_you_unbanned', {'target': targetName})
+            : t.t('rich_timeline_state_unbanned', {
+                'sender': sender,
+                'target': targetName,
+              });
       case 'knock':
         if (self) {
           return memberIsYou
-              ? 'You cancelled your request to join'
-              : '$sender is no longer interested in joining';
+              ? t.t('rich_timeline_state_you_cancelled_knock')
+              : t.t('rich_timeline_state_cancelled_knock', {'sender': sender});
         }
-        if (senderIsYou) return 'You rejected $targetName’s request to join';
-        if (memberIsYou) return '$sender rejected your request to join';
-        return '$sender rejected $targetName’s request to join';
+        if (senderIsYou) {
+          return t.t('rich_timeline_state_you_rejected_knock', {
+            'target': targetName,
+          });
+        }
+        if (memberIsYou) {
+          return t.t('rich_timeline_state_rejected_your_knock', {
+            'sender': sender,
+          });
+        }
+        return t.t('rich_timeline_state_rejected_knock', {
+          'sender': sender,
+          'target': targetName,
+        });
       case 'leave':
-        return senderIsYou ? 'You made no changes' : '$sender made no changes';
+        return senderIsYou
+            ? t.t('rich_timeline_state_you_no_changes')
+            : t.t('rich_timeline_state_no_changes', {'sender': sender});
       default:
         if (self) {
-          return memberIsYou ? 'You left the room' : '$sender left the room';
+          return memberIsYou
+              ? t.t('rich_timeline_state_you_left')
+              : t.t('rich_timeline_state_left', {'sender': sender});
         }
         return senderIsYou
-            ? withReason('You removed $targetName')
-            : withReason('$sender removed $targetName');
+            ? withReason(
+                t.t('rich_timeline_state_you_removed_member', {
+                  'target': targetName,
+                }),
+              )
+            : withReason(
+                t.t('rich_timeline_state_removed_member', {
+                  'sender': sender,
+                  'target': targetName,
+                }),
+              );
     }
   }
   return null;
@@ -220,38 +328,60 @@ String _profileChange(
   ChatEntry entry,
   Map<String, Object?> prev,
   bool senderIsYou,
+  ParallaxLocalizations t,
 ) {
   String? value(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
   final oldName = value(prev['displayname']);
   final newName = value(entry.content['displayname']);
   final avatarChanged =
       value(prev['avatar_url']) != value(entry.content['avatar_url']);
-  final who = senderIsYou ? 'You' : (oldName ?? entry.senderLabel);
+  final who = oldName ?? entry.senderLabel;
   String? name;
   if (oldName != newName) {
     if (newName != null && oldName != null) {
       name = senderIsYou
-          ? 'You changed your display name from $oldName to $newName'
-          : '$who changed their display name from $oldName to $newName';
+          ? t.t('rich_timeline_state_you_changed_display_name', {
+              'oldName': oldName,
+              'newName': newName,
+            })
+          : t.t('rich_timeline_state_changed_display_name', {
+              'sender': who,
+              'oldName': oldName,
+              'newName': newName,
+            });
     } else if (newName != null) {
       name = senderIsYou
-          ? 'You set your display name to $newName'
-          : '${entry.sender} set their display name to $newName';
+          ? t.t('rich_timeline_state_you_set_display_name', {
+              'newName': newName,
+            })
+          : t.t('rich_timeline_state_set_display_name', {
+              'sender': entry.sender,
+              'newName': newName,
+            });
     } else {
       name = senderIsYou
-          ? 'You removed your display name (it was $oldName)'
-          : '${entry.sender} removed their display name (it was $oldName)';
+          ? t.t('rich_timeline_state_you_removed_display_name', {
+              'oldName': oldName,
+            })
+          : t.t('rich_timeline_state_removed_display_name', {
+              'sender': entry.sender,
+              'oldName': oldName,
+            });
     }
   }
   if (name != null) {
-    return avatarChanged ? '$name (avatar was changed too)' : name;
+    return avatarChanged
+        ? t.t('rich_timeline_state_avatar_changed_too', {'change': name})
+        : name;
   }
   if (avatarChanged) {
     return senderIsYou
-        ? 'You changed your avatar'
-        : '$who changed their avatar';
+        ? t.t('rich_timeline_state_you_changed_avatar')
+        : t.t('rich_timeline_state_changed_avatar', {'sender': who});
   }
-  return senderIsYou ? 'You made no changes' : '$who made no changes';
+  return senderIsYou
+      ? t.t('rich_timeline_state_you_no_changes')
+      : t.t('rich_timeline_state_no_changes', {'sender': who});
 }
 
 String? _pins(
@@ -259,24 +389,27 @@ String? _pins(
   bool senderIsYou,
   String sender,
   PreviousState? previous,
+  ParallaxLocalizations t,
 ) {
   Set<String> ids(Object? value) =>
       value is List ? value.whereType<String>().toSet() : <String>{};
   final changed = senderIsYou
-      ? 'You changed the pinned messages'
-      : '$sender changed the pinned messages';
+      ? t.t('rich_timeline_state_you_changed_pins')
+      : t.t('rich_timeline_state_changed_pins', {'sender': sender});
   if (previous == null) return null;
   final now = ids(entry.content['pinned']);
   final before = ids(previous.content?['pinned']);
   final added = now.difference(before);
   final removed = before.difference(now);
   if (added.length == 1 && removed.isEmpty) {
-    return senderIsYou ? 'You pinned a message' : '$sender pinned a message';
+    return senderIsYou
+        ? t.t('rich_timeline_state_you_pinned')
+        : t.t('rich_timeline_state_pinned', {'sender': sender});
   }
   if (removed.length == 1 && added.isEmpty) {
     return senderIsYou
-        ? 'You unpinned a message'
-        : '$sender unpinned a message';
+        ? t.t('rich_timeline_state_you_unpinned')
+        : t.t('rich_timeline_state_unpinned', {'sender': sender});
   }
   return changed;
 }
@@ -287,10 +420,11 @@ String? _powerLevels(
   String sender,
   PreviousState? previous,
   String? Function(String userId)? nameOf,
+  ParallaxLocalizations t,
 ) {
   final generic = senderIsYou
-      ? 'You changed the room permissions'
-      : '$sender changed the room permissions';
+      ? t.t('rich_timeline_state_you_changed_permissions')
+      : t.t('rich_timeline_state_changed_permissions', {'sender': sender});
   if (previous == null) return null;
   Map<String, int> users(Map<String, Object?>? content) {
     final value = content?['users'];
@@ -316,19 +450,27 @@ String? _powerLevels(
     final now = after[userId] ?? afterDefault;
     if (old == now) continue;
     final name = nameOf?.call(userId) ?? userId;
-    final role = now >= 100
-        ? 'admin'
-        : now >= 50
-        ? 'moderator'
-        : 'member';
+    final isMember = now < 50;
+    final role = t.t(
+      now >= 100
+          ? 'rich_timeline_role_admin'
+          : now >= 50
+          ? 'rich_timeline_role_moderator'
+          : 'rich_timeline_role_member',
+    );
     if (now > old) {
       changes.add(
-        role == 'member'
-            ? '$name’s power level was changed to $now'
-            : '$name was promoted to $role',
+        isMember
+            ? t.t('rich_timeline_state_power_level_changed', {
+                'name': name,
+                'level': now,
+              })
+            : t.t('rich_timeline_state_promoted', {'name': name, 'role': role}),
       );
     } else {
-      changes.add('$name was demoted to $role');
+      changes.add(
+        t.t('rich_timeline_state_demoted', {'name': name, 'role': role}),
+      );
     }
   }
   if (changes.isEmpty || changes.length > 3) return generic;

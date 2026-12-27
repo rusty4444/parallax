@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import '../packs/packs_picker.dart';
 
@@ -310,7 +311,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
     );
   }
 
-  Widget _customTabs() {
+  Widget _customTabs(ParallaxLocalizations l10n) {
     final p = widget.palette;
     return SizedBox(
       height: 46,
@@ -320,7 +321,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
         children: [
           _tabButton(
             key: const ValueKey('emoji-tab-standard'),
-            label: 'Emoji',
+            label: l10n.t('common_emoji'),
             icon: Icon(Icons.emoji_emotions_outlined, color: p.foreground),
             selected: _tab == 0,
             onPressed: () => setState(() => _tab = 0),
@@ -399,6 +400,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final media = MediaQuery.of(context);
     final height = (media.size.height * 0.5).clamp(260.0, 420.0);
     return Padding(
@@ -412,7 +414,11 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
               child: Eyebrow(
-                widget.forReaction ? 'Add a reaction' : 'Emoji',
+                l10n.t(
+                  widget.forReaction
+                      ? 'reactions_add_reaction'
+                      : 'common_emoji',
+                ),
                 palette: p,
               ),
             ),
@@ -446,7 +452,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
               ),
             ),
             Divider(color: p.stroke, height: 12),
-            if (widget.customTabs.isNotEmpty) _customTabs(),
+            if (widget.customTabs.isNotEmpty) _customTabs(l10n),
             if (_tab > 0 && _tab <= widget.customTabs.length)
               _customGrid(widget.customTabs[_tab - 1], height)
             else
@@ -484,7 +490,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
                     searchViewConfig: ep.SearchViewConfig(
                       backgroundColor: p.surface,
                       buttonIconColor: p.foreground,
-                      hintText: 'Search emoji',
+                      hintText: l10n.t('reactions_search_emoji'),
                       inputTextStyle: TextStyle(color: p.foreground),
                       hintTextStyle: TextStyle(color: p.muted),
                     ),

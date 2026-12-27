@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// MSC2545 image packs: the de-facto format shared by FluffyChat, Cinny,
 /// Nheko and Element Web's emote support.
 ///
@@ -591,7 +593,9 @@ AvailablePacks mergeAvailablePacks({
         scope: PackScope.personal,
         pack: personal,
         slug: uniqueSlug('user'),
-        name: personal.displayName ?? 'Your emoji',
+        name:
+            personal.displayName ??
+            ParallaxLocalizations.current.t('packs_your_emoji'),
       ),
     );
   }
