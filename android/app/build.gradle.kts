@@ -113,7 +113,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     // Video compression for sending (VideoTools.kt).
     implementation("androidx.media3:media3-transformer:1.11.2")
-    implementation("androidx.media3:media3-effect:1.11.1")
+    implementation("androidx.media3:media3-effect:1.11.2")
     implementation("androidx.media3:media3-common:1.11.2")
     // On-device translation (TranslationTools.kt): models download per language
     // and translated text never leaves the device.
