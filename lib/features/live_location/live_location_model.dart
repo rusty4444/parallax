@@ -6,6 +6,7 @@
 // Element X send today and reads both the stable and unstable forms.
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../polls/location_model.dart';
 
 const beaconInfoUnstableType = 'org.matrix.msc3672.beacon_info';
@@ -39,13 +40,16 @@ const _maxEpochMillis = 253402300799000;
 
 /// The share durations Element offers.
 enum LiveShareDuration {
-  fifteenMinutes(Duration(minutes: 15), '15 minutes'),
-  oneHour(Duration(hours: 1), '1 hour'),
-  eightHours(Duration(hours: 8), '8 hours');
+  fifteenMinutes(Duration(minutes: 15), 'live_loc_duration_15m'),
+  oneHour(Duration(hours: 1), 'live_loc_duration_1h'),
+  eightHours(Duration(hours: 8), 'live_loc_duration_8h');
 
-  const LiveShareDuration(this.duration, this.label);
+  const LiveShareDuration(this.duration, this._labelKey);
   final Duration duration;
-  final String label;
+  final String _labelKey;
+
+  String get label => ParallaxLocalizations.current.t(_labelKey);
+  String labelOf(ParallaxLocalizations l10n) => l10n.t(_labelKey);
 }
 
 /// Whether a `beacon_info` state key belongs to [sender]: the user ID itself

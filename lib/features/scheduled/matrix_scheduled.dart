@@ -7,6 +7,7 @@ import 'package:matrix/matrix.dart' as matrix;
 import '../../chat_backend.dart';
 import '../../hooks/registry.dart' show transformOutgoingText;
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import '../rich_timeline/message_composition.dart';
 import 'delayed_events.dart';
@@ -246,7 +247,9 @@ class MatrixScheduledMessages extends ChangeNotifier
     }
     final delay = sendAt.difference(_clock());
     if (delay < minimumDelay) {
-      throw const ScheduleInputError('Choose a time in the future.');
+      throw ScheduleInputError(
+        ParallaxLocalizations.current.t('scheduled_err_future'),
+      );
     }
     final max = capability.maxDelay;
     if (max != null && delay > max) {
@@ -256,7 +259,9 @@ class MatrixScheduledMessages extends ChangeNotifier
       );
     }
     if (delay > maxScheduleDelay) {
-      throw const ScheduleInputError('Choose a time within the next year.');
+      throw ScheduleInputError(
+        ParallaxLocalizations.current.t('scheduled_err_within_year'),
+      );
     }
     return delay;
   }
@@ -288,10 +293,16 @@ class MatrixScheduledMessages extends ChangeNotifier
   ) async {
     final owner = _requireCurrent();
     if (draft.editing) {
-      throw const ScheduleInputError('Edits can’t be scheduled.');
+      throw ScheduleInputError(
+        ParallaxLocalizations.current.t('scheduled_err_no_edits'),
+      );
     }
     final text = draft.text.trim();
-    if (text.isEmpty) throw const ScheduleInputError('Write a message first.');
+    if (text.isEmpty) {
+      throw ScheduleInputError(
+        ParallaxLocalizations.current.t('scheduled_err_empty'),
+      );
+    }
     return _serial(() async {
       _require(owner);
       final delay = await _checkedDelay(owner, sendAt);
@@ -333,7 +344,9 @@ class MatrixScheduledMessages extends ChangeNotifier
     final client = owner.client;
     final room = client.getRoomById(roomId);
     if (room == null || room.membership != matrix.Membership.join) {
-      throw const ScheduleInputError('You’re no longer in this room.');
+      throw ScheduleInputError(
+        ParallaxLocalizations.current.t('scheduled_err_not_in_room'),
+      );
     }
     final replyId = draft.replyToId;
     String? replySender;
@@ -341,8 +354,8 @@ class MatrixScheduledMessages extends ChangeNotifier
       final reply = await room.getEventById(replyId);
       _require(owner);
       if (reply == null || reply.redacted) {
-        throw const ScheduleInputError(
-          'The message you’re replying to is no longer available.',
+        throw ScheduleInputError(
+          ParallaxLocalizations.current.t('scheduled_err_reply_unavailable'),
         );
       }
       replySender = reply.senderId;
@@ -455,8 +468,8 @@ class MatrixScheduledMessages extends ChangeNotifier
     final owner = _requireCurrent();
     final content = message.content;
     if (content == null || content.isEmpty) {
-      throw const ScheduleInputError(
-        'This message can’t be rescheduled from this device.',
+      throw ScheduleInputError(
+        ParallaxLocalizations.current.t('scheduled_err_cant_reschedule'),
       );
     }
     return _serial(() async {
@@ -489,9 +502,10 @@ class MatrixScheduledMessages extends ChangeNotifier
         );
       } on DelayedEventException catch (error) {
         if (error.kind != DelayedEventFailure.notFound) {
-          throw const ScheduleInputError(
-            'Rescheduled, but the original is still scheduled. '
-            'Cancel it from the list.',
+          throw ScheduleInputError(
+            ParallaxLocalizations.current.t(
+              'scheduled_err_reschedule_original_remaining',
+            ),
           );
         }
         await _forget(owner, message.delayId);
@@ -503,16 +517,16 @@ class MatrixScheduledMessages extends ChangeNotifier
           );
           await _forget(owner, delayId);
         } catch (_) {
-          throw const ScheduleInputError(
-            'The original was already sent, and the new copy is still '
-            'scheduled. Cancel it from the list.',
+          throw ScheduleInputError(
+            ParallaxLocalizations.current.t('scheduled_err_reschedule_both'),
           );
         }
         rethrow;
       } catch (_) {
-        throw const ScheduleInputError(
-          'Rescheduled, but the original is still scheduled. '
-          'Cancel it from the list.',
+        throw ScheduleInputError(
+          ParallaxLocalizations.current.t(
+            'scheduled_err_reschedule_original_remaining',
+          ),
         );
       }
       await _forget(owner, message.delayId);

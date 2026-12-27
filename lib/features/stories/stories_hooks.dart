@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'stories.dart';
 
 /// Wraps the signed-in app with the stories controller.
@@ -53,16 +54,17 @@ List<Widget> storiesChatsSections(
   return [
     ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => SwitchListTile(
-        key: const ValueKey('stories-toggle'),
-        value: controller.enabled,
-        secondary: const Icon(Icons.auto_stories_outlined),
-        title: const Text('Stories'),
-        subtitle: const Text(
-          'Show 24-hour photo and text updates at the top of your inbox',
-        ),
-        onChanged: (value) => controller.setEnabled(value),
-      ),
+      builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
+        return SwitchListTile(
+          key: const ValueKey('stories-toggle'),
+          value: controller.enabled,
+          secondary: const Icon(Icons.auto_stories_outlined),
+          title: Text(l10n.t('stories_title')),
+          subtitle: Text(l10n.t('stories_toggle_subtitle')),
+          onChanged: (value) => controller.setEnabled(value),
+        );
+      },
     ),
   ];
 }

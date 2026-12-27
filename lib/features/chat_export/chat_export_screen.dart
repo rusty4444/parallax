@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'chat_export.dart';
 import 'chat_export_features.dart';
@@ -39,26 +40,27 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
   String? _error;
 
   Future<void> _export() async {
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Export is unencrypted'),
-        content: const Text(
-          'The exported file is plaintext and is no longer end-to-end '
-          'encrypted. Anyone who gets the file can read it. Continue?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const ValueKey('export-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Export'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('chat_export_confirm_title')),
+          content: Text(dialogL10n.t('chat_export_confirm_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
+            ),
+            FilledButton(
+              key: const ValueKey('export-confirm'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('chat_export_confirm_action')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     setState(() {
@@ -74,7 +76,7 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
       if (messages.isEmpty) {
         setState(() {
           _busy = false;
-          _error = 'No messages to export.';
+          _error = l10n.t('chat_export_no_messages');
         });
         return;
       }
@@ -127,7 +129,7 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'Couldn’t export the chat. Try again.';
+          _error = l10n.t('chat_export_error');
         });
       }
     }
@@ -135,22 +137,26 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Export chat'),
+        title: Text(l10n.t('chat_export_title')),
         backgroundColor: p.background,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            'Export ${widget.roomName} as a file you can save or share.',
+            l10n.t('chat_export_intro', {'room': widget.roomName}),
             style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 16),
-          Text('Format', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            l10n.t('chat_export_format_heading'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           RadioGroup<_Format>(
             groupValue: _format,
             onChanged: (value) => setState(() => _format = value!),
@@ -160,7 +166,7 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
                   key: const ValueKey('export-format-text'),
                   value: _Format.text,
                   title: Text(
-                    'Plain text (.txt)',
+                    l10n.t('chat_export_format_text'),
                     style: TextStyle(color: p.foreground),
                   ),
                 ),
@@ -168,7 +174,7 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
                   key: const ValueKey('export-format-html'),
                   value: _Format.html,
                   title: Text(
-                    'Styled HTML (.html)',
+                    l10n.t('chat_export_format_html'),
                     style: TextStyle(color: p.foreground),
                   ),
                 ),
@@ -176,11 +182,11 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
                   key: const ValueKey('export-format-zip'),
                   value: _Format.zip,
                   title: Text(
-                    'ZIP with media (.zip)',
+                    l10n.t('chat_export_format_zip'),
                     style: TextStyle(color: p.foreground),
                   ),
                   subtitle: Text(
-                    'Includes up to 50 photos, videos and files',
+                    l10n.t('chat_export_format_zip_subtitle'),
                     style: TextStyle(color: p.muted, fontSize: 12),
                   ),
                 ),
@@ -188,7 +194,10 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text('Messages', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            l10n.t('common_messages'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           RadioGroup<int>(
             groupValue: _limit,
             onChanged: (value) => setState(() => _limit = value!),
@@ -199,7 +208,7 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
                     key: ValueKey('export-limit-$count'),
                     value: count,
                     title: Text(
-                      'Last $count',
+                      l10n.t('chat_export_last_n', {'count': count}),
                       style: TextStyle(color: p.foreground),
                     ),
                   ),
@@ -221,8 +230,7 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    'Exports are unencrypted plaintext. Keep the file safe — '
-                    'anyone who gets it can read the conversation.',
+                    l10n.t('chat_export_warning'),
                     style: TextStyle(color: p.muted, fontSize: 12.5),
                   ),
                 ),
@@ -237,7 +245,9 @@ class _ChatExportScreenState extends State<ChatExportScreen> {
           AccentButton(
             key: const ValueKey('export-run'),
             palette: p,
-            label: _busy ? 'Exporting…' : 'Export chat',
+            label: _busy
+                ? l10n.t('chat_export_exporting')
+                : l10n.t('chat_export_title'),
             icon: Icons.ios_share_rounded,
             onPressed: _busy ? null : _export,
           ),

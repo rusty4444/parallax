@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../matrix_backend.dart';
 import '../../thread_screen.dart';
 import '../message_history/message_history.dart';
@@ -28,11 +29,12 @@ List<Widget> threadRoomHeaderActions(
 ) {
   _startDeviceIndex(ctx.backend);
   final threads = threadFeaturesOf(ctx.backend);
+  final l10n = ParallaxLocalizations.of(context);
   return [
     if (threads != null)
       IconButton(
         key: const ValueKey('thread-list-action'),
-        tooltip: 'Threads',
+        tooltip: l10n.t('threads_title'),
         visualDensity: VisualDensity.compact,
         onPressed: () => openThreadsList(
           context,
@@ -99,6 +101,7 @@ List<Widget> threadRoomDetailsSections(
 ) {
   if (threadFeaturesOf(ctx.backend) == null) return const [];
   final p = ctx.palette;
+  final l10n = ParallaxLocalizations.of(context);
   return [
     Card(
       key: const ValueKey('thread-details-section'),
@@ -110,9 +113,12 @@ List<Widget> threadRoomDetailsSections(
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         leading: Icon(Icons.forum_rounded, color: p.secondary),
-        title: Text('Threads', style: TextStyle(color: p.foreground)),
+        title: Text(
+          l10n.t('threads_title'),
+          style: TextStyle(color: p.foreground),
+        ),
         subtitle: Text(
-          'Browse every thread in this room',
+          l10n.t('threads_browse_subtitle'),
           style: TextStyle(color: p.muted, fontSize: 12),
         ),
         trailing: Icon(Icons.chevron_right_rounded, color: p.muted),

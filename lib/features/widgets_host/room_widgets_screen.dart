@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'widget_web_view_screen.dart';
 import 'widgets_host.dart';
 
@@ -54,60 +55,67 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
     var personal = false;
     final added = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Add widget'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const ValueKey('widget-name'),
-                controller: nameController,
-                decoration: const InputDecoration(labelText: 'Name'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                key: const ValueKey('widget-url'),
-                controller: urlController,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'HTTPS URL',
-                  hintText: 'https://example.com/widget',
+      builder: (dialogContext) {
+        final l10n = ParallaxLocalizations.of(dialogContext);
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(l10n.t('widgets_host_add_title')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  key: const ValueKey('widget-name'),
+                  controller: nameController,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('widgets_host_name_label'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: personal,
-                title: const Text('Only for me'),
-                subtitle: const Text(
-                  'Otherwise added for everyone in the room',
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey('widget-url'),
+                  controller: urlController,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: l10n.t('widgets_host_url_label'),
+                    hintText: 'https://example.com/widget',
+                  ),
                 ),
-                onChanged: (value) => setDialogState(() => personal = value),
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: personal,
+                  title: Text(l10n.t('widgets_host_personal_title')),
+                  subtitle: Text(l10n.t('widgets_host_personal_subtitle')),
+                  onChanged: (value) => setDialogState(() => personal = value),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.t('common_cancel')),
+              ),
+              FilledButton(
+                key: const ValueKey('widget-add-confirm'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.t('common_add')),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              key: const ValueKey('widget-add-confirm'),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Add'),
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
     if (added != true || !mounted) return;
     final url = parseWidgetUrl(urlController.text);
     final name = nameController.text.trim();
     if (url == null || name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a name and a valid HTTPS URL.')),
+        SnackBar(
+          content: Text(
+            ParallaxLocalizations.of(context).t('widgets_host_invalid_input'),
+          ),
+        ),
       );
       return;
     }
@@ -127,8 +135,10 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Couldn’t add the widget. Check your permissions.'),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('widgets_host_add_error'),
+            ),
           ),
         );
       }
@@ -148,7 +158,11 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t remove the widget.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('widgets_host_remove_error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -170,6 +184,7 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final roomWidgets = widget.features.roomWidgets(widget.roomId);
     final personal = widget.features.personalWidgets();
@@ -177,12 +192,12 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Apps & widgets'),
+        title: Text(l10n.t('widgets_host_title')),
         backgroundColor: p.background,
         actions: [
           IconButton(
             key: const ValueKey('widget-add'),
-            tooltip: 'Add widget',
+            tooltip: l10n.t('widgets_host_add_title'),
             onPressed: _busy ? null : _add,
             icon: const Icon(Icons.add_rounded),
           ),
@@ -193,7 +208,7 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  'No widgets yet.\nAdd an integration or custom widget with the + button.',
+                  l10n.t('widgets_host_empty'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: p.muted),
                 ),
@@ -223,7 +238,11 @@ class _RoomWidgetsScreenState extends State<RoomWidgetsScreen> {
                         style: TextStyle(color: p.foreground),
                       ),
                       subtitle: Text(
-                        '${w.url.host}${w.personal ? ' · only for me' : ''}',
+                        w.personal
+                            ? l10n.t('widgets_host_host_personal', {
+                                'host': w.url.host,
+                              })
+                            : w.url.host,
                         style: TextStyle(color: p.muted, fontSize: 12),
                       ),
                       onTap: () => _open(w),

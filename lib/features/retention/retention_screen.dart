@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'retention_features.dart';
 import 'retention_model.dart';
@@ -64,7 +65,11 @@ class _RetentionScreenState extends State<RetentionScreen> {
       });
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Couldn’t read the current setting.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('retention_load_error'),
+        );
       }
     }
   }
@@ -79,7 +84,11 @@ class _RetentionScreenState extends State<RetentionScreen> {
   Future<void> _save() async {
     final value = _effective;
     if (_custom && value == null) {
-      setState(() => _error = 'Enter a number of hours between 1 and 8760.');
+      setState(
+        () => _error = ParallaxLocalizations.of(
+          context,
+        ).t('retention_custom_hours_error'),
+      );
       return;
     }
     setState(() {
@@ -94,7 +103,7 @@ class _RetentionScreenState extends State<RetentionScreen> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn’t save. Check your permissions and try again.';
+          _error = ParallaxLocalizations.of(context).t('retention_save_error');
         });
       }
     }
@@ -102,19 +111,20 @@ class _RetentionScreenState extends State<RetentionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final loading = _loaded == null && _error == null;
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Disappearing messages'),
+        title: Text(l10n.t('retention_title')),
         backgroundColor: p.background,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            'Messages in ${widget.roomName} disappear after the chosen time.',
+            l10n.t('retention_room_intro', {'room': widget.roomName}),
             style: TextStyle(color: p.muted),
           ),
           const SizedBox(height: 12),
@@ -144,13 +154,16 @@ class _RetentionScreenState extends State<RetentionScreen> {
                     RadioListTile<Duration?>(
                       key: ValueKey('retention-${label.replaceAll(' ', '-')}'),
                       value: value,
-                      title: Text(label, style: TextStyle(color: p.foreground)),
+                      title: Text(
+                        retentionLabel(value, l10n),
+                        style: TextStyle(color: p.foreground),
+                      ),
                     ),
                   RadioListTile<Duration?>(
                     key: const ValueKey('retention-custom'),
                     value: const Duration(days: 36500),
                     title: Text(
-                      'Custom',
+                      l10n.t('retention_custom'),
                       style: TextStyle(color: p.foreground),
                     ),
                     subtitle: _custom
@@ -161,9 +174,9 @@ class _RetentionScreenState extends State<RetentionScreen> {
                               keyboardType: TextInputType.number,
                               enabled: !_saving,
                               onChanged: (_) => setState(() => _dirty = true),
-                              decoration: const InputDecoration(
-                                labelText: 'Hours',
-                                suffixText: 'hours',
+                              decoration: InputDecoration(
+                                labelText: l10n.t('retention_hours_label'),
+                                suffixText: l10n.t('retention_hours_suffix'),
                               ),
                             ),
                           )
@@ -188,10 +201,7 @@ class _RetentionScreenState extends State<RetentionScreen> {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    'Disappearing messages are best-effort. Your homeserver '
-                    'purges old events and Parallax hides them here, but other '
-                    'clients, federated servers and screenshots can keep '
-                    'copies. Don’t rely on this for sensitive secrets.',
+                    l10n.t('retention_disclaimer'),
                     style: TextStyle(color: p.muted, fontSize: 12.5),
                   ),
                 ),
@@ -205,7 +215,7 @@ class _RetentionScreenState extends State<RetentionScreen> {
           const SizedBox(height: 20),
           AccentButton(
             palette: p,
-            label: _saving ? 'Saving…' : 'Apply',
+            label: _saving ? l10n.t('common_saving') : l10n.t('common_apply'),
             icon: Icons.check_rounded,
             onPressed: loading || _saving || !_dirty ? null : _save,
           ),

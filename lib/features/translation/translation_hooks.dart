@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'translation.dart';
 
@@ -20,11 +21,12 @@ List<MessageActionItem> translationMessageActions(
   if (!translatable || entry.redacted || entry.body.trim().isEmpty) {
     return const [];
   }
+  final l10n = ParallaxLocalizations.of(context);
   return [
     MessageActionItem(
       id: 'translation.translate',
       icon: Icons.translate_rounded,
-      label: 'Translate',
+      label: l10n.t('translation_translate'),
       onSelected: (context) =>
           showTranslationSheet(context, text: entry.body, palette: ctx.palette),
     ),
@@ -70,24 +72,23 @@ class _TranslationSheetState extends State<_TranslationSheet> {
       if (!mounted) return;
       final agreed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('On-device translation'),
-          content: const Text(
-            'Translation runs entirely on your phone. The first time you '
-            'translate into a language, a small model (~30 MB) downloads. '
-            'Your messages never leave the device.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n.t('translation_consent_title')),
+            content: Text(l10n.t('translation_consent_body')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.t('common_cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.t('common_continue')),
+              ),
+            ],
+          );
+        },
       );
       if (agreed != true) return;
       await TranslationConsent.record();
@@ -107,7 +108,13 @@ class _TranslationSheetState extends State<_TranslationSheet> {
     } on TranslationUnavailable catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Translation failed. Try again.');
+      if (mounted) {
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('translation_failed_retry'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -115,6 +122,7 @@ class _TranslationSheetState extends State<_TranslationSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -126,12 +134,14 @@ class _TranslationSheetState extends State<_TranslationSheet> {
             children: [
               Icon(Icons.translate_rounded, color: p.secondary),
               const SizedBox(width: 8),
-              Text(
-                'Translate',
-                style: TextStyle(
-                  color: p.foreground,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: Text(
+                  l10n.t('translation_translate'),
+                  style: TextStyle(
+                    color: p.foreground,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -149,7 +159,10 @@ class _TranslationSheetState extends State<_TranslationSheet> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Text('Into', style: TextStyle(color: p.foreground)),
+              Text(
+                l10n.t('translation_into'),
+                style: TextStyle(color: p.foreground),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButton<String>(
@@ -159,8 +172,11 @@ class _TranslationSheetState extends State<_TranslationSheet> {
                   dropdownColor: p.surface,
                   style: TextStyle(color: p.foreground),
                   items: [
-                    for (final (code, name) in translationLanguages)
-                      DropdownMenuItem(value: code, child: Text(name)),
+                    for (final (code, _) in translationLanguages)
+                      DropdownMenuItem(
+                        value: code,
+                        child: Text(languageName(code, l10n)),
+                      ),
                   ],
                   onChanged: _busy
                       ? null
@@ -173,7 +189,9 @@ class _TranslationSheetState extends State<_TranslationSheet> {
           AccentButton(
             key: const ValueKey('translation-run'),
             palette: p,
-            label: _busy ? 'Translating…' : 'Translate',
+            label: _busy
+                ? l10n.t('translation_working')
+                : l10n.t('translation_translate'),
             icon: Icons.translate_rounded,
             onPressed: _busy ? null : _translate,
           ),

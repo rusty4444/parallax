@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../widgets.dart';
 import '../polls/location_map.dart';
@@ -129,16 +130,12 @@ Future<void> stopLiveLocation(
   String roomId,
 ) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = ParallaxLocalizations.of(context);
   try {
     await features.stopSharing(roomId);
   } catch (_) {
     messenger?.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Couldn’t stop sharing your live location. Check your '
-          'connection and try again.',
-        ),
-      ),
+      SnackBar(content: Text(l10n.t('live_loc_stop_error'))),
     );
   }
 }
@@ -162,33 +159,38 @@ class LiveSharerMarker extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: live ? '$name’s live location' : '$name’s last known location',
-    child: Opacity(
-      opacity: live ? 1 : 0.55,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: palette.surface,
-          border: Border.all(
-            color: live ? palette.accent : palette.muted,
-            width: 3,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Semantics(
+      label: live
+          ? l10n.t('live_loc_marker_live', {'name': name})
+          : l10n.t('live_loc_marker_last', {'name': name}),
+      child: Opacity(
+        opacity: live ? 1 : 0.55,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: palette.surface,
+            border: Border.all(
+              color: live ? palette.accent : palette.muted,
+              width: 3,
+            ),
+            boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black45)],
           ),
-          boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black45)],
-        ),
-        alignment: Alignment.center,
-        child: UserAvatar(
-          name: name,
-          url: avatarUrl,
-          backend: backend,
-          palette: palette,
-          size: size - 8,
+          alignment: Alignment.center,
+          child: UserAvatar(
+            name: name,
+            url: avatarUrl,
+            backend: backend,
+            palette: palette,
+            size: size - 8,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Marker _markerFor(
@@ -288,23 +290,34 @@ class _LiveLocationBodyState extends State<LiveLocationBody> {
 
   Widget _card(BuildContext context, LiveShareSnapshot share, DateTime now) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final latest = share.latest;
     final use24 = use24HourOf(context);
     final title = share.live
-        ? 'Live location · ends '
-              '${formatEndTime(share.info.expiresAt, now, use24Hour: use24)}'
-        : 'Live location ended';
+        ? l10n.t('live_loc_card_live_ends', {
+            'time': formatEndTime(
+              share.info.expiresAt,
+              now,
+              use24Hour: use24,
+              l10n: l10n,
+            ),
+          })
+        : l10n.t('live_loc_ended');
     final subtitle = !share.live
-        ? (latest == null ? null : formatUpdatedAgo(latest.timestamp, now))
+        ? (latest == null
+              ? null
+              : formatUpdatedAgo(latest.timestamp, now, l10n: l10n))
         : latest == null
-        ? (share.loading ? 'Loading…' : 'Waiting for live location…')
-        : formatUpdatedAgo(latest.timestamp, now);
+        ? (share.loading
+              ? l10n.t('common_loading')
+              : l10n.t('live_loc_waiting'))
+        : formatUpdatedAgo(latest.timestamp, now, l10n: l10n);
     final canStop = share.live && share.mine;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: LiveLocationBody.maxWidth),
       child: Semantics(
         button: true,
-        label: 'Show live location on the map',
+        label: l10n.t('live_loc_show_on_map'),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: SizedBox(
@@ -452,7 +465,9 @@ class _StatusBar extends StatelessWidget {
           if (showStop)
             // Element X: a compact red stop button on the own live item.
             IconButton(
-              tooltip: 'Stop sharing',
+              tooltip: ParallaxLocalizations.of(
+                context,
+              ).t('live_loc_stop_sharing'),
               onPressed: onStop,
               visualDensity: VisualDensity.compact,
               style: IconButton.styleFrom(
@@ -485,7 +500,7 @@ class LiveLocationEndedLine extends StatelessWidget {
       const SizedBox(width: 6),
       Flexible(
         child: Text(
-          'Live location ended',
+          ParallaxLocalizations.of(context).t('live_loc_ended'),
           style: TextStyle(
             color: foreground,
             fontSize: 13,
@@ -504,10 +519,11 @@ Future<void> _openShareInMaps(
   final latest = share.latest;
   if (latest == null) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = ParallaxLocalizations.of(context);
   final opened = await openInMaps(latest.point, label: share.displayName);
   if (!opened) {
     messenger?.showSnackBar(
-      const SnackBar(content: Text('No app could open this location.')),
+      SnackBar(content: Text(l10n.t('live_loc_no_maps_app'))),
     );
   }
 }
@@ -620,13 +636,17 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
                     Row(
                       children: [
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: ParallaxLocalizations.of(
+                            context,
+                          ).t('common_back'),
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
                         Expanded(
                           child: Text(
-                            'Live location',
+                            ParallaxLocalizations.of(
+                              context,
+                            ).t('live_loc_title'),
                             style: TextStyle(
                               color: p.foreground,
                               fontSize: 20,
@@ -699,6 +719,7 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
     DateTime now,
   ) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final liveCount = shares.where((s) => s.live).length;
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -710,14 +731,12 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Eyebrow('On the map', palette: p),
+            Eyebrow(l10n.t('live_loc_on_the_map'), palette: p),
             const SizedBox(height: 4),
             Text(
               liveCount == 0
-                  ? 'Nobody is sharing their location'
-                  : liveCount == 1
-                  ? '1 person'
-                  : '$liveCount people',
+                  ? l10n.t('live_loc_nobody_sharing')
+                  : l10n.t('live_loc_people_count', {'count': liveCount}),
               style: TextStyle(color: p.muted, fontSize: 13),
             ),
             const SizedBox(height: 6),
@@ -738,14 +757,22 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
 
   Widget _row(BuildContext context, LiveShareSnapshot share, DateTime now) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final latest = share.latest;
     final use24 = use24HourOf(context);
     final status = !share.live
-        ? 'Live location ended'
+        ? l10n.t('live_loc_ended')
         : latest == null
-        ? 'Waiting for live location…'
-        : '${formatUpdatedAgo(latest.timestamp, now)} · ends '
-              '${formatEndTime(share.info.expiresAt, now, use24Hour: use24)}';
+        ? l10n.t('live_loc_waiting')
+        : l10n.t('live_loc_updated_and_ends', {
+            'updated': formatUpdatedAgo(latest.timestamp, now, l10n: l10n),
+            'time': formatEndTime(
+              share.info.expiresAt,
+              now,
+              use24Hour: use24,
+              l10n: l10n,
+            ),
+          });
     return InkWell(
       key: ValueKey('live-sharer-${share.userId}'),
       borderRadius: BorderRadius.circular(14),
@@ -768,7 +795,9 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
                 children: [
                   Text(
                     share.mine
-                        ? '${share.displayName} (you)'
+                        ? l10n.t('live_loc_name_you', {
+                            'name': share.displayName,
+                          })
                         : share.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -788,7 +817,7 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
             ),
             if (share.mine && share.live)
               IconButton(
-                tooltip: 'Stop sharing',
+                tooltip: l10n.t('live_loc_stop_sharing'),
                 onPressed: _stopping ? null : _stop,
                 style: IconButton.styleFrom(
                   backgroundColor: _stopRed,
@@ -798,7 +827,7 @@ class _LiveLocationMapScreenState extends State<LiveLocationMapScreen> {
               ),
             if (latest != null)
               IconButton(
-                tooltip: 'Open in maps',
+                tooltip: l10n.t('live_loc_open_in_maps'),
                 onPressed: () => _openShareInMaps(context, share),
                 icon: Icon(Icons.map_outlined, color: p.foreground),
               ),

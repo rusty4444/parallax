@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'schedule_presets.dart';
 import 'scheduled_features.dart';
 import 'send_later_sheet.dart';
 
-String scheduledCountLabel(int count) =>
-    count == 1 ? '1 scheduled message' : '$count scheduled messages';
+String scheduledCountLabel(int count, {ParallaxLocalizations? l10n}) =>
+    (l10n ?? ParallaxLocalizations.current).t('scheduled_count', {
+      'count': count,
+    });
 
 /// Room banner: "1 scheduled message", opening the list.
 class ScheduledMessagesBanner extends StatefulWidget {
@@ -97,6 +100,7 @@ class _ScheduledMessagesBannerState extends State<ScheduledMessagesBanner> {
     final items = features.scheduledIn(widget.roomId);
     if (items.isEmpty) return const SizedBox.shrink();
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
       child: Material(
@@ -127,14 +131,20 @@ class _ScheduledMessagesBannerState extends State<ScheduledMessagesBanner> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        scheduledCountLabel(items.length),
+                        scheduledCountLabel(items.length, l10n: l10n),
                         style: TextStyle(
                           color: p.foreground,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
-                        'Next: ${describeSendTime(items.first.sendAt, now: widget.clock())}',
+                        l10n.t('scheduled_next', {
+                          'time': describeSendTime(
+                            items.first.sendAt,
+                            now: widget.clock(),
+                            l10n: l10n,
+                          ),
+                        }),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: p.muted, fontSize: 12),
@@ -224,7 +234,14 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
       final done = await action();
       if (mounted && done != null) setState(() => _status = done);
     } catch (error) {
-      if (mounted) setState(() => _status = scheduledErrorMessage(error));
+      if (mounted) {
+        setState(
+          () => _status = scheduledErrorMessage(
+            error,
+            l10n: ParallaxLocalizations.of(context),
+          ),
+        );
+      }
       unawaited(widget.features.refreshScheduled());
     } finally {
       if (mounted) setState(() => _busy.remove(message.delayId));
@@ -233,53 +250,63 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
 
   Future<void> _sendNow(ScheduledMessage message) => _run(message, () async {
     await widget.features.sendScheduledNow(message);
-    return 'Message sent.';
+    return mounted
+        ? ParallaxLocalizations.of(context).t('scheduled_sent')
+        : null;
   });
 
   Future<void> _cancel(ScheduledMessage message) => _run(message, () async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel this scheduled message?'),
-        content: const Text('It won’t be sent.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Cancel message'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('scheduled_cancel_dialog_title')),
+          content: Text(dialogL10n.t('scheduled_cancel_dialog_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('scheduled_keep')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('scheduled_cancel_message')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true) return null;
     await widget.features.cancelScheduled(message);
-    return 'Scheduled message cancelled.';
+    return mounted
+        ? ParallaxLocalizations.of(context).t('scheduled_cancelled')
+        : null;
   });
 
   Future<void> _reschedule(ScheduledMessage message) => _run(message, () async {
     final capability = await widget.features.delayedEventsCapability();
     if (!mounted) return null;
+    final l10n = ParallaxLocalizations.of(context);
     final when = await showSendLaterPicker(
       context,
       palette: widget.palette,
-      title: 'Reschedule',
-      preview: message.preview ?? 'Scheduled message',
+      title: l10n.t('scheduled_reschedule'),
+      preview: message.preview ?? l10n.t('scheduled_message_fallback'),
       encrypted: message.encrypted,
       maxDelay: capability.maxDelay,
       clock: widget.clock,
     );
     if (when == null) return null;
     final copy = await widget.features.rescheduleScheduled(message, when);
-    return 'Rescheduled for '
-        '${describeSendTime(copy.sendAt, now: widget.clock())}.';
+    return l10n.t('scheduled_rescheduled_for', {
+      'time': describeSendTime(copy.sendAt, now: widget.clock(), l10n: l10n),
+    });
   });
 
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final features = widget.features;
     final items = features.scheduledIn(widget.roomId);
     final state = features.scheduledState;
@@ -292,7 +319,7 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
           children: [
-            Eyebrow('Scheduled messages', palette: p),
+            Eyebrow(l10n.t('scheduled_title'), palette: p),
             const SizedBox(height: 8),
             if (_status != null)
               Padding(
@@ -308,15 +335,14 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Couldn’t refresh from your homeserver. '
-                      'Showing what’s saved on this device.',
+                      l10n.t('scheduled_refresh_failed'),
                       style: TextStyle(color: p.muted, fontSize: 12),
                     ),
                   ),
                   TextButton(
                     onPressed: () =>
                         unawaited(widget.features.refreshScheduled()),
-                    child: const Text('Retry'),
+                    child: Text(l10n.t('common_retry')),
                   ),
                 ],
               ),
@@ -327,18 +353,17 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
                   child: state == ScheduledLoadState.loading
                       ? CircularProgressIndicator(color: p.accent)
                       : Text(
-                          'No scheduled messages in this room.',
+                          l10n.t('scheduled_empty'),
                           style: TextStyle(color: p.muted),
                         ),
                 ),
               ),
-            for (final item in items) _tile(item, p),
+            for (final item in items) _tile(item, p, l10n),
             if (items.any((item) => item.encrypted))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Encrypted messages were encrypted when you scheduled them. '
-                  'People who joined after that won’t be able to read them.',
+                  l10n.t('scheduled_encrypted_list_note'),
                   style: TextStyle(color: p.muted, fontSize: 12),
                 ),
               ),
@@ -348,7 +373,11 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
     );
   }
 
-  Widget _tile(ScheduledMessage item, AppPalette p) {
+  Widget _tile(
+    ScheduledMessage item,
+    AppPalette p,
+    ParallaxLocalizations l10n,
+  ) {
     final busy = _busy.contains(item.delayId);
     return Container(
       key: ValueKey('scheduled.item.${item.delayId}'),
@@ -368,7 +397,11 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  describeSendTime(item.sendAt, now: widget.clock()),
+                  describeSendTime(
+                    item.sendAt,
+                    now: widget.clock(),
+                    l10n: l10n,
+                  ),
                   style: TextStyle(
                     color: p.foreground,
                     fontWeight: FontWeight.w700,
@@ -381,7 +414,7 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
           ),
           const SizedBox(height: 6),
           Text(
-            item.preview ?? 'Message preview isn’t available on this device.',
+            item.preview ?? l10n.t('scheduled_preview_unavailable'),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: p.foreground),
@@ -390,7 +423,7 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Not confirmed with your homeserver yet.',
+                l10n.t('scheduled_unconfirmed'),
                 style: TextStyle(color: p.muted, fontSize: 12),
               ),
             ),
@@ -399,17 +432,17 @@ class _ScheduledMessagesSheetState extends State<ScheduledMessagesSheet> {
             children: [
               TextButton(
                 onPressed: busy ? null : () => _sendNow(item),
-                child: const Text('Send now'),
+                child: Text(l10n.t('scheduled_send_now')),
               ),
               if (item.canReschedule)
                 TextButton(
                   onPressed: busy ? null : () => _reschedule(item),
-                  child: const Text('Reschedule'),
+                  child: Text(l10n.t('scheduled_reschedule')),
                 ),
               TextButton(
                 onPressed: busy ? null : () => _cancel(item),
                 style: TextButton.styleFrom(foregroundColor: p.accent),
-                child: const Text('Cancel'),
+                child: Text(l10n.t('common_cancel')),
               ),
             ],
           ),

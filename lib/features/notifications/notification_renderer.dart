@@ -11,6 +11,7 @@ import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../message_copy_targets.dart';
 import '../../push_notifications.dart';
 import '../chat_lock/chat_lock_store.dart';
@@ -25,11 +26,13 @@ const notificationSummaryId = 1000;
 
 /// Channel shared with the generic notification.
 const messageChannelId = 'parallax_messages_v1';
-const messageChannelName = 'Messages';
+String get messageChannelName =>
+    ParallaxLocalizations.current.t('common_messages');
 
 /// High-importance channel for ringing calls.
 const callChannelId = 'parallax_calls_v1';
-const callChannelName = 'Calls';
+String get callChannelName =>
+    ParallaxLocalizations.current.t('notifs_channel_calls');
 
 const _accent = Color(0xFFFF5A36);
 
@@ -43,64 +46,81 @@ const darwinCallCategory = 'parallax.call';
 const darwinInviteCategory = 'parallax.invite';
 const darwinGenericMarkReadCategory = 'parallax.generic.mark_read';
 
-final _darwinReplyAction = DarwinNotificationAction.text(
-  pushReplyActionId,
-  'Reply',
-  buttonTitle: 'Send',
-  placeholder: 'Message',
-);
+DarwinNotificationAction get _darwinReplyAction {
+  final l10n = ParallaxLocalizations.current;
+  return DarwinNotificationAction.text(
+    pushReplyActionId,
+    l10n.t('common_reply'),
+    buttonTitle: l10n.t('common_send'),
+    placeholder: l10n.t('common_message'),
+  );
+}
 
-final _darwinMarkReadAction = DarwinNotificationAction.plain(
-  pushMarkReadActionId,
-  'Mark as read',
-  options: {DarwinNotificationActionOption.foreground},
-);
+DarwinNotificationAction get _darwinMarkReadAction =>
+    DarwinNotificationAction.plain(
+      pushMarkReadActionId,
+      ParallaxLocalizations.current.t('notifs_mark_as_read'),
+      options: {DarwinNotificationActionOption.foreground},
+    );
 
-final _darwinAcceptInviteAction = DarwinNotificationAction.plain(
-  pushAcceptInviteActionId,
-  'Accept',
-);
+DarwinNotificationAction get _darwinAcceptInviteAction =>
+    DarwinNotificationAction.plain(
+      pushAcceptInviteActionId,
+      ParallaxLocalizations.current.t('common_accept'),
+    );
 
-final _darwinRejectInviteAction = DarwinNotificationAction.plain(
-  pushRejectInviteActionId,
-  'Reject',
-);
+DarwinNotificationAction get _darwinRejectInviteAction =>
+    DarwinNotificationAction.plain(
+      pushRejectInviteActionId,
+      ParallaxLocalizations.current.t('common_reject'),
+    );
 
 /// Register in [DarwinInitializationSettings.notificationCategories].
-final darwinNotificationCategories = <DarwinNotificationCategory>[
-  DarwinNotificationCategory(
-    darwinMessageCategory,
-    actions: [_darwinReplyAction, _darwinMarkReadAction],
-    options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
-  ),
-  DarwinNotificationCategory(
-    darwinCopyCodeCategory,
-    actions: [
-      DarwinNotificationAction.plain(pushCopyCodeActionId, 'Copy code'),
-      _darwinReplyAction,
-      _darwinMarkReadAction,
-    ],
-    options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
-  ),
-  DarwinNotificationCategory(
-    darwinCopyPhoneCategory,
-    actions: [
-      DarwinNotificationAction.plain(pushCopyPhoneActionId, 'Copy number'),
-      _darwinReplyAction,
-      _darwinMarkReadAction,
-    ],
-    options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
-  ),
-  DarwinNotificationCategory(darwinCallCategory),
-  DarwinNotificationCategory(
-    darwinInviteCategory,
-    actions: [_darwinAcceptInviteAction, _darwinRejectInviteAction],
-  ),
-  DarwinNotificationCategory(
-    darwinGenericMarkReadCategory,
-    actions: [_darwinMarkReadAction],
-  ),
-];
+List<DarwinNotificationCategory> get darwinNotificationCategories {
+  final l10n = ParallaxLocalizations.current;
+  final reply = _darwinReplyAction;
+  final markRead = _darwinMarkReadAction;
+  return <DarwinNotificationCategory>[
+    DarwinNotificationCategory(
+      darwinMessageCategory,
+      actions: [reply, markRead],
+      options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
+    ),
+    DarwinNotificationCategory(
+      darwinCopyCodeCategory,
+      actions: [
+        DarwinNotificationAction.plain(
+          pushCopyCodeActionId,
+          l10n.t('notifs_copy_code'),
+        ),
+        reply,
+        markRead,
+      ],
+      options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
+    ),
+    DarwinNotificationCategory(
+      darwinCopyPhoneCategory,
+      actions: [
+        DarwinNotificationAction.plain(
+          pushCopyPhoneActionId,
+          l10n.t('notifs_copy_number'),
+        ),
+        reply,
+        markRead,
+      ],
+      options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
+    ),
+    DarwinNotificationCategory(darwinCallCategory),
+    DarwinNotificationCategory(
+      darwinInviteCategory,
+      actions: [_darwinAcceptInviteAction, _darwinRejectInviteAction],
+    ),
+    DarwinNotificationCategory(
+      darwinGenericMarkReadCategory,
+      actions: [markRead],
+    ),
+  ];
+}
 
 int _fnv(String value) {
   var hash = 0x811c9dc5;
@@ -234,86 +254,92 @@ WindowsNotificationDetails windowsRoomDetails({
   String? imagePath,
   DateTime? timestamp,
   FileExists fileExists = _fileExists,
-}) => WindowsNotificationDetails(
-  inputs: [
-    if (reply)
-      const WindowsTextInput(
-        id: windowsReplyInputId,
-        placeHolderContent: 'Message',
-      ),
-  ],
-  actions: [
-    if (reply)
-      WindowsAction(
-        content: 'Reply',
-        arguments: windowsActionArguments(pushReplyActionId, payload),
-        inputId: windowsReplyInputId,
-      ),
-    if (copyTarget != null)
-      WindowsAction(
-        content: copyTarget.label,
-        arguments: windowsActionArguments(
-          copyTarget.kind == MessageCopyKind.oneTimeCode
-              ? pushCopyCodeActionId
-              : pushCopyPhoneActionId,
-          payload,
+}) {
+  final l10n = ParallaxLocalizations.current;
+  return WindowsNotificationDetails(
+    inputs: [
+      if (reply)
+        WindowsTextInput(
+          id: windowsReplyInputId,
+          placeHolderContent: l10n.t('common_message'),
         ),
-      ),
-    if (canMarkRead)
-      WindowsAction(
-        content: 'Mark as read',
-        arguments: windowsActionArguments(pushMarkReadActionId, payload),
-      ),
-  ],
-  images: [
-    if (avatarPath != null && fileExists(avatarPath))
-      WindowsImage(
-        Uri.file(avatarPath, windows: true),
-        altText: '',
-        placement: WindowsImagePlacement.appLogoOverride,
-        crop: WindowsImageCrop.circle,
-      ),
-    if (imagePath != null && fileExists(imagePath))
-      WindowsImage(Uri.file(imagePath, windows: true), altText: ''),
-  ],
-  audio: alert ? null : WindowsNotificationAudio.silent(),
-  timestamp: timestamp,
-);
+    ],
+    actions: [
+      if (reply)
+        WindowsAction(
+          content: l10n.t('common_reply'),
+          arguments: windowsActionArguments(pushReplyActionId, payload),
+          inputId: windowsReplyInputId,
+        ),
+      if (copyTarget != null)
+        WindowsAction(
+          content: copyTarget.label,
+          arguments: windowsActionArguments(
+            copyTarget.kind == MessageCopyKind.oneTimeCode
+                ? pushCopyCodeActionId
+                : pushCopyPhoneActionId,
+            payload,
+          ),
+        ),
+      if (canMarkRead)
+        WindowsAction(
+          content: l10n.t('notifs_mark_as_read'),
+          arguments: windowsActionArguments(pushMarkReadActionId, payload),
+        ),
+    ],
+    images: [
+      if (avatarPath != null && fileExists(avatarPath))
+        WindowsImage(
+          Uri.file(avatarPath, windows: true),
+          altText: '',
+          placement: WindowsImagePlacement.appLogoOverride,
+          crop: WindowsImageCrop.circle,
+        ),
+      if (imagePath != null && fileExists(imagePath))
+        WindowsImage(Uri.file(imagePath, windows: true), altText: ''),
+    ],
+    audio: alert ? null : WindowsNotificationAudio.silent(),
+    timestamp: timestamp,
+  );
+}
 
 List<AndroidNotificationAction> _roomActions({
   required bool canMarkRead,
   MessageCopyTarget? copyTarget,
-}) => [
-  const AndroidNotificationAction(
-    pushReplyActionId,
-    'Reply',
-    inputs: [AndroidNotificationActionInput(label: 'Message')],
-    showsUserInterface: false,
-    cancelNotification: false,
-    allowGeneratedReplies: true,
-    semanticAction: SemanticAction.reply,
-  ),
-  if (copyTarget != null)
+}) {
+  final l10n = ParallaxLocalizations.current;
+  return [
     AndroidNotificationAction(
-      copyTarget.kind == MessageCopyKind.oneTimeCode
-          ? pushCopyCodeActionId
-          : pushCopyPhoneActionId,
-      copyTarget.label,
+      pushReplyActionId,
+      l10n.t('common_reply'),
+      inputs: [AndroidNotificationActionInput(label: l10n.t('common_message'))],
       showsUserInterface: false,
       cancelNotification: false,
+      allowGeneratedReplies: true,
+      semanticAction: SemanticAction.reply,
     ),
-  // Runs in the background (Android Auto rejects a Mark as read that opens
-  // the app): the action isolate hands it to the running client, or keeps
-  // it until Parallax runs (handleBackgroundNotificationAction).
-  if (canMarkRead)
-    const AndroidNotificationAction(
-      pushMarkReadActionId,
-      'Mark as read',
-      showsUserInterface: false,
-      cancelNotification: true,
-      semanticAction: SemanticAction.markAsRead,
-    ),
-];
+    if (copyTarget != null)
+      AndroidNotificationAction(
+        copyTarget.kind == MessageCopyKind.oneTimeCode
+            ? pushCopyCodeActionId
+            : pushCopyPhoneActionId,
+        copyTarget.label,
+        showsUserInterface: false,
+        cancelNotification: false,
+      ),
+    // Runs in the background (Android Auto rejects a Mark as read that opens
+    // the app): the action isolate hands it to the running client, or keeps
+    // it until Parallax runs (handleBackgroundNotificationAction).
+    if (canMarkRead)
+      AndroidNotificationAction(
+        pushMarkReadActionId,
+        l10n.t('notifs_mark_as_read'),
+        showsUserInterface: false,
+        cancelNotification: true,
+        semanticAction: SemanticAction.markAsRead,
+      ),
+  ];
+}
 
 /// Renders a room's conversation notification from its accumulated lines.
 ///
@@ -332,12 +358,13 @@ RenderedNotification renderRoomThread(
   bool carProjecting = false,
   FileExists fileExists = _fileExists,
 }) {
+  final l10n = ParallaxLocalizations.current;
   // Locked chats never reveal sender, body or media in a notification.
   if (ChatLockStore.shared.isLocked(thread.roomId)) {
     return RenderedNotification(
       id: roomNotificationId(thread.roomId),
       title: thread.roomName,
-      body: 'Locked chat',
+      body: l10n.t('notifs_locked_chat'),
       details: NotificationDetails(
         windows: WindowsNotificationDetails(
           audio: alert ? null : WindowsNotificationAudio.silent(),
@@ -345,7 +372,7 @@ RenderedNotification renderRoomThread(
         android: AndroidNotificationDetails(
           messageChannelId,
           messageChannelName,
-          channelDescription: 'Messages and mentions',
+          channelDescription: l10n.t('notifs_channel_messages_desc'),
           importance: Importance.high,
           priority: Priority.high,
           visibility: NotificationVisibility.secret,
@@ -375,7 +402,7 @@ RenderedNotification renderRoomThread(
       ),
     );
   }
-  final me = Person(name: 'Me', key: myUserId);
+  final me = Person(name: l10n.t('notifs_me'), key: myUserId);
   final people = <String, Person>{};
   Person personFor(NotificationLine line) => line.fromMe
       ? me
@@ -429,7 +456,7 @@ RenderedNotification renderRoomThread(
   final details = AndroidNotificationDetails(
     messageChannelId,
     messageChannelName,
-    channelDescription: 'Messages and mentions',
+    channelDescription: l10n.t('notifs_channel_messages_desc'),
     importance: Importance.high,
     priority: highlight ? Priority.max : Priority.high,
     visibility: NotificationVisibility.private,
@@ -545,47 +572,51 @@ RenderedNotification renderReplyStatus(
   String roomId,
   String status, {
   required String registrationId,
-}) => RenderedNotification(
-  id: roomNotificationId(roomId),
-  title: 'Quick reply',
-  body: status,
-  details: NotificationDetails(
-    windows: WindowsNotificationDetails(
-      audio: WindowsNotificationAudio.silent(),
+}) {
+  final l10n = ParallaxLocalizations.current;
+  return RenderedNotification(
+    id: roomNotificationId(roomId),
+    title: l10n.t('notifs_quick_reply'),
+    body: status,
+    details: NotificationDetails(
+      windows: WindowsNotificationDetails(
+        audio: WindowsNotificationAudio.silent(),
+      ),
+      android: AndroidNotificationDetails(
+        messageChannelId,
+        messageChannelName,
+        channelDescription: l10n.t('notifs_channel_messages_desc'),
+        importance: Importance.high,
+        priority: Priority.high,
+        visibility: NotificationVisibility.private,
+        category: AndroidNotificationCategory.message,
+        color: _accent,
+        onlyAlertOnce: true,
+        silent: true,
+      ),
+      iOS: const DarwinNotificationDetails(
+        categoryIdentifier: darwinMessageCategory,
+        presentSound: false,
+      ),
+      macOS: const DarwinNotificationDetails(
+        categoryIdentifier: darwinMessageCategory,
+        presentSound: false,
+      ),
     ),
-    android: const AndroidNotificationDetails(
-      messageChannelId,
-      messageChannelName,
-      channelDescription: 'Messages and mentions',
-      importance: Importance.high,
-      priority: Priority.high,
-      visibility: NotificationVisibility.private,
-      category: AndroidNotificationCategory.message,
-      color: _accent,
-      onlyAlertOnce: true,
-      silent: true,
+    payload: jsonEncode(
+      notificationPayload(registrationId: registrationId, roomId: roomId),
     ),
-    iOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinMessageCategory,
-      presentSound: false,
-    ),
-    macOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinMessageCategory,
-      presentSound: false,
-    ),
-  ),
-  payload: jsonEncode(
-    notificationPayload(registrationId: registrationId, roomId: roomId),
-  ),
-);
+  );
+}
 
 /// The group summary (shown on older Android versions and when collapsed).
 RenderedNotification renderSummary(
   List<RoomNotificationThread> threads, {
   FileExists fileExists = _fileExists,
 }) {
+  final l10n = ParallaxLocalizations.current;
   final count = threads.fold<int>(0, (sum, t) => sum + t.lines.length);
-  final title = count == 1 ? '1 notification' : '$count notifications';
+  final title = l10n.t('notifs_summary_count', {'count': count});
   final lines = [
     for (final thread in threads.take(6))
       '${thread.roomName}: ${thread.lines.last.text}',
@@ -607,7 +638,7 @@ RenderedNotification renderSummary(
       android: AndroidNotificationDetails(
         messageChannelId,
         messageChannelName,
-        channelDescription: 'Messages and mentions',
+        channelDescription: l10n.t('notifs_channel_messages_desc'),
         importance: Importance.high,
         priority: Priority.high,
         visibility: NotificationVisibility.private,
@@ -643,42 +674,45 @@ RenderedNotification renderSummary(
 RenderedNotification renderCall(
   ResolvedPushEvent event, {
   required String registrationId,
-}) => RenderedNotification(
-  id: callNotificationId(event.roomId),
-  title: event.isDirect ? event.line.senderName : event.roomName,
-  body: event.isDirect
-      ? event.line.text
-      : '${event.line.senderName}: ${event.line.text}',
-  details: NotificationDetails(
-    windows: const WindowsNotificationDetails(
-      duration: WindowsNotificationDuration.long,
+}) {
+  final l10n = ParallaxLocalizations.current;
+  return RenderedNotification(
+    id: callNotificationId(event.roomId),
+    title: event.isDirect ? event.line.senderName : event.roomName,
+    body: event.isDirect
+        ? event.line.text
+        : '${event.line.senderName}: ${event.line.text}',
+    details: NotificationDetails(
+      windows: const WindowsNotificationDetails(
+        duration: WindowsNotificationDuration.long,
+      ),
+      android: AndroidNotificationDetails(
+        callChannelId,
+        callChannelName,
+        channelDescription: l10n.t('notifs_channel_calls_desc'),
+        importance: Importance.max,
+        priority: Priority.max,
+        visibility: NotificationVisibility.private,
+        category: AndroidNotificationCategory.call,
+        color: _accent,
+        timeoutAfter: 90 * 1000,
+        largeIcon: _bitmap(event.line.senderAvatarPath),
+        audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+      ),
+      iOS: const DarwinNotificationDetails(
+        categoryIdentifier: darwinCallCategory,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      ),
+      macOS: const DarwinNotificationDetails(
+        categoryIdentifier: darwinCallCategory,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      ),
     ),
-    android: AndroidNotificationDetails(
-      callChannelId,
-      callChannelName,
-      channelDescription: 'Incoming calls',
-      importance: Importance.max,
-      priority: Priority.max,
-      visibility: NotificationVisibility.private,
-      category: AndroidNotificationCategory.call,
-      color: _accent,
-      timeoutAfter: 90 * 1000,
-      largeIcon: _bitmap(event.line.senderAvatarPath),
-      audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+    payload: jsonEncode(
+      notificationPayload(registrationId: registrationId, roomId: event.roomId),
     ),
-    iOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinCallCategory,
-      interruptionLevel: InterruptionLevel.timeSensitive,
-    ),
-    macOS: const DarwinNotificationDetails(
-      categoryIdentifier: darwinCallCategory,
-      interruptionLevel: InterruptionLevel.timeSensitive,
-    ),
-  ),
-  payload: jsonEncode(
-    notificationPayload(registrationId: registrationId, roomId: event.roomId),
-  ),
-);
+  );
+}
 
 /// "Name invited you to Room": opens the invitation on tap. Accept and
 /// Reject run in the action isolate and do not open the app.
@@ -686,6 +720,7 @@ RenderedNotification renderInvite(
   ResolvedPushEvent event, {
   required String registrationId,
 }) {
+  final l10n = ParallaxLocalizations.current;
   final payload = jsonEncode(
     notificationPayload(registrationId: registrationId, roomId: event.roomId),
   );
@@ -697,14 +732,14 @@ RenderedNotification renderInvite(
       windows: WindowsNotificationDetails(
         actions: [
           WindowsAction(
-            content: 'Reject',
+            content: l10n.t('common_reject'),
             arguments: windowsActionArguments(
               pushRejectInviteActionId,
               payload,
             ),
           ),
           WindowsAction(
-            content: 'Accept',
+            content: l10n.t('common_accept'),
             arguments: windowsActionArguments(
               pushAcceptInviteActionId,
               payload,
@@ -715,23 +750,23 @@ RenderedNotification renderInvite(
       android: AndroidNotificationDetails(
         messageChannelId,
         messageChannelName,
-        channelDescription: 'Messages and mentions',
+        channelDescription: l10n.t('notifs_channel_messages_desc'),
         importance: Importance.high,
         priority: Priority.high,
         visibility: NotificationVisibility.private,
         category: AndroidNotificationCategory.social,
         color: _accent,
         largeIcon: _bitmap(event.line.senderAvatarPath ?? event.roomAvatarPath),
-        actions: const [
+        actions: [
           AndroidNotificationAction(
             pushRejectInviteActionId,
-            'Reject',
+            l10n.t('common_reject'),
             showsUserInterface: false,
             cancelNotification: true,
           ),
           AndroidNotificationAction(
             pushAcceptInviteActionId,
-            'Accept',
+            l10n.t('common_accept'),
             showsUserInterface: false,
             cancelNotification: true,
           ),

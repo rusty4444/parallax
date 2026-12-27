@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'app_fonts.dart';
 
 /// Bottom sheet listing every app font, each drawn in its own face, with
@@ -22,6 +23,7 @@ class AppFontSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     Widget option(AppFont font) {
@@ -31,14 +33,14 @@ class AppFontSheet extends StatelessWidget {
         key: ValueKey('app-font-${font.id}'),
         selected: selected,
         title: Text(
-          font.label,
+          font.labelFor(l10n),
           style: face.copyWith(
             fontSize: 18,
             color: selected ? colors.primary : colors.onSurface,
           ),
         ),
         subtitle: Text(
-          font.description,
+          font.descriptionFor(l10n),
           style: face.copyWith(fontSize: 13, color: colors.onSurfaceVariant),
         ),
         trailing: selected
@@ -58,13 +60,15 @@ class AppFontSheet extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-              child: Text('Font', style: theme.textTheme.titleMedium),
+              child: Text(
+                l10n.t('app_fonts_title'),
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                'Used on every screen of Parallax. Messages sent in a '
-                'message font keep it.',
+                l10n.t('app_fonts_subtitle'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

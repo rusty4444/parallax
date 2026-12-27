@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_theme.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../home/about_screen.dart' show parallaxVersion, parallaxBuild;
 import '../settings_sync/settings_sync.dart';
 import 'bug_report_screen.dart';
@@ -115,12 +116,13 @@ List<Widget> bugReportAdvancedSections(
   BuildContext context,
   SettingsHookContext ctx,
 ) {
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ListTile(
       key: const ValueKey('bug-report-row'),
       leading: const Icon(Icons.bug_report_outlined),
-      title: const Text('Report a problem'),
-      subtitle: const Text('Describe an issue and attach sanitised logs'),
+      title: Text(l10n.t('bug_report_title')),
+      subtitle: Text(l10n.t('bug_report_row_subtitle')),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -157,14 +159,17 @@ class _ShakeToggleState extends State<_ShakeToggle> {
   }
 
   @override
-  Widget build(BuildContext context) => SwitchListTile(
-    value: _enabled,
-    secondary: const Icon(Icons.vibration_rounded),
-    title: const Text('Shake to report a problem'),
-    subtitle: const Text('Open the report screen when you shake the phone'),
-    onChanged: (value) async {
-      setState(() => _enabled = value);
-      await BugReportPreferences.setShakeEnabled(value);
-    },
-  );
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return SwitchListTile(
+      value: _enabled,
+      secondary: const Icon(Icons.vibration_rounded),
+      title: Text(l10n.t('bug_report_shake_title')),
+      subtitle: Text(l10n.t('bug_report_shake_subtitle')),
+      onChanged: (value) async {
+        setState(() => _enabled = value);
+        await BugReportPreferences.setShakeEnabled(value);
+      },
+    );
+  }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart' show TextTheme, Typography;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../message_fonts/message_fonts.dart' show messageFonts;
 
 /// One typeface the whole app can be drawn in.
@@ -14,20 +15,39 @@ import '../message_fonts/message_fonts.dart' show messageFonts;
 class AppFont {
   const AppFont({
     required this.id,
-    required this.label,
-    required this.description,
+    String label = '',
+    this.labelKey,
+    String description = '',
+    this.descriptionKey,
     this.family,
     this.licenceAsset,
-  });
+  }) : _rawLabel = label,
+       _rawDescription = description;
 
   /// Stable ID stored in the preferences. Never rename or reuse one.
   final String id;
 
+  final String _rawLabel;
+  final String? labelKey;
+  final String _rawDescription;
+  final String? descriptionKey;
+
   /// Name shown in Settings and the picker.
-  final String label;
+  String get label =>
+      labelKey == null ? _rawLabel : ParallaxLocalizations.current.t(labelKey!);
 
   /// A few words on the font's character, shown under its name.
-  final String description;
+  String get description => descriptionKey == null
+      ? _rawDescription
+      : ParallaxLocalizations.current.t(descriptionKey!);
+
+  /// Name shown in the picker using the active [BuildContext]'s [l10n].
+  String labelFor(ParallaxLocalizations l10n) =>
+      labelKey == null ? _rawLabel : l10n.t(labelKey!);
+
+  /// Description shown in the picker using the active [BuildContext]'s [l10n].
+  String descriptionFor(ParallaxLocalizations l10n) =>
+      descriptionKey == null ? _rawDescription : l10n.t(descriptionKey!);
 
   /// Flutter `fontFamily` declared in pubspec.yaml; null means the
   /// platform's own font (Roboto, San Francisco, Segoe UI …).
@@ -45,7 +65,7 @@ class AppFont {
 const defaultAppFont = AppFont(
   id: 'spacegrotesk',
   label: 'Space Grotesk',
-  description: 'Parallax’s own font',
+  descriptionKey: 'app_fonts_desc_spacegrotesk',
   family: 'SpaceGrotesk',
   licenceAsset: 'assets/fonts/licenses/SpaceGrotesk-OFL.txt',
 );
@@ -54,109 +74,113 @@ const defaultAppFont = AppFont(
 /// rename IDs that may already be saved.
 const appFonts = <AppFont>[
   defaultAppFont,
-  AppFont(id: 'system', label: 'System', description: 'Your device’s own font'),
+  AppFont(
+    id: 'system',
+    labelKey: 'app_fonts_system_label',
+    descriptionKey: 'app_fonts_desc_system',
+  ),
   AppFont(
     id: 'figtree',
     label: 'Figtree',
-    description: 'Clean and friendly',
+    descriptionKey: 'app_fonts_desc_figtree',
     family: 'Figtree',
     licenceAsset: 'assets/fonts/licenses/Figtree-OFL.txt',
   ),
   AppFont(
     id: 'outfit',
     label: 'Outfit',
-    description: 'Geometric and modern',
+    descriptionKey: 'app_fonts_desc_outfit',
     family: 'Outfit',
     licenceAsset: 'assets/fonts/licenses/Outfit-OFL.txt',
   ),
   AppFont(
     id: 'manrope',
     label: 'Manrope',
-    description: 'Crisp and open',
+    descriptionKey: 'app_fonts_desc_manrope',
     family: 'Manrope',
     licenceAsset: 'assets/fonts/licenses/Manrope-OFL.txt',
   ),
   AppFont(
     id: 'karla',
     label: 'Karla',
-    description: 'Quirky grotesque',
+    descriptionKey: 'app_fonts_desc_karla',
     family: 'Karla',
     licenceAsset: 'assets/fonts/licenses/Karla-OFL.txt',
   ),
   AppFont(
     id: 'nunito',
     label: 'Nunito',
-    description: 'Soft and rounded',
+    descriptionKey: 'app_fonts_desc_nunito',
     family: 'Nunito',
     licenceAsset: 'assets/fonts/licenses/Nunito-OFL.txt',
   ),
   AppFont(
     id: 'quicksand',
     label: 'Quicksand',
-    description: 'Light and rounded',
+    descriptionKey: 'app_fonts_desc_quicksand',
     family: 'Quicksand',
     licenceAsset: 'assets/fonts/licenses/Quicksand-OFL.txt',
   ),
   AppFont(
     id: 'josefinsans',
     label: 'Josefin Sans',
-    description: 'Elegant and vintage',
+    descriptionKey: 'app_fonts_desc_josefinsans',
     family: 'JosefinSans',
     licenceAsset: 'assets/fonts/licenses/JosefinSans-OFL.txt',
   ),
   AppFont(
     id: 'atkinson',
     label: 'Atkinson Hyperlegible',
-    description: 'Made for low-vision readers',
+    descriptionKey: 'app_fonts_desc_atkinson',
     family: 'AtkinsonHyperlegibleNext',
     licenceAsset: 'assets/fonts/licenses/AtkinsonHyperlegibleNext-OFL.txt',
   ),
   AppFont(
     id: 'lexend',
     label: 'Lexend',
-    description: 'Wide and easy to read',
+    descriptionKey: 'app_fonts_desc_lexend',
     family: 'Lexend',
     licenceAsset: 'assets/fonts/licenses/Lexend-OFL.txt',
   ),
   AppFont(
     id: 'lora',
     label: 'Lora',
-    description: 'Calligraphic serif',
+    descriptionKey: 'app_fonts_desc_lora',
     family: 'Lora',
     licenceAsset: 'assets/fonts/licenses/Lora-OFL.txt',
   ),
   AppFont(
     id: 'librebaskerville',
     label: 'Libre Baskerville',
-    description: 'Classic book serif',
+    descriptionKey: 'app_fonts_desc_librebaskerville',
     family: 'LibreBaskerville',
     licenceAsset: 'assets/fonts/licenses/LibreBaskerville-OFL.txt',
   ),
   AppFont(
     id: 'bitter',
     label: 'Bitter',
-    description: 'Sturdy slab serif',
+    descriptionKey: 'app_fonts_desc_bitter',
     family: 'Bitter',
     licenceAsset: 'assets/fonts/licenses/Bitter-OFL.txt',
   ),
   AppFont(
     id: 'jetbrainsmono',
     label: 'JetBrains Mono',
-    description: 'Monospaced, like code',
+    descriptionKey: 'app_fonts_desc_jetbrainsmono',
     family: 'JetBrainsMono',
     licenceAsset: 'assets/fonts/licenses/JetBrainsMono-OFL.txt',
   ),
   AppFont(
     id: 'comicneue',
     label: 'Comic Neue',
-    description: 'Casual comic lettering',
+    descriptionKey: 'app_fonts_desc_comicneue',
     family: 'ComicNeue',
     licenceAsset: 'assets/fonts/licenses/ComicNeue-OFL.txt',
   ),
   AppFont(
     id: 'caveat',
     label: 'Caveat',
-    description: 'Handwritten',
+    descriptionKey: 'app_fonts_desc_caveat',
     family: 'Caveat',
     licenceAsset: 'assets/fonts/licenses/Caveat-OFL.txt',
   ),

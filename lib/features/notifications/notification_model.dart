@@ -4,6 +4,7 @@
 // untrusted input.
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'notification_content.dart';
 
 /// Messages kept per room conversation notification (Element X keeps the
@@ -220,7 +221,9 @@ class RoomNotificationThread {
     if (parsed.isEmpty) return null;
     return RoomNotificationThread(
       roomId: roomId,
-      roomName: sanitiseNotificationName(roomName) ?? 'Conversation',
+      roomName:
+          sanitiseNotificationName(roomName) ??
+          ParallaxLocalizations.current.t('notifs_conversation'),
       isDirect: json['direct'] == true,
       roomAvatarPath: _safePath(avatar as String?),
       latestEventId: latest as String?,

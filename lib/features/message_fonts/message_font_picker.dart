@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'message_fonts.dart';
 
 /// The picker's answer: [id] is null for the default font. A dismissed sheet
@@ -26,6 +27,7 @@ class MessageFontSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     Widget option(MessageFont? font) {
@@ -34,7 +36,7 @@ class MessageFontSheet extends StatelessWidget {
         key: ValueKey('message-font-${font?.id ?? 'default'}'),
         selected: selected,
         title: Text(
-          font?.label ?? 'Default',
+          font?.label ?? l10n.t('msg_fonts_default'),
           style: TextStyle(
             fontFamily: font?.family,
             fontSize: 18,
@@ -59,13 +61,15 @@ class MessageFontSheet extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-              child: Text('Message font', style: theme.textTheme.titleMedium),
+              child: Text(
+                l10n.t('msg_fonts_title'),
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                'Your messages are sent in this font. People using Parallax '
-                'see it; other apps show the default.',
+                l10n.t('msg_fonts_description'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

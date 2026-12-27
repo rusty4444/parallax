@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../rooms_admin/decline_and_block.dart';
 import 'message_requests.dart';
 
@@ -55,7 +56,11 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
     try {
       await widget.backend.acceptInvite(room.id);
     } catch (_) {
-      if (mounted) _showError('Couldn’t accept the invitation.');
+      if (mounted) {
+        _showError(
+          ParallaxLocalizations.of(context).t('msg_requests_accept_error'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyRoom = null);
     }
@@ -66,7 +71,11 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
     try {
       await widget.backend.declineInvite(room.id);
     } catch (_) {
-      if (mounted) _showError('Couldn’t decline the invitation.');
+      if (mounted) {
+        _showError(
+          ParallaxLocalizations.of(context).t('msg_requests_decline_error'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyRoom = null);
     }
@@ -92,12 +101,13 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final requests = widget.controller.requests(widget.backend.rooms);
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Message requests'),
+        title: Text(l10n.t('msg_requests_title')),
         backgroundColor: p.background,
       ),
       body: requests.isEmpty
@@ -114,7 +124,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'No message requests',
+                      l10n.t('msg_requests_empty_title'),
                       style: TextStyle(
                         color: p.foreground,
                         fontSize: 18,
@@ -123,8 +133,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Invitations from people you don’t share a room with '
-                      'appear here.',
+                      l10n.t('msg_requests_empty_body'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: p.muted),
                     ),
@@ -195,8 +204,8 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     room.isDirect
-                                        ? 'Invited you to chat'
-                                        : 'Invited you to join',
+                                        ? l10n.t('msg_requests_invited_chat')
+                                        : l10n.t('msg_requests_invited_join'),
                                     style: TextStyle(
                                       color: p.muted,
                                       fontSize: 12.5,
@@ -211,15 +220,17 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                           const SizedBox(height: 8),
                           Text(
                             revealed
-                                ? 'From $inviter'
-                                : 'From an unknown sender',
+                                ? l10n.t('msg_requests_from_sender', {
+                                    'sender': inviter,
+                                  })
+                                : l10n.t('msg_requests_from_unknown'),
                             style: TextStyle(color: p.muted, fontSize: 12),
                           ),
                         ],
                         if (!revealed) ...[
                           const SizedBox(height: 6),
                           Text(
-                            'Avatar and sender hidden. Tap the avatar to reveal.',
+                            l10n.t('msg_requests_hidden_hint'),
                             style: TextStyle(color: p.muted, fontSize: 11.5),
                           ),
                         ],
@@ -231,19 +242,19 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                             FilledButton(
                               key: ValueKey('request-accept-${room.id}'),
                               onPressed: busy ? null : () => _accept(room),
-                              child: const Text('Accept'),
+                              child: Text(l10n.t('common_accept')),
                             ),
                             OutlinedButton(
                               key: ValueKey('request-decline-${room.id}'),
                               onPressed: busy ? null : () => _decline(room),
-                              child: const Text('Decline'),
+                              child: Text(l10n.t('common_decline')),
                             ),
                             TextButton(
                               key: ValueKey('request-block-${room.id}'),
                               onPressed: busy
                                   ? null
                                   : () => _declineAndBlock(room),
-                              child: const Text('Decline & block'),
+                              child: Text(l10n.t('msg_requests_decline_block')),
                             ),
                           ],
                         ),

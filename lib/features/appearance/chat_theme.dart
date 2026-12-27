@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart' show Color;
 import 'package:matrix/matrix.dart' as matrix;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../room_background_store.dart';
 import '../../room_events.dart';
 import '../../timeline_kinds.dart' show chatThemeEventType;
@@ -26,14 +27,24 @@ abstract final class ChatThemeChange {
 /// "Sam changed the chat colours" / "You removed the chat theme". [sender]
 /// is null when it was you.
 String describeChatThemeChange(Object? change, {String? sender}) {
-  final who = sender ?? 'You';
-  if (change == ChatThemeChange.reset) return '$who removed the chat theme';
-  final what = switch (change) {
-    ChatThemeChange.colours => 'the chat colours',
-    ChatThemeChange.background => 'the chat background',
-    _ => 'the chat theme',
+  final l10n = ParallaxLocalizations.current;
+  if (sender == null) {
+    return switch (change) {
+      ChatThemeChange.reset => l10n.t('theme_custom_you_removed_theme'),
+      ChatThemeChange.colours => l10n.t('theme_custom_you_changed_colours'),
+      ChatThemeChange.background => l10n.t(
+        'theme_custom_you_changed_background',
+      ),
+      _ => l10n.t('theme_custom_you_changed_theme'),
+    };
+  }
+  final key = switch (change) {
+    ChatThemeChange.reset => 'theme_custom_sender_removed_theme',
+    ChatThemeChange.colours => 'theme_custom_sender_changed_colours',
+    ChatThemeChange.background => 'theme_custom_sender_changed_background',
+    _ => 'theme_custom_sender_changed_theme',
   };
-  return '$who changed $what';
+  return l10n.t(key, {'sender': sender});
 }
 
 /// The bubble colours and background a Parallax user set for everyone in a

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 
 /// A short status line / note shown over your avatar (Instagram Notes,
@@ -63,6 +64,19 @@ const statusExpiries = <(String, Duration?)>[
   ('4 hours', Duration(hours: 4)),
   ('Today', Duration(hours: 24)),
 ];
+
+/// Localised display label for a status expiry choice.
+String statusExpiryLabel(Duration? expiry, [ParallaxLocalizations? l10n]) {
+  final t = l10n ?? ParallaxLocalizations.current;
+  if (expiry == null) return t.t('user_status_expiry_never');
+  if (expiry == const Duration(hours: 1)) {
+    return t.t('user_status_expiry_1_hour');
+  }
+  if (expiry == const Duration(hours: 4)) {
+    return t.t('user_status_expiry_4_hours');
+  }
+  return t.t('user_status_expiry_today');
+}
 
 const statusEmojis = [
   '🙂',

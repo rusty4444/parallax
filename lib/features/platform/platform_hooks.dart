@@ -17,6 +17,7 @@ import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'matrix_link_opener.dart';
 import 'platform_intents_host.dart';
@@ -56,30 +57,35 @@ class _LinksAndSharingSection extends StatelessWidget {
     try {
       final value = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Open a Matrix link'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            autocorrect: false,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'Link',
-              hintText: 'https://matrix.to/#/#room:example.org',
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n.t('platform_open_matrix_link')),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: l10n.t('platform_link_label'),
+                hintText: 'https://matrix.to/#/#room:example.org',
+              ),
+              onSubmitted: (value) =>
+                  Navigator.pop(dialogContext, value.trim()),
             ),
-            onSubmitted: (value) => Navigator.pop(context, value.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('Open'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.t('common_cancel')),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, controller.text.trim()),
+                child: Text(l10n.t('common_open')),
+              ),
+            ],
+          );
+        },
       );
       if (value == null || value.isEmpty || !context.mounted) return;
       final uri = Uri.tryParse(value);
@@ -87,9 +93,11 @@ class _LinksAndSharingSection extends StatelessWidget {
           uri != null && await openMatrixLink(context, backend, palette, uri);
       if (!opened && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Enter a matrix.to link or a matrix: link to a room or person.',
+              ParallaxLocalizations.of(
+                context,
+              ).t('platform_invalid_matrix_link'),
             ),
           ),
         );
@@ -102,10 +110,11 @@ class _LinksAndSharingSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final l10n = ParallaxLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Eyebrow('Links and sharing', palette: p),
+        Eyebrow(l10n.t('platform_links_and_sharing'), palette: p),
         const SizedBox(height: 10),
         Material(
           color: p.surface,
@@ -121,29 +130,19 @@ class _LinksAndSharingSection extends StatelessWidget {
               children: [
                 Text(
                   isWindowsDesktop
-                      ? 'Share photos, videos, files and text to Parallax by '
-                            'dragging them onto the window or opening them with '
-                            'Parallax. Your most recent chats appear in the '
-                            'taskbar jump list, unless a screen lock PIN is set. '
-                            'matrix.to and matrix: links open here too.'
+                      ? l10n.t('platform_sharing_desc_windows')
                       : (!kIsWeb &&
                             (defaultTargetPlatform == TargetPlatform.iOS ||
                                 defaultTargetPlatform == TargetPlatform.macOS))
-                      ? 'On iPhone and iPad, share photos, videos, files and '
-                            'text to Parallax from the share sheet. On Mac, '
-                            'drag-and-drop sharing is not available yet. '
-                            'matrix.to and matrix: links open here on both.'
-                      : 'Share photos, videos, files and text to Parallax from other '
-                            'apps. Android’s share menu suggests your most recent chats, '
-                            'unless a screen lock PIN is set. matrix.to and matrix: links '
-                            'open here too.',
+                      ? l10n.t('platform_sharing_desc_apple')
+                      : l10n.t('platform_sharing_desc_android'),
                   style: TextStyle(color: p.muted, fontSize: 12),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.link_rounded, color: p.secondary),
-                  title: const Text('Open a Matrix link'),
-                  subtitle: const Text('Paste a room, message or user link'),
+                  title: Text(l10n.t('platform_open_matrix_link')),
+                  subtitle: Text(l10n.t('platform_open_matrix_link_subtitle')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => unawaited(_openLink(context)),
                 ),

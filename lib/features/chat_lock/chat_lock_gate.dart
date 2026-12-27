@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'chat_lock_store.dart';
 
@@ -100,9 +101,10 @@ class _ChatUnlockScreenState extends State<ChatUnlockScreen> {
     });
     final ok = await widget.store.unlockWithBiometrics(widget.roomId);
     if (!mounted) return;
+    final l10n = ParallaxLocalizations.of(context);
     setState(() {
       _busy = false;
-      if (!ok) _error = 'Biometric unlock failed. Use your PIN.';
+      if (!ok) _error = l10n.t('chat_lock_biometric_failed');
     });
   }
 
@@ -115,10 +117,11 @@ class _ChatUnlockScreenState extends State<ChatUnlockScreen> {
     });
     final ok = await widget.store.unlockWithPin(widget.roomId, pin);
     if (!mounted) return;
+    final l10n = ParallaxLocalizations.of(context);
     setState(() {
       _busy = false;
       if (!ok) {
-        _error = 'Wrong PIN. Try again.';
+        _error = l10n.t('chat_lock_wrong_pin');
         _pin.clear();
       }
     });
@@ -126,6 +129,7 @@ class _ChatUnlockScreenState extends State<ChatUnlockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final store = widget.store;
     return Scaffold(
@@ -150,12 +154,15 @@ class _ChatUnlockScreenState extends State<ChatUnlockScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text('This chat is locked', style: TextStyle(color: p.muted)),
+                Text(
+                  l10n.t('chat_lock_locked_subtitle'),
+                  style: TextStyle(color: p.muted),
+                ),
                 const SizedBox(height: 24),
                 if (store.biometricAvailable)
                   AccentButton(
                     palette: p,
-                    label: 'Unlock with biometrics',
+                    label: l10n.t('chat_lock_unlock_biometrics'),
                     icon: Icons.fingerprint_rounded,
                     onPressed: _busy ? null : _tryBiometrics,
                   ),
@@ -170,8 +177,8 @@ class _ChatUnlockScreenState extends State<ChatUnlockScreen> {
                     maxLength: 4,
                     enabled: !_busy,
                     onSubmitted: (_) => _unlockWithPin(),
-                    decoration: const InputDecoration(
-                      labelText: 'PIN',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('chat_lock_pin_label'),
                       counterText: '',
                     ),
                   ),
@@ -179,15 +186,16 @@ class _ChatUnlockScreenState extends State<ChatUnlockScreen> {
                   AccentButton(
                     key: const ValueKey('chat-lock-unlock'),
                     palette: p,
-                    label: _busy ? 'Unlocking…' : 'Unlock',
+                    label: _busy
+                        ? l10n.t('chat_lock_unlocking')
+                        : l10n.t('chat_lock_unlock'),
                     icon: Icons.lock_open_rounded,
                     onPressed: _busy ? null : _unlockWithPin,
                   ),
                 ],
                 if (!store.canLock)
                   Text(
-                    'Set up an app lock PIN in Settings → Security to lock '
-                    'chats.',
+                    l10n.t('chat_lock_setup_hint'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.muted),
                   ),

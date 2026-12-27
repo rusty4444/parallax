@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../platform/desktop_app.dart';
 import 'notification_settings_section.dart';
 import 'notification_troubleshoot_screen.dart';
@@ -30,21 +31,24 @@ Widget wrapWithNotifications(
 List<Widget> notificationSettingsRows(
   BuildContext context,
   SettingsHookContext ctx,
-) => [
-  NotificationContentSection(palette: ctx.palette, backend: ctx.backend),
-  ListTile(
-    key: const ValueKey('notif-troubleshoot-row'),
-    leading: const Icon(Icons.build_circle_outlined),
-    title: const Text('Troubleshoot notifications'),
-    subtitle: const Text('Check permissions, background sync and pushers'),
-    trailing: const Icon(Icons.chevron_right_rounded),
-    onTap: () => Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => NotificationTroubleshootScreen(
-          backend: ctx.backend,
-          palette: ctx.palette,
+) {
+  final l10n = ParallaxLocalizations.of(context);
+  return [
+    NotificationContentSection(palette: ctx.palette, backend: ctx.backend),
+    ListTile(
+      key: const ValueKey('notif-troubleshoot-row'),
+      leading: const Icon(Icons.build_circle_outlined),
+      title: Text(l10n.t('notifs_troubleshoot_title')),
+      subtitle: Text(l10n.t('notifs_troubleshoot_subtitle')),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => NotificationTroubleshootScreen(
+            backend: ctx.backend,
+            palette: ctx.palette,
+          ),
         ),
       ),
     ),
-  ),
-];
+  ];
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'bubble_colours.dart';
 import 'room_theme_sync.dart';
 import 'colour_picker.dart';
@@ -68,10 +69,9 @@ class _BubbleColoursScreenState extends State<BubbleColoursScreen> {
             .catchError((Object _) {});
       } catch (_) {
         if (!mounted) return;
+        final l10n = ParallaxLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Couldn’t save the colours. Try again.'),
-          ),
+          SnackBar(content: Text(l10n.t('theme_custom_save_colours_error'))),
         );
       }
     });
@@ -79,6 +79,7 @@ class _BubbleColoursScreenState extends State<BubbleColoursScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final base = widget.palette;
     final applied = _colours.apply(base);
     final mine = _side == _Side.mine;
@@ -86,14 +87,14 @@ class _BubbleColoursScreenState extends State<BubbleColoursScreen> {
     final text = mine ? _colours.mineText : _colours.theirsText;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bubble colours'),
+        title: Text(l10n.t('theme_custom_bubble_colours_title')),
         actions: [
           TextButton(
             key: const ValueKey('bubble-colours-reset'),
             onPressed: _colours.isEmpty
                 ? null
                 : () => _update(BubbleColours.none),
-            child: const Text('Reset'),
+            child: Text(l10n.t('common_reset')),
           ),
         ],
       ),
@@ -101,36 +102,39 @@ class _BubbleColoursScreenState extends State<BubbleColoursScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            'For ${widget.roomName}. Colours sync across your devices.',
+            l10n.t('theme_custom_room_sync_note', {'room': widget.roomName}),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           _Preview(palette: applied, background: base.background),
           const SizedBox(height: 16),
           SegmentedButton<_Side>(
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: _Side.mine,
-                label: Text('Your messages'),
-                icon: Icon(Icons.person_outline),
+                label: Text(l10n.t('theme_custom_your_messages')),
+                icon: const Icon(Icons.person_outline),
               ),
               ButtonSegment(
                 value: _Side.theirs,
-                label: Text('Their messages'),
-                icon: Icon(Icons.people_outline),
+                label: Text(l10n.t('theme_custom_their_messages')),
+                icon: const Icon(Icons.people_outline),
               ),
             ],
             selected: {_side},
             onSelectionChanged: (value) => setState(() => _side = value.first),
           ),
           const SizedBox(height: 16),
-          Text('Bubble', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l10n.t('theme_custom_bubble_heading'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           ColourPicker(
             key: ValueKey('bubble-${_side.name}'),
             value: bubble,
             fallback: mine ? base.bubble : base.surface,
-            defaultLabel: 'Theme colour',
+            defaultLabel: l10n.t('theme_custom_theme_colour'),
             onChanged: (colour) => _update(
               mine
                   ? _colours.copyWith(mine: () => colour)
@@ -138,10 +142,13 @@ class _BubbleColoursScreenState extends State<BubbleColoursScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Text', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l10n.t('theme_custom_text_heading'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 4),
           Text(
-            'Automatic picks black or white, whichever reads best.',
+            l10n.t('theme_custom_automatic_note'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -149,7 +156,7 @@ class _BubbleColoursScreenState extends State<BubbleColoursScreen> {
             key: ValueKey('text-${_side.name}'),
             value: text,
             fallback: mine ? applied.bubbleText : applied.foreground,
-            defaultLabel: 'Automatic',
+            defaultLabel: l10n.t('theme_custom_automatic'),
             swatches: const [
               Color(0xFFFFFFFF),
               Color(0xFFF5F5F5),
@@ -179,6 +186,7 @@ class _Preview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     Widget bubble(String text, {required bool mine}) => Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -206,7 +214,7 @@ class _Preview extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '9:41 am',
+              l10n.t('theme_custom_preview_time'),
               style: TextStyle(
                 fontSize: 10,
                 color: mine
@@ -230,8 +238,8 @@ class _Preview extends StatelessWidget {
       ),
       child: Column(
         children: [
-          bubble('Are we still on for Saturday?', mine: false),
-          bubble('Yes! See you at 10 👋', mine: true),
+          bubble(l10n.t('theme_custom_preview_incoming'), mine: false),
+          bubble(l10n.t('theme_custom_preview_outgoing'), mine: true),
         ],
       ),
     );

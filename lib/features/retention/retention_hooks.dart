@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../matrix_backend.dart';
 import 'retention_features.dart';
 import 'retention_model.dart';
@@ -15,13 +16,14 @@ import 'retention_screen.dart';
 /// so messages vanish while the room stays open.
 List<Widget> retentionRoomBanners(BuildContext context, RoomHookContext ctx) {
   if (retentionFeaturesOf(ctx.backend) == null) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     RetentionBanner(
       key: ValueKey('retention.banner.${ctx.roomId}'),
       backend: ctx.backend,
       palette: ctx.palette,
       roomId: ctx.roomId,
-      roomName: ctx.room?.name ?? 'this room',
+      roomName: ctx.room?.name ?? l10n.t('retention_this_room'),
     ),
   ];
 }
@@ -33,16 +35,19 @@ List<Widget> retentionRoomDetailsSections(
 ) {
   final features = retentionFeaturesOf(ctx.backend);
   if (features == null) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   final retention = features.cachedRetention(ctx.roomId);
   return [
     ListTile(
       key: const ValueKey('retention-room-details-tile'),
       leading: const Icon(Icons.timer_outlined),
-      title: const Text('Disappearing messages'),
+      title: Text(l10n.t('retention_title')),
       subtitle: Text(
         retention == null || !retention.enabled
-            ? 'Off'
-            : 'Messages disappear after ${retentionLabel(retention.maxLifetime)}',
+            ? l10n.t('common_off')
+            : l10n.t('retention_subtitle_after', {
+                'duration': retentionLabel(retention.maxLifetime, l10n),
+              }),
       ),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () async {
@@ -51,7 +56,7 @@ List<Widget> retentionRoomDetailsSections(
             builder: (_) => RetentionScreen(
               features: features,
               roomId: ctx.roomId,
-              roomName: ctx.room?.name ?? 'this room',
+              roomName: ctx.room?.name ?? l10n.t('retention_this_room'),
               palette: ctx.palette,
             ),
           ),
@@ -123,6 +128,7 @@ class _RetentionBannerState extends State<RetentionBanner> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final features = retentionFeaturesOf(widget.backend);
     final retention = features?.cachedRetention(widget.roomId);
     if (retention == null || !retention.enabled) return const SizedBox.shrink();
@@ -163,7 +169,9 @@ class _RetentionBannerState extends State<RetentionBanner> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Disappearing messages: ${retentionLabel(retention.maxLifetime)}',
+                    l10n.t('retention_banner_text', {
+                      'duration': retentionLabel(retention.maxLifetime, l10n),
+                    }),
                     style: TextStyle(
                       color: p.foreground,
                       fontSize: 12.5,

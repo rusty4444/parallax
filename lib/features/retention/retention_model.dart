@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Disappearing messages (MSC1763 `m.room.retention`). The homeserver purges
 /// events older than `max_lifetime`; Parallax also hides them locally as soon
 /// as they expire. The guarantee is best-effort: other clients, federation
@@ -50,16 +52,22 @@ const retentionPresets = <(String, Duration?)>[
   ('90 days', Duration(days: 90)),
 ];
 
-String retentionLabel(Duration? lifetime) {
-  if (lifetime == null || lifetime <= Duration.zero) return 'Off';
-  for (final (label, value) in retentionPresets) {
-    if (value == lifetime) return label;
+String retentionLabel(Duration? lifetime, [ParallaxLocalizations? l10n]) {
+  final t = l10n ?? ParallaxLocalizations.current;
+  if (lifetime == null || lifetime <= Duration.zero) {
+    return t.t('common_off');
+  }
+  if (lifetime == const Duration(hours: 1)) {
+    return t.t('retention_duration_hours', {'count': 1});
+  }
+  if (lifetime == const Duration(hours: 24)) {
+    return t.t('retention_duration_hours', {'count': 24});
   }
   if (lifetime.inDays >= 1) {
-    return '${lifetime.inDays} days';
+    return t.t('retention_duration_days', {'count': lifetime.inDays});
   }
   if (lifetime.inHours >= 1) {
-    return '${lifetime.inHours} hours';
+    return t.t('retention_duration_hours', {'count': lifetime.inHours});
   }
-  return '${lifetime.inMinutes} minutes';
+  return t.t('retention_duration_minutes', {'count': lifetime.inMinutes});
 }

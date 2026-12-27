@@ -33,6 +33,7 @@ import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:vodozemac/vodozemac.dart' as vod;
 
 import '../../homeserver_security.dart';
+import '../../l10n/app_localizations.dart';
 import '../../message_copy_targets.dart';
 import '../../push_notifications.dart';
 import '../android_auto/android_auto_platform.dart';
@@ -469,6 +470,7 @@ Future<RichPushOutcome?> handleBackgroundPushEnvelope({
   final env = environment ?? BackgroundPushEnvironment.production();
   final handoff = await env.handOff(handoffKindPush, envelope.toJson());
   if (handoff != HandoffResult.unavailable) return null;
+  await ParallaxLocalizations.resolveCurrent();
   final surface = await env.surface();
   NotificationStore? store;
   try {
@@ -582,6 +584,7 @@ Future<void> handleBackgroundNotificationAction(
   final handoff = await env.handOff(handoffKindReply, {...data, 'text': text});
   if (handoff == HandoffResult.accepted) return;
 
+  await ParallaxLocalizations.resolveCurrent();
   final binding = PushBackgroundBinding.parse(await bindingStore.read());
   final surface = await env.surface();
   NotificationStore? store;

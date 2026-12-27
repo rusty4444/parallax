@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// One message prepared for export.
 @immutable
 class ExportMessage {
@@ -44,13 +46,16 @@ String _line(ExportMessage m) {
 
 /// Plain-text export.
 String buildTextExport(String roomName, List<ExportMessage> messages) {
+  final l10n = ParallaxLocalizations.current;
   final buffer = StringBuffer()
-    ..writeln('Parallax chat export')
-    ..writeln('Room: $roomName')
-    ..writeln('Exported: ${_timestamp(DateTime.now())}')
-    ..writeln('Messages: ${messages.length}')
+    ..writeln(l10n.t('chat_export_text_header'))
+    ..writeln(l10n.t('chat_export_text_room', {'room': roomName}))
+    ..writeln(
+      l10n.t('chat_export_text_exported', {'time': _timestamp(DateTime.now())}),
+    )
+    ..writeln(l10n.t('chat_export_text_messages', {'count': messages.length}))
     ..writeln()
-    ..writeln('NOTE: This export is unencrypted plaintext. Keep it safe.');
+    ..writeln(l10n.t('chat_export_text_warning'));
   for (final m in messages) {
     buffer.writeln(_line(m));
   }
@@ -65,13 +70,16 @@ String escapeHtml(String text) => text
 
 /// Styled HTML export.
 String buildHtmlExport(String roomName, List<ExportMessage> messages) {
+  final l10n = ParallaxLocalizations.current;
   final buffer = StringBuffer()
     ..writeln('<!DOCTYPE html>')
     ..writeln('<html lang="en"><head><meta charset="utf-8">')
     ..writeln(
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
     )
-    ..writeln('<title>${escapeHtml(roomName)} — Parallax export</title>')
+    ..writeln(
+      '<title>${escapeHtml(l10n.t('chat_export_html_title', {'room': roomName}))}</title>',
+    )
     ..writeln('<style>')
     ..writeln(
       'body{font-family:system-ui,sans-serif;background:#faf7f2;color:#1c1b1a;margin:0;padding:24px;}',
@@ -94,10 +102,10 @@ String buildHtmlExport(String roomName, List<ExportMessage> messages) {
     ..writeln('</style></head><body>')
     ..writeln('<h1>${escapeHtml(roomName)}</h1>')
     ..writeln(
-      '<div class="meta">Exported ${_timestamp(DateTime.now())} · ${messages.length} messages</div>',
+      '<div class="meta">${escapeHtml(l10n.t('chat_export_html_meta', {'count': messages.length, 'time': _timestamp(DateTime.now())}))}</div>',
     )
     ..writeln(
-      '<div class="warn">This export is unencrypted plaintext. Keep it safe.</div>',
+      '<div class="warn">${escapeHtml(l10n.t('chat_export_html_warning'))}</div>',
     );
   for (final m in messages) {
     buffer.writeln('<div class="msg">');

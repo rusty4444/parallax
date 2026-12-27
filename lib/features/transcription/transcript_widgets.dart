@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'transcripts.dart';
 
 /// Whether [entry] is a voice or audio message that can be transcribed.
@@ -22,6 +23,7 @@ class TranscribeButton extends StatelessWidget {
     return ListenableBuilder(
       listenable: transcripts,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final entry = ctx.entry;
         if (!transcribable(entry) || !transcripts.available) {
           return const SizedBox.shrink();
@@ -44,7 +46,7 @@ class TranscribeButton extends StatelessWidget {
             height: 30,
             child: IconButton(
               key: ValueKey('transcribe-${entry.id}'),
-              tooltip: 'Transcribe',
+              tooltip: l10n.t('transcription_transcribe'),
               padding: EdgeInsets.zero,
               iconSize: 19,
               color: colour,
@@ -74,13 +76,14 @@ class TranscriptFooter extends StatelessWidget {
     return ListenableBuilder(
       listenable: transcripts,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final state = transcripts.stateFor(ctx.backend, ctx.entry.id);
         final colour = ctx.onBubble;
         final muted = colour.withValues(alpha: 0.75);
         final Widget child = switch (state.status) {
           TranscriptStatus.none => const SizedBox.shrink(),
           TranscriptStatus.working => Text(
-            'Transcribing…',
+            l10n.t('transcription_working'),
             style: TextStyle(
               color: muted,
               fontSize: 13,
@@ -88,11 +91,13 @@ class TranscriptFooter extends StatelessWidget {
             ),
           ),
           TranscriptStatus.failed => Text(
-            state.error ?? 'Couldn’t transcribe this message.',
+            state.error ?? l10n.t('transcription_failed'),
             style: TextStyle(color: muted, fontSize: 13),
           ),
           TranscriptStatus.done => Semantics(
-            label: 'Transcript: ${state.text}',
+            label: l10n.t('transcription_semantics_label', {
+              'text': state.text,
+            }),
             excludeSemantics: true,
             child: Text(
               state.text ?? '',

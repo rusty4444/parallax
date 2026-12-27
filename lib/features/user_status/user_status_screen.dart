@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'user_status.dart';
 
@@ -58,17 +59,18 @@ class _UserStatusScreenState extends State<UserStatusScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Your status'),
+        title: Text(l10n.t('user_status_title')),
         backgroundColor: p.background,
         actions: [
           TextButton(
             key: const ValueKey('status-clear'),
             onPressed: _saving ? null : _clear,
-            child: const Text('Clear'),
+            child: Text(l10n.t('common_clear')),
           ),
         ],
       ),
@@ -80,13 +82,16 @@ class _UserStatusScreenState extends State<UserStatusScreen> {
             controller: _text,
             maxLength: 100,
             enabled: !_saving,
-            decoration: const InputDecoration(
-              labelText: 'Status',
-              hintText: 'What’s happening?',
+            decoration: InputDecoration(
+              labelText: l10n.t('user_status_label'),
+              hintText: l10n.t('user_status_hint'),
             ),
           ),
           const SizedBox(height: 8),
-          Text('Emoji', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            l10n.t('common_emoji'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -105,7 +110,10 @@ class _UserStatusScreenState extends State<UserStatusScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Text('Clear after', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            l10n.t('user_status_clear_after'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           RadioGroup<Duration?>(
             groupValue: _expiry,
             onChanged: (value) => setState(() => _expiry = value),
@@ -117,7 +125,10 @@ class _UserStatusScreenState extends State<UserStatusScreen> {
                       'status-expiry-${label.replaceAll(' ', '-')}',
                     ),
                     value: value,
-                    title: Text(label, style: TextStyle(color: p.foreground)),
+                    title: Text(
+                      statusExpiryLabel(value, l10n),
+                      style: TextStyle(color: p.foreground),
+                    ),
                   ),
               ],
             ),
@@ -126,7 +137,9 @@ class _UserStatusScreenState extends State<UserStatusScreen> {
           AccentButton(
             key: const ValueKey('status-save'),
             palette: p,
-            label: _saving ? 'Saving…' : 'Save status',
+            label: _saving
+                ? l10n.t('common_saving')
+                : l10n.t('user_status_save'),
             icon: Icons.check_rounded,
             onPressed: _saving ? null : _save,
           ),

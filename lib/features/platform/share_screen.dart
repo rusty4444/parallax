@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import '../../room_avatar.dart';
 import '../../widgets.dart';
@@ -118,18 +119,21 @@ Future<ShareSendResult> sendSharedContent(
   return ShareSendResult(sent: sent, failed: failed, textSent: textSent);
 }
 
-String describeShare(ShareIntent share) {
+String describeShare(ShareIntent share, {ParallaxLocalizations? l10n}) {
   final files = share.files;
   if (files.isEmpty) return share.text ?? '';
+  final loc = l10n ?? ParallaxLocalizations.current;
   final images = files.where((f) => f.isImage).length;
   final videos = files.where((f) => f.isVideo).length;
   if (images == files.length) {
-    return images == 1 ? '1 photo' : '$images photos';
+    return loc.t('platform_share_photos', {'count': images});
   }
   if (videos == files.length) {
-    return videos == 1 ? '1 video' : '$videos videos';
+    return loc.t('platform_share_videos', {'count': videos});
   }
-  return files.length == 1 ? files.single.name : '${files.length} files';
+  return files.length == 1
+      ? files.single.name
+      : loc.t('platform_share_files', {'count': files.length});
 }
 
 /// Room picker for a share. Pops with the room ID after queueing.
@@ -197,9 +201,9 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
     return null;
   }
 
-  static String _describe(ChatRoom room) => [
-    if (room.isDirect) 'Direct chat',
-    if (room.encrypted) 'Encrypted',
+  static String _describe(ChatRoom room, ParallaxLocalizations l10n) => [
+    if (room.isDirect) l10n.t('platform_direct_chat'),
+    if (room.encrypted) l10n.t('platform_encrypted'),
   ].join(' · ');
 
   /// Every other joined room matching the search.
@@ -229,13 +233,14 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
         read: widget.read,
       );
       if (!mounted || !_owner.isCurrent) return;
+      final l10n = ParallaxLocalizations.of(context);
       if (result.sent == 0 && !result.textSent) {
-        _snack('Couldn’t share to ${room.name}. Try again.');
+        _snack(l10n.t('platform_share_room_error', {'room': room.name}));
         setState(() => _sendingTo = null);
         return;
       }
       if (!result.complete) {
-        _snack('Some items couldn’t be shared.');
+        _snack(l10n.t('platform_share_partial_error'));
       }
       _closed = true;
       Navigator.of(context).pop(room.id);
@@ -243,7 +248,11 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
       // The route closes itself on account change.
     } catch (_) {
       if (!mounted || !_owner.isCurrent) return;
-      _snack('Couldn’t share to ${room.name}. Try again.');
+      _snack(
+        ParallaxLocalizations.of(
+          context,
+        ).t('platform_share_room_error', {'room': room.name}),
+      );
       setState(() => _sendingTo = null);
     }
   }
@@ -252,9 +261,9 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
     context,
   )?.showSnackBar(SnackBar(content: Text(message)));
 
-  Widget _targetCard(ChatRoom room) {
+  Widget _targetCard(ChatRoom room, ParallaxLocalizations l10n) {
     final p = widget.palette;
-    final description = _describe(room);
+    final description = _describe(room, l10n);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Material(
@@ -301,7 +310,7 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                       ? () => unawaited(_send(room))
                       : null,
                   icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text('Send'),
+                  label: Text(l10n.t('common_send')),
                 ),
           onTap: () => unawaited(_send(room)),
         ),
@@ -312,6 +321,7 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final share = widget.share;
     final target = _target;
     final rooms = _roomsExcept(target);
@@ -328,7 +338,7 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Cancel',
+                      tooltip: l10n.t('common_cancel'),
                       onPressed: _sendingTo == null
                           ? () => Navigator.of(context).pop()
                           : null,
@@ -339,12 +349,14 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Eyebrow('Share', palette: p),
+                          Eyebrow(l10n.t('common_share'), palette: p),
                           const SizedBox(height: 2),
                           Text(
                             target == null
-                                ? 'Send to a room'
-                                : 'Send to ${target.name}',
+                                ? l10n.t('platform_send_to_room')
+                                : l10n.t('platform_send_to_target', {
+                                    'room': target.name,
+                                  }),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -384,7 +396,7 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            describeShare(share),
+                            describeShare(share, l10n: l10n),
                             maxLines: share.files.isEmpty ? 4 : 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -407,11 +419,14 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
                                 share.tooLarge > 0
-                                    ? '$dropped item${dropped == 1 ? '' : 's'} '
-                                          'left out: files must be 20 MB or '
-                                          'smaller, up to $maxSharedFiles at a time.'
-                                    : '$dropped item${dropped == 1 ? '' : 's'} '
-                                          'couldn’t be read and will be left out.',
+                                    ? l10n.t('platform_share_dropped_size', {
+                                        'count': dropped,
+                                        'max': maxSharedFiles,
+                                      })
+                                    : l10n.t(
+                                        'platform_share_dropped_unreadable',
+                                        {'count': dropped},
+                                      ),
                                 style: TextStyle(color: p.accent, fontSize: 12),
                               ),
                             ),
@@ -421,7 +436,7 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                   ],
                 ),
               ),
-              if (target != null) _targetCard(target),
+              if (target != null) _targetCard(target, l10n),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
                 child: TextField(
@@ -431,8 +446,8 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search_rounded),
                     hintText: target == null
-                        ? 'Search rooms'
-                        : 'Or send to another room',
+                        ? l10n.t('platform_search_rooms')
+                        : l10n.t('platform_send_another_room'),
                   ),
                 ),
               ),
@@ -448,10 +463,12 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                           padding: const EdgeInsets.all(28),
                           child: Text(
                             _query.trim().isNotEmpty
-                                ? 'No rooms match “${_query.trim()}”.'
+                                ? l10n.t('platform_no_rooms_match', {
+                                    'query': _query.trim(),
+                                  })
                                 : target != null
                                 ? ''
-                                : 'No rooms yet. Join or start a conversation first.',
+                                : l10n.t('platform_no_rooms_yet'),
                             textAlign: TextAlign.center,
                             style: TextStyle(color: p.muted),
                           ),
@@ -485,7 +502,7 @@ class _ShareTargetScreenState extends State<ShareTargetScreen> {
                               ),
                             ),
                             subtitle: Text(
-                              _describe(room),
+                              _describe(room, l10n),
                               style: TextStyle(color: p.muted, fontSize: 12),
                             ),
                             trailing: sending

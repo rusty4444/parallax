@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'transcript_widgets.dart';
 import 'transcripts.dart';
 
@@ -23,11 +24,12 @@ List<MessageActionItem> transcriptionMessageActions(
   if (status == TranscriptStatus.done || status == TranscriptStatus.working) {
     return const [];
   }
+  final l10n = ParallaxLocalizations.of(context);
   return [
     MessageActionItem(
       id: 'transcription.transcribe',
       icon: Icons.subtitles_outlined,
-      label: 'Transcribe',
+      label: l10n.t('transcription_transcribe'),
       onSelected: (context) => transcripts.transcribe(
         backend: ctx.backend,
         roomId: ctx.roomId,

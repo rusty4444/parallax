@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 
 /// A strictly on-device, extractive catch-up summary of unread messages.
 /// No network calls and no model: it groups what is already decrypted on the
@@ -78,7 +79,10 @@ CatchUpSummary summarizeCatchUp(List<ChatEntry> entries, String? myUserId) {
       threads.add(
         CatchUpItem(
           label,
-          '${_snippet(e.body, 80)} (${e.threadReplyCount} replies)',
+          ParallaxLocalizations.current.t('catch_up_thread_replies', {
+            'count': e.threadReplyCount,
+            'snippet': _snippet(e.body, 80),
+          }),
         ),
       );
     }

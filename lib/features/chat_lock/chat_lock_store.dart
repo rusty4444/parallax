@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../secure_store.dart';
 import '../home/app_lock/app_lock_controller.dart';
 import '../home/app_lock/pin_hash.dart';
@@ -132,7 +133,9 @@ class ChatLockStore extends ChangeNotifier {
   /// Biometric unlock for a chat. Returns true on success.
   Future<bool> unlockWithBiometrics(String roomId) async {
     if (!biometricAvailable) return false;
-    final ok = await _biometrics.authenticate('Unlock chat');
+    final ok = await _biometrics.authenticate(
+      ParallaxLocalizations.current.t('chat_lock_biometric_reason'),
+    );
     if (ok) markUnlocked(roomId);
     return ok;
   }

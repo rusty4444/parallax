@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../media/media_content.dart';
 import '../rich_timeline/message_actions.dart';
 import 'link_preview_cache.dart';
@@ -83,6 +84,7 @@ class _LinkPreviewCardState extends State<LinkPreviewCard> {
     builder: (context, snapshot) {
       final preview = snapshot.data;
       if (preview == null) return const SizedBox.shrink();
+      final l10n = ParallaxLocalizations.of(context);
       final palette = widget.palette;
       final mine = widget.mine;
       final bubble = mine ? palette.bubble : palette.surface;
@@ -120,7 +122,9 @@ class _LinkPreviewCardState extends State<LinkPreviewCard> {
         padding: const EdgeInsets.only(top: 7),
         child: Semantics(
           button: true,
-          label: 'Link preview: ${preview.title ?? preview.host}',
+          label: l10n.t('link_preview_semantics', {
+            'title': preview.title ?? preview.host,
+          }),
           child: Material(
             color: cardColor,
             borderRadius: BorderRadius.circular(12),

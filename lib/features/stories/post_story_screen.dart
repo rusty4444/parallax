@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'stories.dart';
 
@@ -53,13 +54,23 @@ class _PostStoryScreenState extends State<PostStoryScreen> {
         _error = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn’t pick that photo.');
+      if (mounted) {
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('stories_pick_photo_error'),
+        );
+      }
     }
   }
 
   Future<void> _post() async {
     if (_text.text.trim().isEmpty && _imageBytes == null) {
-      setState(() => _error = 'Write a story or add a photo first.');
+      setState(
+        () => _error = ParallaxLocalizations.of(
+          context,
+        ).t('stories_empty_post_error'),
+      );
       return;
     }
     setState(() {
@@ -80,7 +91,7 @@ class _PostStoryScreenState extends State<PostStoryScreen> {
           _posting = false;
           _error = error is StateError
               ? error.message
-              : 'Couldn’t post your story. Try again.';
+              : ParallaxLocalizations.of(context).t('stories_post_error');
         });
       }
     }
@@ -88,11 +99,12 @@ class _PostStoryScreenState extends State<PostStoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('New story'),
+        title: Text(l10n.t('stories_new_title')),
         backgroundColor: p.background,
       ),
       body: ListView(
@@ -104,9 +116,9 @@ class _PostStoryScreenState extends State<PostStoryScreen> {
             maxLines: 4,
             maxLength: 500,
             enabled: !_posting,
-            decoration: const InputDecoration(
-              labelText: 'Story',
-              hintText: 'Share a moment…',
+            decoration: InputDecoration(
+              labelText: l10n.t('stories_story_label'),
+              hintText: l10n.t('stories_hint'),
             ),
           ),
           const SizedBox(height: 8),
@@ -125,19 +137,18 @@ class _PostStoryScreenState extends State<PostStoryScreen> {
                       _imageMime = null;
                     }),
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Remove photo'),
+              label: Text(l10n.t('stories_remove_photo')),
             ),
           ] else
             OutlinedButton.icon(
               key: const ValueKey('story-pick-photo'),
               onPressed: _posting ? null : _pickImage,
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: const Text('Add photo'),
+              label: Text(l10n.t('stories_add_photo')),
             ),
           const SizedBox(height: 8),
           Text(
-            'Stories disappear after 24 hours. They’re end-to-end encrypted '
-            'and only visible to people you share them with.',
+            l10n.t('stories_privacy_note'),
             style: TextStyle(color: p.muted, fontSize: 12),
           ),
           if (_error != null) ...[
@@ -148,7 +159,9 @@ class _PostStoryScreenState extends State<PostStoryScreen> {
           AccentButton(
             key: const ValueKey('story-post'),
             palette: p,
-            label: _posting ? 'Posting…' : 'Post story',
+            label: _posting
+                ? l10n.t('stories_posting')
+                : l10n.t('stories_post_button'),
             icon: Icons.send_rounded,
             onPressed: _posting ? null : _post,
           ),

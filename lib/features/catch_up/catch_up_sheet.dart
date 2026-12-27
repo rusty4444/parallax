@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'catch_up.dart';
 
 /// Shows an on-device catch-up summary as a scrollable sheet.
@@ -45,6 +46,7 @@ class CatchUpSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = palette;
     final s = summary;
     return ListView(
@@ -57,7 +59,7 @@ class CatchUpSheet extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Catch up · $roomName',
+                l10n.t('catch_up_sheet_title', {'room': roomName}),
                 style: TextStyle(
                   color: p.foreground,
                   fontSize: 18,
@@ -69,33 +71,62 @@ class CatchUpSheet extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Summarised on your device. Nothing was sent to a server.',
+          l10n.t('catch_up_privacy_note'),
           style: TextStyle(color: p.muted, fontSize: 12),
         ),
         const SizedBox(height: 16),
         Text(
-          '${s.messageCount} unread messages from ${s.senderCount} '
-          '${s.senderCount == 1 ? 'person' : 'people'}.',
+          l10n.t('catch_up_summary_counts', {
+            'messages': s.messageCount,
+            'senders': s.senderCount,
+          }),
           style: TextStyle(color: p.foreground, fontWeight: FontWeight.w600),
         ),
         if (s.topSenders.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
-            'Most active: ${s.topSenders.map((e) => '${e.$1} (${e.$2})').join(', ')}',
+            l10n.t('catch_up_most_active', {
+              'senders': s.topSenders
+                  .map((e) => '${e.$1} (${e.$2})')
+                  .join(', '),
+            }),
             style: TextStyle(color: p.muted, fontSize: 13),
           ),
         ],
         if (s.mediaCount > 0 || s.linkCount > 0) ...[
           const SizedBox(height: 8),
           Text(
-            '${s.mediaCount} media · ${s.linkCount} links shared',
+            l10n.t('catch_up_media_and_links', {
+              'media': s.mediaCount,
+              'links': s.linkCount,
+            }),
             style: TextStyle(color: p.muted, fontSize: 13),
           ),
         ],
-        _section(p, 'Mentioned you', Icons.alternate_email_rounded, s.mentions),
-        _section(p, 'Questions', Icons.help_outline_rounded, s.questions),
-        _section(p, 'Active threads', Icons.forum_outlined, s.threads),
-        _section(p, 'Polls', Icons.poll_outlined, s.polls),
+        _section(
+          p,
+          l10n.t('catch_up_section_mentions'),
+          Icons.alternate_email_rounded,
+          s.mentions,
+        ),
+        _section(
+          p,
+          l10n.t('catch_up_section_questions'),
+          Icons.help_outline_rounded,
+          s.questions,
+        ),
+        _section(
+          p,
+          l10n.t('catch_up_section_threads'),
+          Icons.forum_outlined,
+          s.threads,
+        ),
+        _section(
+          p,
+          l10n.t('catch_up_section_polls'),
+          Icons.poll_outlined,
+          s.polls,
+        ),
         if (s.mentions.isEmpty &&
             s.questions.isEmpty &&
             s.threads.isEmpty &&
@@ -103,7 +134,7 @@ class CatchUpSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: Text(
-              'No mentions, questions or polls — just conversation.',
+              l10n.t('catch_up_empty_highlights'),
               style: TextStyle(color: p.muted),
             ),
           ),
@@ -127,11 +158,13 @@ class CatchUpSheet extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: p.secondary),
               const SizedBox(width: 6),
-              Text(
-                title,
-                style: TextStyle(
-                  color: p.foreground,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: p.foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

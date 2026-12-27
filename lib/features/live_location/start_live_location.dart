@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'live_location_features.dart';
 import 'live_location_format.dart';
@@ -8,16 +9,14 @@ import 'live_location_model.dart';
 import 'position_source.dart';
 
 /// Element X disclaimer shown before sharing.
-const liveLocationDisclaimer =
-    'Your live location history will be stored in the room and visible to '
-    'members after the session ends.';
+String get liveLocationDisclaimer =>
+    ParallaxLocalizations.current.t('live_loc_disclaimer');
 
-const liveLocationBackgroundNote =
-    'Parallax keeps sharing while it is in the background and shows a '
-    'notification until you stop or the time runs out.';
+String get liveLocationBackgroundNote =>
+    ParallaxLocalizations.current.t('live_loc_background_note');
 
-const liveLocationNoPermission =
-    'You do not have permissions to share your live location in this room';
+String get liveLocationNoPermission =>
+    ParallaxLocalizations.current.t('live_loc_no_permission');
 
 /// "Share live location": checks the room's power levels, offers 15 minutes
 /// / 1 hour / 8 hours, then asks for location access (prompting only now,
@@ -30,9 +29,10 @@ Future<bool> startLiveLocationFlow(
   required AppPalette palette,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = ParallaxLocalizations.of(context);
   if (!features.canShareIn(roomId)) {
     messenger?.showSnackBar(
-      const SnackBar(content: Text(liveLocationNoPermission)),
+      SnackBar(content: Text(l10n.t('live_loc_no_permission'))),
     );
     return false;
   }
@@ -48,12 +48,7 @@ Future<bool> startLiveLocationFlow(
     await features.startSharing(roomId, duration.duration);
   } catch (_) {
     messenger?.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Couldn’t start sharing your live location. Check your '
-          'connection and try again.',
-        ),
-      ),
+      SnackBar(content: Text(l10n.t('live_loc_start_error'))),
     );
     return false;
   }
@@ -66,43 +61,44 @@ Future<void> explainLocationAccess(
   LocationAccess access,
   LivePositionSource positions,
 ) async {
+  final l10n = ParallaxLocalizations.of(context);
   final (message, settings) = switch (access) {
     LocationAccess.serviceDisabled => (
-      'Please enable your GPS to access location-based features.',
+      l10n.t('live_loc_gps_disabled'),
       positions.openLocationSettings,
     ),
     LocationAccess.deniedForever => (
-      'Parallax does not have permission to access your location. '
-          'You can enable access in Settings.',
+      l10n.t('live_loc_permission_denied_forever'),
       positions.openAppSettings,
     ),
-    LocationAccess.denied => (
-      'Parallax needs access to your location to share it live. '
-          'Allow location access when asked, then try again.',
-      null,
-    ),
-    LocationAccess.unavailable || LocationAccess.granted => (
-      'Parallax could not access your location. Please try again later.',
-      null,
-    ),
+    LocationAccess.denied => (l10n.t('live_loc_permission_denied'), null),
+    LocationAccess.unavailable ||
+    LocationAccess.granted => (l10n.t('live_loc_permission_unavailable'), null),
   };
   final open = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Live location'),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(settings == null ? 'OK' : 'Cancel'),
-        ),
-        if (settings != null)
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Open settings'),
+    builder: (dialogContext) {
+      final dialogL10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(dialogL10n.t('live_loc_title')),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              settings == null
+                  ? dialogL10n.t('common_ok')
+                  : dialogL10n.t('common_cancel'),
+            ),
           ),
-      ],
-    ),
+          if (settings != null)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('live_loc_open_settings')),
+            ),
+        ],
+      );
+    },
   );
   if (open == true && settings != null) await settings();
 }
@@ -133,6 +129,7 @@ class _DurationSheetState extends State<_DurationSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final now = DateTime.now();
     final use24 = use24HourOf(context);
     return SafeArea(
@@ -142,10 +139,10 @@ class _DurationSheetState extends State<_DurationSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Eyebrow('Live location', palette: p),
+            Eyebrow(l10n.t('live_loc_title'), palette: p),
             const SizedBox(height: 6),
             Text(
-              'Share live location',
+              l10n.t('live_loc_share_action'),
               style: TextStyle(
                 color: p.foreground,
                 fontSize: 20,
@@ -154,7 +151,7 @@ class _DurationSheetState extends State<_DurationSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Choose how long to share your live location.',
+              l10n.t('live_loc_choose_duration'),
               style: TextStyle(color: p.muted, fontSize: 13),
             ),
             const SizedBox(height: 8),
@@ -170,29 +167,36 @@ class _DurationSheetState extends State<_DurationSheet> {
                   color: option == _selected ? p.accent : p.muted,
                 ),
                 title: Text(
-                  option.label,
+                  option.labelOf(l10n),
                   style: TextStyle(color: p.foreground),
                 ),
                 subtitle: Text(
-                  'Until ${formatEndTime(now.add(option.duration), now, use24Hour: use24)}',
+                  l10n.t('live_loc_until_time', {
+                    'time': formatEndTime(
+                      now.add(option.duration),
+                      now,
+                      use24Hour: use24,
+                      l10n: l10n,
+                    ),
+                  }),
                   style: TextStyle(color: p.muted, fontSize: 12),
                 ),
                 onTap: () => setState(() => _selected = option),
               ),
             const SizedBox(height: 8),
             Text(
-              liveLocationDisclaimer,
+              l10n.t('live_loc_disclaimer'),
               style: TextStyle(color: p.muted, fontSize: 12),
             ),
             const SizedBox(height: 6),
             Text(
-              liveLocationBackgroundNote,
+              l10n.t('live_loc_background_note'),
               style: TextStyle(color: p.muted, fontSize: 12),
             ),
             const SizedBox(height: 14),
             AccentButton(
               palette: p,
-              label: 'Share live location',
+              label: l10n.t('live_loc_share_action'),
               icon: Icons.share_location_rounded,
               onPressed: () => Navigator.pop(context, _selected),
             ),

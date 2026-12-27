@@ -15,6 +15,7 @@ import 'dart:math';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'notification_content.dart';
 import 'notification_model.dart';
 
@@ -405,7 +406,7 @@ NotificationLine? ownReplyLine({
   return NotificationLine(
     eventId: 'reply-${now.microsecondsSinceEpoch}',
     senderId: userId,
-    senderName: 'Me',
+    senderName: ParallaxLocalizations.current.t('notifs_me'),
     text: body,
     timestamp: now,
     fromMe: true,
