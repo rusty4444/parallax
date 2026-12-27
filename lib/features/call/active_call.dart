@@ -6,7 +6,21 @@ import 'package:flutter/foundation.dart';
 abstract final class ActiveCall {
   static final roomId = ValueNotifier<String?>(null);
 
+  /// Room currently ringing in the foreground overlay (suppresses duplicate
+  /// local notifications for the same ring while the app is resumed).
+  static final ringingRoomId = ValueNotifier<String?>(null);
+
   static bool get inCall => roomId.value != null;
+
+  static bool isRinging(String room) => ringingRoomId.value == room;
+
+  static void startRinging(String room) {
+    ringingRoomId.value = room;
+  }
+
+  static void stopRinging(String room) {
+    if (ringingRoomId.value == room) ringingRoomId.value = null;
+  }
 
   /// Claims the active call slot. Returns false when another call holds it.
   static bool enter(String room) {

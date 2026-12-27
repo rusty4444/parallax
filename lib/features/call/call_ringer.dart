@@ -5,6 +5,9 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 
+/// How the in-app ringer should alert, after checking system ringer/DND mode.
+enum RingAlertMode { ring, vibrateOnly, silent }
+
 /// Plays the in-app ring while an incoming call is on screen.
 abstract interface class CallRinger {
   Future<void> start();
@@ -23,13 +26,16 @@ class AudioCallRinger implements CallRinger {
   AudioPlayer? _player;
   Timer? _haptics;
   bool _ringing = false;
+  RingAlertMode mode = RingAlertMode.ring;
 
   @override
   Future<void> start() async {
     if (_ringing) return;
     _ringing = true;
+    if (mode == RingAlertMode.silent) return;
     _haptics = Timer.periodic(_cycle, (_) => _vibrate());
     _vibrate();
+    if (mode == RingAlertMode.vibrateOnly) return;
     try {
       final player = AudioPlayer();
       _player = player;

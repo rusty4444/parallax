@@ -4,6 +4,8 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'widget_capabilities.dart';
+
 /// Default membership lifetime when an event omits `expires` (4 hours, as
 /// matrix-js-sdk's DEFAULT_EXPIRE_DURATION).
 const defaultCallMembershipLifetime = Duration(hours: 4);
@@ -178,6 +180,18 @@ RoomCallSummary summariseRoomCall(
     audioOnly: audioOnly,
     nextExpiry: nextExpiry,
   );
+}
+
+/// Whether [type] and [content] represent a ringing call notification
+/// (MSC4075 `m.rtc.notification` / `org.matrix.msc4075.rtc.notification` or
+/// `m.call.notify` / `org.matrix.msc4075.call.notify`).
+bool isRingNotificationEvent(String type, Map<String, Object?> content) {
+  if (!allCallNotifyTypes.contains(type)) return false;
+  if (rtcNotificationTypes.contains(type)) {
+    return content['notification_type'] == 'ring';
+  }
+  return content['notify_type'] == 'ring' ||
+      content['notification_type'] == 'ring';
 }
 
 /// MSC4075 ring timing: the notification is live from its (sanity-checked)

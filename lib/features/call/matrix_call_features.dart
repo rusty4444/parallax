@@ -13,7 +13,9 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../client_caches.dart';
 import '../../room_events.dart';
+import '../chat_lock/chat_lock_store.dart';
 import 'call_features.dart';
 import 'call_memberships.dart';
 import 'call_settings_store.dart';
@@ -80,6 +82,10 @@ class MatrixCallFeatures implements CallFeatures {
     onListen: _bind,
     onCancel: _maybeUnbind,
   );
+  late final _declines = StreamController<(String, String)>.broadcast(
+    onListen: _bind,
+    onCancel: _maybeUnbind,
+  );
   matrix.Client? _boundClient;
   StreamSubscription<Object?>? _stateSubscription;
   StreamSubscription<Object?>? _timelineSubscription;
@@ -90,6 +96,10 @@ class MatrixCallFeatures implements CallFeatures {
 
   @override
   Stream<IncomingCall> get incomingCalls => _rings.stream;
+
+  /// `(roomId, notificationEventId)` pairs declined on another device of this
+  /// user (MSC4310), so this device stops ringing immediately.
+  Stream<(String, String)> get declinedCalls => _declines.stream;
 
   void _bind() {
     if (!_watchingBackend) {
@@ -120,7 +130,9 @@ class MatrixCallFeatures implements CallFeatures {
   }
 
   void _maybeUnbind() {
-    if (_changes.hasListener || _rings.hasListener) return;
+    if (_changes.hasListener || _rings.hasListener || _declines.hasListener) {
+      return;
+    }
     if (_watchingBackend) {
       _watchingBackend = false;
       _backend.removeListener(_rebind);
@@ -133,8 +145,16 @@ class MatrixCallFeatures implements CallFeatures {
   }
 
   void _onTimelineEvent(matrix.Client client, matrix.Event event) {
-    if (!rtcNotificationTypes.contains(event.type) ||
-        !_access.isSessionCurrent(client)) {
+    if (!_access.isSessionCurrent(client)) return;
+    if (rtcDeclineTypes.contains(event.type)) {
+      final relates = event.content['m.relates_to'];
+      final targetEvent = relates is Map ? relates['event_id'] : null;
+      if (targetEvent is String && targetEvent.isNotEmpty) {
+        _declines.add((event.room.id, targetEvent));
+      }
+      return;
+    }
+    if (!allCallNotifyTypes.contains(event.type)) {
       return;
     }
     final ring = incomingCallFromEvent(
@@ -148,6 +168,9 @@ class MatrixCallFeatures implements CallFeatures {
       roomIsDirect: event.room.isDirectChat,
       roomJoined: event.room.membership == matrix.Membership.join,
       roomName: event.room.parallaxName,
+      roomMuted:
+          event.room.pushRuleStateCached == matrix.PushRuleState.dontNotify,
+      roomLocked: ChatLockStore.shared.isLocked(event.room.id),
       senderMember: event.room
           .getState(matrix.EventTypes.RoomMember, event.senderId)
           ?.content,
@@ -287,13 +310,15 @@ IncomingCall? incomingCallFromEvent({
   required bool roomJoined,
   required String roomName,
   required DateTime now,
+  bool roomMuted = false,
+  bool roomLocked = false,
   Map<String, Object?>? senderMember,
 }) {
-  if (!rtcNotificationTypes.contains(type) ||
+  if (!isRingNotificationEvent(type, content) ||
       ownUserId == null ||
       senderId == ownUserId ||
       !roomJoined ||
-      content['notification_type'] != 'ring') {
+      roomMuted) {
     return null;
   }
   final mentions = content['m.mentions'];
@@ -318,8 +343,11 @@ IncomingCall? incomingCallFromEvent({
     senderName: name is String && name.trim().isNotEmpty ? name : senderId,
     roomName: roomName,
     expiresAt: expiresAt,
-    audioOnly: content['m.call.intent'] == 'audio',
+    audioOnly:
+        content['m.call.intent'] == 'audio' ||
+        content['call_intent'] == 'audio',
     senderAvatar: avatar is String ? Uri.tryParse(avatar) : null,
+    isLocked: roomLocked,
   );
 }
 
