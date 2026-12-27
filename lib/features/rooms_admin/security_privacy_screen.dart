@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import '../spaces_admin/manage_authorised_spaces_screen.dart';
 import '../spaces_admin/spaces_admin_features.dart';
@@ -96,7 +97,9 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
         setState(() {
           _details = null;
           _authorised = null;
-          _error = 'Couldn’t load room settings. Check your connection.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_load_room_settings');
         });
       }
     } finally {
@@ -123,7 +126,9 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     final admin = _admin;
     if (admin == null || rule == _details?.joinRule) return;
     await _write(
-      'Couldn’t change who can join.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_change_join_rule'),
       () => admin.setJoinRule(widget.roomId, rule),
     );
   }
@@ -184,14 +189,17 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     final spaces = _spaces;
     if (spaces == null) return;
     await _write(
-      'Couldn’t change who can join.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_change_join_rule'),
       () =>
           spaces.setAuthorisedSpaces(widget.roomId, ids, askToJoin: askToJoin),
     );
   }
 
   String _spaceMembersDescription(
-    RoomDetails details, {
+    RoomDetails details,
+    ParallaxLocalizations l10n, {
     required bool askToJoin,
   }) {
     final authorised = _authorised;
@@ -202,19 +210,26 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
             ...?authorised?.unknown,
           ];
     final single = ids.length == 1
-        ? (authorised?.nameOf(ids.single) ?? 'the authorised space')
+        ? (authorised?.nameOf(ids.single) ??
+              l10n.t('rooms_admin_the_authorised_space'))
         : null;
-    final who = single == null
-        ? 'Anyone in authorised spaces can join'
-        : 'Anyone in $single can join';
-    return askToJoin ? '$who, but everyone else must request access.' : '$who.';
+    if (single == null) {
+      return askToJoin
+          ? l10n.t('rooms_admin_space_members_multi_ask')
+          : l10n.t('rooms_admin_space_members_multi');
+    }
+    return askToJoin
+        ? l10n.t('rooms_admin_space_members_single_ask', {'space': single})
+        : l10n.t('rooms_admin_space_members_single', {'space': single});
   }
 
   Future<void> _setHistory(String visibility) async {
     final admin = _admin;
     if (admin == null || visibility == _details?.historyVisibility) return;
     await _write(
-      'Couldn’t change who can read history.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_change_history'),
       () => admin.setHistoryVisibility(widget.roomId, visibility),
     );
   }
@@ -222,20 +237,18 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
   Future<void> _enableEncryption() async {
     final admin = _admin;
     if (admin == null) return;
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Enable encryption?',
-      message:
-          'Once enabled, encryption for a room cannot be disabled. Message '
-          'history will only be visible for room members since they were '
-          'invited or since they joined the room. No one besides the room '
-          'members will be able to read messages. This may prevent bots and '
-          'bridges from working correctly.',
-      confirm: 'Yes, enable encryption',
+      title: l10n.t('rooms_admin_enable_encryption_title'),
+      message: l10n.t('rooms_admin_enable_encryption_message'),
+      confirm: l10n.t('rooms_admin_yes_enable_encryption'),
     );
     if (!confirmed || !mounted || !_owner.isCurrent) return;
     await _write(
-      'Couldn’t enable encryption.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_enable_encryption'),
       () => admin.enableEncryption(widget.roomId),
     );
   }
@@ -254,7 +267,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     );
     if (localpart == null || !mounted || !_owner.isCurrent) return;
     await _write(
-      'Couldn’t set that address. It may already be taken.',
+      ParallaxLocalizations.of(context).t('rooms_admin_could_not_set_address'),
       () => admin.setRoomAddress(widget.roomId, localpart),
     );
   }
@@ -262,19 +275,19 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
   Future<void> _removeAddress() async {
     final admin = _admin;
     if (admin == null) return;
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Remove address?',
-      message:
-          'People will no longer be able to find or join this room with its '
-          'address. The room will also need an address to stay in the public '
-          'directory.',
-      confirm: 'Remove',
+      title: l10n.t('rooms_admin_remove_address_title'),
+      message: l10n.t('rooms_admin_remove_address_message'),
+      confirm: l10n.t('common_remove'),
       destructive: true,
     );
     if (!confirmed || !mounted || !_owner.isCurrent) return;
     await _write(
-      'Couldn’t remove the address.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_remove_address'),
       () => admin.setRoomAddress(widget.roomId, null),
     );
   }
@@ -283,18 +296,21 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     final admin = _admin;
     if (admin == null) return;
     await _write(
-      'Couldn’t change the directory listing.',
+      ParallaxLocalizations.of(
+        context,
+      ).t('rooms_admin_could_not_change_directory'),
       () => admin.setPublishedInDirectory(widget.roomId, published),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final details = _details;
     return AdminPage(
       palette: p,
-      title: 'Security & privacy',
+      title: l10n.t('rooms_admin_security_and_privacy'),
       busy: _loading || _busy,
       body: details == null
           ? (_loading
@@ -302,13 +318,13 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'Settings unavailable',
+                    title: l10n.t('rooms_admin_settings_unavailable'),
                     message: _error,
                     onRetry: _load,
                   ))
           : ListView(
               padding: const EdgeInsets.only(bottom: 28),
-              children: _sections(details, !_busy && !_loading),
+              children: _sections(details, !_busy && !_loading, l10n),
             ),
     );
   }
@@ -330,7 +346,11 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     );
   }
 
-  List<Widget> _sections(RoomDetails details, bool idle) {
+  List<Widget> _sections(
+    RoomDetails details,
+    bool idle,
+    ParallaxLocalizations l10n,
+  ) {
     final p = widget.palette;
     final rule = details.joinRule == 'private' ? 'invite' : details.joinRule;
     final spaceMembers =
@@ -352,7 +372,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
       if (details.canChangeJoinRule)
         AdminSection(
           palette: p,
-          title: 'Access',
+          title: l10n.t('rooms_admin_access'),
           children: [
             RadioGroup<String>(
               groupValue: rule,
@@ -368,42 +388,42 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                 children: [
                   _radio(
                     value: 'invite',
-                    title: 'Invite only',
-                    subtitle: 'Only invited people can join.',
+                    title: l10n.t('rooms_admin_access_invite_only'),
+                    subtitle: l10n.t('rooms_admin_access_invite_only_desc'),
                     enabled: idle,
                   ),
                   if (showRestricted)
                     _radio(
                       value: 'restricted',
-                      title: 'Space members',
+                      title: l10n.t('rooms_admin_access_space_members'),
                       subtitle: _spaceMembersDescription(
                         details,
+                        l10n,
                         askToJoin: false,
                       ),
                       enabled: idle && spaceOptions,
                     ),
                   _radio(
                     value: 'knock',
-                    title: 'Ask to join',
+                    title: l10n.t('rooms_admin_access_ask_to_join'),
                     subtitle: details.supportsKnock
-                        ? 'Everyone must request access.'
-                        : 'Needs a newer room version.',
+                        ? l10n.t('rooms_admin_access_ask_everyone_desc')
+                        : l10n.t('rooms_admin_needs_newer_room_version'),
                     enabled: idle && details.supportsKnock,
                   ),
                   _radio(
                     value: 'public',
-                    title: 'Anyone',
-                    subtitle:
-                        'Anyone can join, including people outside your '
-                        'organisation.',
+                    title: l10n.t('rooms_admin_access_anyone'),
+                    subtitle: l10n.t('rooms_admin_access_public_desc'),
                     enabled: idle,
                   ),
                   if (showKnockRestricted)
                     _radio(
                       value: 'knock_restricted',
-                      title: 'Ask to join (space members join directly)',
+                      title: l10n.t('rooms_admin_access_ask_space_members'),
                       subtitle: _spaceMembersDescription(
                         details,
+                        l10n,
                         askToJoin: true,
                       ),
                       enabled: idle && spaceOptions,
@@ -415,10 +435,10 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
               AdminTile(
                 palette: p,
                 icon: Icons.workspaces_outline,
-                title: 'Manage spaces',
-                subtitle: details.allowedRoomIds.length == 1
-                    ? '1 authorised space'
-                    : '${details.allowedRoomIds.length} authorised spaces',
+                title: l10n.t('rooms_admin_manage_spaces'),
+                subtitle: l10n.t('rooms_admin_authorised_spaces_count', {
+                  'count': details.allowedRoomIds.length,
+                }),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: idle ? _manageSpaces : null,
               ),
@@ -427,22 +447,23 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
       if (showVisibility && details.canChangeAddress)
         AdminSection(
           palette: p,
-          title: 'Visibility',
-          footer:
-              'Addresses are a way to find and access rooms. You’ll need an '
-              'address in order to make it visible in the public directory.',
+          title: l10n.t('rooms_admin_visibility'),
+          footer: l10n.t('rooms_admin_visibility_footer'),
           children: [
             AdminTile(
               palette: p,
               icon: Icons.alternate_email_rounded,
-              title: details.canonicalAlias ?? 'Add address',
+              title:
+                  details.canonicalAlias ?? l10n.t('rooms_admin_add_address'),
               subtitle: details.canonicalAlias == null
-                  ? 'e.g. #room-name:${server ?? 'example.org'}'
-                  : 'Room address',
+                  ? l10n.t('rooms_admin_address_example_server', {
+                      'server': server ?? 'example.org',
+                    })
+                  : l10n.t('rooms_admin_room_address'),
               trailing: details.canonicalAlias == null
                   ? const Icon(Icons.add_rounded)
                   : IconButton(
-                      tooltip: 'Remove address',
+                      tooltip: l10n.t('rooms_admin_remove_address'),
                       onPressed: idle ? _removeAddress : null,
                       icon: const Icon(Icons.delete_outline_rounded),
                     ),
@@ -450,13 +471,13 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
             ),
             SwitchListTile(
               title: Text(
-                'Visible in public directory',
+                l10n.t('rooms_admin_visible_in_public_directory'),
                 style: TextStyle(color: p.foreground),
               ),
               subtitle: Text(
                 _published == null
-                    ? 'Couldn’t check the directory.'
-                    : 'Allow to be found by searching the public directory.',
+                    ? l10n.t('rooms_admin_could_not_check_directory')
+                    : l10n.t('rooms_admin_visible_in_public_directory_desc'),
                 style: TextStyle(color: p.muted),
               ),
               value: _published ?? false,
@@ -473,12 +494,12 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
           (details.encrypted || details.canEnableEncryption))
         AdminSection(
           palette: p,
-          title: 'Encryption',
-          footer: 'Once enabled, encryption cannot be disabled.',
+          title: l10n.t('rooms_admin_encryption'),
+          footer: l10n.t('rooms_admin_encryption_footer'),
           children: [
             SwitchListTile(
               title: Text(
-                'Enable end-to-end encryption',
+                l10n.t('rooms_admin_enable_e2ee'),
                 style: TextStyle(color: p.foreground),
               ),
               value: details.encrypted,
@@ -491,8 +512,8 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
       if (details.canChangeHistory && !details.isSpace)
         AdminSection(
           palette: p,
-          title: 'Who can read history',
-          footer: 'Changes won’t affect past messages, only new ones.',
+          title: l10n.t('rooms_admin_who_can_read_history'),
+          footer: l10n.t('rooms_admin_history_footer'),
           children: [
             RadioGroup<String>(
               groupValue: history,
@@ -503,24 +524,24 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                 children: [
                   _radio(
                     value: 'shared',
-                    title: 'Members (full history)',
+                    title: l10n.t('rooms_admin_history_shared'),
                     enabled: idle,
                   ),
                   _radio(
                     value: 'invited',
-                    title: 'Members since invited',
+                    title: l10n.t('rooms_admin_history_invited'),
                     enabled: idle,
                   ),
                   if (history == 'joined')
                     _radio(
                       value: 'joined',
-                      title: 'Members since joining',
+                      title: l10n.t('rooms_admin_history_joined'),
                       enabled: idle,
                     ),
                   if (worldReadableAllowed)
                     _radio(
                       value: 'world_readable',
-                      title: 'Anyone (history is public)',
+                      title: l10n.t('rooms_admin_history_world_readable'),
                       enabled: idle,
                     ),
                 ],
@@ -552,30 +573,33 @@ class _AddressDialogState extends State<_AddressDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final value = _controller.text.trim();
     final valid = isValidAliasLocalpart(value);
     return AlertDialog(
-      title: const Text('Edit address'),
+      title: Text(l10n.t('rooms_admin_edit_address')),
       content: TextField(
         controller: _controller,
         autofocus: true,
         autocorrect: false,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          labelText: 'Address',
+          labelText: l10n.t('rooms_admin_address'),
           prefixText: '#',
           suffixText: ':${widget.server}',
-          errorText: value.isEmpty || valid ? null : 'Not a valid address',
+          errorText: value.isEmpty || valid
+              ? null
+              : l10n.t('rooms_admin_invalid_address'),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('common_cancel')),
         ),
         FilledButton(
           onPressed: valid ? () => Navigator.pop(context, value) : null,
-          child: const Text('Save'),
+          child: Text(l10n.t('common_save')),
         ),
       ],
     );

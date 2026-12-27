@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 import 'invite_people_screen.dart';
@@ -65,7 +66,9 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
       if (mounted && _owner.isCurrent && generation == _generation) {
         setState(() {
           _details = null;
-          _error = 'Couldn’t load people. Check your connection and retry.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_load_people');
         });
       }
     } finally {
@@ -95,7 +98,9 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
     if (sent != null && sent > 0) {
       showAdminMessage(
         context,
-        sent == 1 ? 'Invitation sent.' : '$sent invitations sent.',
+        ParallaxLocalizations.of(
+          context,
+        ).t('rooms_admin_invitations_sent', {'count': sent}),
       );
     }
     await _load();
@@ -141,6 +146,7 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final details = _details;
     final term = _query.text.trim().toLowerCase();
@@ -155,14 +161,14 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
           ];
     return AdminPage(
       palette: p,
-      title: 'People',
+      title: l10n.t('rooms_admin_people'),
       busy: _loading || _busy,
       actions: [
         if (details != null && details.can(RoomAction.invite))
           TextButton.icon(
             onPressed: _busy ? null : _invite,
             icon: const Icon(Icons.person_add_alt_1_outlined),
-            label: const Text('Invite'),
+            label: Text(l10n.t('rooms_admin_invite')),
           ),
       ],
       body: details == null
@@ -171,7 +177,7 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'People unavailable',
+                    title: l10n.t('rooms_admin_people_unavailable'),
                     message: _error,
                     onRetry: _load,
                   ))
@@ -182,9 +188,9 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: TextField(
                     controller: _query,
-                    decoration: const InputDecoration(
-                      labelText: 'Search people',
-                      prefixIcon: Icon(Icons.search_rounded),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('rooms_admin_search_people'),
+                      prefixIcon: const Icon(Icons.search_rounded),
                     ),
                   ),
                 ),
@@ -193,16 +199,25 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                   child: Row(
                     children: [
-                      for (final (status, label) in const [
-                        (RoomMemberStatus.joined, 'Members'),
-                        (RoomMemberStatus.invited, 'Invited'),
-                        (RoomMemberStatus.banned, 'Banned'),
+                      for (final (status, label) in [
+                        (
+                          RoomMemberStatus.joined,
+                          l10n.t('rooms_admin_members'),
+                        ),
+                        (
+                          RoomMemberStatus.invited,
+                          l10n.t('rooms_admin_invited'),
+                        ),
+                        (RoomMemberStatus.banned, l10n.t('rooms_admin_banned')),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
                             label: Text(
-                              '$label (${details.membersWith(status).length})',
+                              l10n.t('rooms_admin_filter_count', {
+                                'label': label,
+                                'count': details.membersWith(status).length,
+                              }),
                             ),
                             selected: _filter == status,
                             onSelected: (_) => setState(() => _filter = status),
@@ -217,22 +232,26 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
                           palette: p,
                           icon: Icons.person_off_outlined,
                           title: term.isNotEmpty
-                              ? 'No results for “${_query.text.trim()}”'
+                              ? l10n.t('rooms_admin_no_results_for_query', {
+                                  'query': _query.text.trim(),
+                                })
                               : switch (_filter) {
-                                  RoomMemberStatus.banned =>
-                                    'There are no banned users.',
-                                  RoomMemberStatus.invited =>
-                                    'No pending invitations.',
-                                  _ => 'No members.',
+                                  RoomMemberStatus.banned => l10n.t(
+                                    'rooms_admin_no_banned_users',
+                                  ),
+                                  RoomMemberStatus.invited => l10n.t(
+                                    'rooms_admin_no_pending_invitations',
+                                  ),
+                                  _ => l10n.t('rooms_admin_no_members'),
                                 },
                           message: term.isNotEmpty
-                              ? 'Check the spelling or try a new search'
+                              ? l10n.t('rooms_admin_check_spelling_or_search')
                               : null,
                         )
                       : ListView.builder(
                           itemCount: visible.length,
                           itemBuilder: (context, index) =>
-                              _tile(details, visible[index]),
+                              _tile(details, visible[index], l10n),
                         ),
                 ),
               ],
@@ -240,7 +259,11 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
     );
   }
 
-  Widget _tile(RoomDetails details, RoomMemberDetails member) {
+  Widget _tile(
+    RoomDetails details,
+    RoomMemberDetails member,
+    ParallaxLocalizations l10n,
+  ) {
     final p = widget.palette;
     final self = member.id == widget.backend.userId;
     final canModerate =
@@ -262,7 +285,9 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
         children: [
           Flexible(
             child: Text(
-              self ? '${member.name} (you)' : member.name,
+              self
+                  ? l10n.t('rooms_admin_member_you', {'name': member.name})
+                  : member.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -277,7 +302,7 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
       ),
       subtitle: Text(
         member.status == RoomMemberStatus.invited
-            ? '${member.id} · Pending'
+            ? l10n.t('rooms_admin_member_id_pending', {'userId': member.id})
             : member.status == RoomMemberStatus.banned && member.reason != null
             ? '${member.id} · ${member.reason}'
             : member.id,
@@ -287,7 +312,9 @@ class _RoomMembersScreenState extends State<RoomMembersScreen> {
       ),
       trailing: canModerate
           ? IconButton(
-              tooltip: 'Moderate ${member.id}',
+              tooltip: l10n.t('rooms_admin_moderate_user_tooltip', {
+                'userId': member.id,
+              }),
               onPressed: _busy ? null : () => _open(member),
               icon: const Icon(Icons.more_vert_rounded),
             )

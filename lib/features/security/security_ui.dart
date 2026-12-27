@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../secure_window.dart';
 import 'security_policy.dart';
 
@@ -104,12 +105,15 @@ class SecurityBullet extends StatelessWidget {
 Future<String?> askRecoveryCredential(
   BuildContext context, {
   SetSecureWindow? setSecureWindow,
-  String title = 'Enter your recovery key',
-  String description =
-      'Make sure nobody can see this screen. If you have a security key or '
-      'security phrase, this will work too.',
-  String action = 'Continue',
+  String? title,
+  String? description,
+  String? action,
 }) async {
+  final l10n = ParallaxLocalizations.of(context);
+  final resolvedTitle = title ?? l10n.t('sec_enter_recovery_key_title');
+  final resolvedDescription =
+      description ?? l10n.t('sec_enter_recovery_key_desc');
+  final resolvedAction = action ?? l10n.t('common_continue');
   final setSecure = setSecureWindow ?? SecureWindow.setEnabled;
   var protected = false;
   try {
@@ -119,9 +123,9 @@ Future<String?> askRecoveryCredential(
     final route = DialogRoute<String>(
       context: context,
       builder: (_) => _RecoveryCredentialDialog(
-        title: title,
-        description: description,
-        action: action,
+        title: resolvedTitle,
+        description: resolvedDescription,
+        action: resolvedAction,
       ),
     );
     final credential = await Navigator.of(context).push(route);
@@ -130,7 +134,13 @@ Future<String?> askRecoveryCredential(
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Screen protection is unavailable.')),
+        SnackBar(
+          content: Text(
+            ParallaxLocalizations.of(
+              context,
+            ).t('sec_screen_protection_unavailable'),
+          ),
+        ),
       );
     }
     return null;
@@ -171,41 +181,44 @@ class _RecoveryCredentialDialogState extends State<_RecoveryCredentialDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(widget.description),
-        const SizedBox(height: 14),
-        TextField(
-          key: const ValueKey('security.recoveryCredential'),
-          controller: _controller,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          enableIMEPersonalizedLearning: false,
-          keyboardType: TextInputType.visiblePassword,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'Recovery key or passphrase',
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.description),
+          const SizedBox(height: 14),
+          TextField(
+            key: const ValueKey('security.recoveryCredential'),
+            controller: _controller,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            keyboardType: TextInputType.visiblePassword,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l10n.t('sec_recovery_key_or_passphrase_label'),
+            ),
           ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: _controller.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _controller.text),
+          child: Text(widget.action),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _controller.text.trim().isEmpty
-            ? null
-            : () => Navigator.pop(context, _controller.text),
-        child: Text(widget.action),
-      ),
-    ],
-  );
+    );
+  }
 }
 
 /// Shows a freshly generated recovery phrase and requires the user to save
@@ -252,6 +265,7 @@ class _RecoveryPhraseConfirmationState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,7 +296,7 @@ class _RecoveryPhraseConfirmationState
                   _update();
                 }
               : null,
-          title: const Text('I saved this phrase outside Parallax'),
+          title: Text(l10n.t('sec_saved_phrase_outside_parallax')),
           controlAffinity: ListTileControlAffinity.leading,
         ),
         TextField(
@@ -293,8 +307,8 @@ class _RecoveryPhraseConfirmationState
           enableSuggestions: false,
           enableIMEPersonalizedLearning: false,
           onChanged: (_) => _update(),
-          decoration: const InputDecoration(
-            labelText: 'Re-enter the phrase to confirm',
+          decoration: InputDecoration(
+            labelText: l10n.t('sec_reenter_phrase_label'),
           ),
         ),
       ],
@@ -325,6 +339,7 @@ class _RecoveryKeyResultState extends State<RecoveryKeyResult> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -334,7 +349,7 @@ class _RecoveryKeyResultState extends State<RecoveryKeyResult> {
           const SizedBox(height: 14),
         ],
         Text(
-          'Recovery key (works instead of the phrase you saved):',
+          l10n.t('sec_recovery_key_instead_of_phrase'),
           style: TextStyle(color: p.muted),
         ),
         const SizedBox(height: 8),
@@ -358,12 +373,12 @@ class _RecoveryKeyResultState extends State<RecoveryKeyResult> {
           contentPadding: EdgeInsets.zero,
           value: _acknowledged,
           onChanged: (value) => setState(() => _acknowledged = value ?? false),
-          title: const Text('I saved my recovery credentials'),
+          title: Text(l10n.t('sec_saved_recovery_credentials')),
           controlAffinity: ListTileControlAffinity.leading,
         ),
         FilledButton(
           onPressed: _acknowledged ? widget.onDone : null,
-          child: const Text('Done'),
+          child: Text(l10n.t('common_done')),
         ),
       ],
     );
@@ -393,8 +408,9 @@ mixin SecureScreenState<T extends StatefulWidget> on State<T> {
       } catch (_) {
         if (mounted) {
           setState(
-            () => secureError =
-                'Screen protection is unavailable, so this step did not start.',
+            () => secureError = ParallaxLocalizations.of(
+              context,
+            ).t('sec_screen_protection_step_blocked'),
           );
         }
       }

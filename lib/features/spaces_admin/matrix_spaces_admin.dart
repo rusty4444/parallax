@@ -5,6 +5,7 @@
 import 'package:matrix/matrix.dart' as matrix;
 
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_creation_request.dart';
 import '../../room_details.dart';
 import '../../room_events.dart';
@@ -243,37 +244,39 @@ class MatrixSpacesAdmin implements SpacesAdminFeatures {
   }) async {
     final name = options.name.trim();
     if (name.isEmpty || name.length > 255) {
-      throw const RoomCreationFailure.notSubmitted(
-        'The name must be between 1 and 255 characters. Try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('spaces_admin_error_name_length'),
       );
     }
     final alias = options.aliasLocalpart?.trim();
     if (options.access.needsAddress &&
         (alias == null || !isValidAliasLocalpart(alias))) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Public and ask-to-join access need a valid address. Check it and '
-        'try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('spaces_admin_error_address_required'),
       );
     }
     final client = _sdk.sdkClient;
     if (client == null ||
         backend.connection == SessionStatus.offline ||
         !client.isLogged()) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Sign in and connect, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('spaces_admin_error_offline'),
       );
     }
     if (encrypted && !client.encryptionEnabled) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Encryption is unavailable. Set up encryption before creating a '
-        'private room, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t(
+          'spaces_admin_error_encryption_unavailable',
+        ),
       );
     }
     Uri? avatar;
     if (options.avatar case final image?) {
       if (image.bytes.length > maxAvatarBytes) {
-        throw const RoomCreationFailure.notSubmitted(
-          'That image is too large for an avatar. Choose a smaller one.',
+        throw RoomCreationFailure.notSubmitted(
+          ParallaxLocalizations.current.t(
+            'spaces_admin_error_avatar_too_large',
+          ),
         );
       }
       try {
@@ -284,13 +287,13 @@ class MatrixSpacesAdmin implements SpacesAdminFeatures {
           contentType: image.mimeType,
         );
       } catch (_) {
-        throw const RoomCreationFailure.notSubmitted(
-          'Couldn’t upload the avatar. Try again or remove it.',
+        throw RoomCreationFailure.notSubmitted(
+          ParallaxLocalizations.current.t('spaces_admin_error_avatar_upload'),
         );
       }
       if (!_sdk.isSessionCurrent(client)) {
-        throw const RoomCreationFailure.notSubmitted(
-          'Your session changed. Try again.',
+        throw RoomCreationFailure.notSubmitted(
+          ParallaxLocalizations.current.t('spaces_admin_error_session_changed'),
         );
       }
     }
@@ -328,8 +331,8 @@ class MatrixSpacesAdmin implements SpacesAdminFeatures {
       SpaceCreationAccess.public,
     };
     if (!allowed.contains(options.access)) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Choose who can join the Space, then try again.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('spaces_admin_error_choose_access'),
       );
     }
     final (:client, :avatar) = await _prepareCreate(options, encrypted: false);
@@ -387,8 +390,8 @@ class MatrixSpacesAdmin implements SpacesAdminFeatures {
     final access = options.access;
     final client = _sdk.sdkClient;
     if (client == null || _joined(client, spaceId) == null) {
-      throw const RoomCreationFailure.notSubmitted(
-        'Join the Space before creating rooms in it.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('spaces_admin_error_join_space_first'),
       );
     }
     // Permission and room-version checks happen before the create POST, so
@@ -396,8 +399,8 @@ class MatrixSpacesAdmin implements SpacesAdminFeatures {
     try {
       await _freshSpace(client, spaceId);
     } catch (_) {
-      throw const RoomCreationFailure.notSubmitted(
-        'You don’t have permission to add rooms to this Space.',
+      throw RoomCreationFailure.notSubmitted(
+        ParallaxLocalizations.current.t('spaces_admin_error_no_add_permission'),
       );
     }
     String? roomVersion;
@@ -413,13 +416,17 @@ class MatrixSpacesAdmin implements SpacesAdminFeatures {
             });
       } on StateError catch (error) {
         if (!_sdk.isSessionCurrent(client)) {
-          throw const RoomCreationFailure.notSubmitted(
-            'Your session changed. Try again.',
+          throw RoomCreationFailure.notSubmitted(
+            ParallaxLocalizations.current.t(
+              'spaces_admin_error_session_changed',
+            ),
           );
         }
         if (error.message.contains('join rule')) {
-          throw const RoomCreationFailure.notSubmitted(
-            'Your server doesn’t support this kind of access. Choose another.',
+          throw RoomCreationFailure.notSubmitted(
+            ParallaxLocalizations.current.t(
+              'spaces_admin_error_access_not_supported',
+            ),
           );
         }
       } catch (_) {

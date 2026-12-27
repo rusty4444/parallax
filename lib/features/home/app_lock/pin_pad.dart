@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import 'app_lock_controller.dart';
 
 /// Four PIN dots and a numeric keypad (no text field, so no keyboard history
@@ -58,9 +59,11 @@ class _PinPadState extends State<PinPad> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     Widget key(String digit) => _PadButton(
       palette: p,
+      keyId: digit,
       semanticLabel: digit,
       onTap: () => _digit(digit),
       child: Text(
@@ -76,7 +79,10 @@ class _PinPadState extends State<PinPad> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
-          label: '${_pin.length} of ${AppLockConfig.pinLength} digits entered',
+          label: l10n.t('home_app_lock_digits_entered', {
+            'entered': _pin.length,
+            'total': AppLockConfig.pinLength,
+          }),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -115,7 +121,8 @@ class _PinPadState extends State<PinPad> {
                 ? const SizedBox(width: 92, height: 76)
                 : _PadButton(
                     palette: p,
-                    semanticLabel: 'Use biometric',
+                    keyId: 'Use biometric',
+                    semanticLabel: l10n.t('home_app_lock_use_biometric'),
                     onTap: widget.onBiometric!,
                     child: Icon(
                       Icons.fingerprint_rounded,
@@ -126,7 +133,8 @@ class _PinPadState extends State<PinPad> {
             key('0'),
             _PadButton(
               palette: p,
-              semanticLabel: 'Delete digit',
+              keyId: 'Delete digit',
+              semanticLabel: l10n.t('home_app_lock_delete_digit'),
               onTap: _backspace,
               child: Icon(Icons.backspace_outlined, color: p.muted),
             ),
@@ -142,11 +150,13 @@ class _PadButton extends StatelessWidget {
     required this.palette,
     required this.onTap,
     required this.child,
+    required this.keyId,
     required this.semanticLabel,
   });
   final AppPalette palette;
   final VoidCallback onTap;
   final Widget child;
+  final String keyId;
   final String semanticLabel;
 
   @override
@@ -160,7 +170,7 @@ class _PadButton extends StatelessWidget {
         color: palette.surface,
         shape: const CircleBorder(),
         child: InkWell(
-          key: ValueKey('pin-key-$semanticLabel'),
+          key: ValueKey('pin-key-$keyId'),
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(width: 76, height: 60, child: Center(child: child)),

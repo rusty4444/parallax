@@ -4,6 +4,7 @@ import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../created_room_wait.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_creation_request.dart';
 import '../../widgets.dart';
 import 'admin_ui.dart';
@@ -159,16 +160,22 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       if (image != null && mounted) setState(() => _avatar = image);
     } catch (_) {
       if (mounted) {
-        showAdminMessage(context, 'Couldn’t use that image. Try another.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_use_image'),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final admin = _admin;
-    final server = admin?.homeserverName ?? 'your server';
+    final server = admin?.homeserverName ?? l10n.t('rooms_admin_your_server');
     final ours = _submitted;
     final pending = _request.active && !(ours && _syncPending);
     final failure = ours ? _request.failure : null;
@@ -177,7 +184,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     final avatar = _avatar;
     return AdminPage(
       palette: p,
-      title: 'New room',
+      title: l10n.t('rooms_admin_new_room'),
       busy: pending || _waiting,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
@@ -191,7 +198,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     onTap: locked ? null : _pickAvatar,
                     child: Semantics(
                       button: true,
-                      label: 'Choose room avatar',
+                      label: l10n.t('rooms_admin_choose_room_avatar'),
                       child: avatar == null
                           ? CircleAvatar(
                               radius: 34,
@@ -222,9 +229,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     enabled: !locked,
                     autofocus: true,
                     maxLength: 255,
-                    decoration: const InputDecoration(
-                      labelText: 'Room name',
-                      hintText: 'Add name…',
+                    decoration: InputDecoration(
+                      labelText: l10n.t('rooms_admin_room_name'),
+                      hintText: l10n.t('rooms_admin_add_name_hint'),
                     ),
                   ),
                 ),
@@ -240,15 +247,15 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 minLines: 1,
                 maxLines: 4,
                 maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Topic (optional)',
-                  hintText: 'Add description…',
+                decoration: InputDecoration(
+                  labelText: l10n.t('rooms_admin_topic_optional'),
+                  hintText: l10n.t('rooms_admin_add_description_hint'),
                 ),
               ),
             ),
           AdminSection(
             palette: p,
-            title: 'Who has access',
+            title: l10n.t('rooms_admin_who_has_access'),
             children: [
               RadioGroup<_Access>(
                 groupValue: _access,
@@ -262,23 +269,20 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     for (final (value, title, subtitle) in [
                       (
                         _Access.private,
-                        'Private',
-                        'Only people invited can join. Messages are '
-                            'end-to-end encrypted.',
+                        l10n.t('rooms_admin_access_private'),
+                        l10n.t('rooms_admin_access_private_desc'),
                       ),
                       if (admin != null)
                         (
                           _Access.askToJoin,
-                          'Ask to join',
-                          'Anyone can ask to join but an administrator or a '
-                              'moderator must accept the request.',
+                          l10n.t('rooms_admin_access_ask_to_join'),
+                          l10n.t('rooms_admin_access_ask_to_join_desc'),
                         ),
                       if (admin != null)
                         (
                           _Access.public,
-                          'Public',
-                          'Anyone can join, including people outside your '
-                              'organisation.',
+                          l10n.t('rooms_admin_access_public'),
+                          l10n.t('rooms_admin_access_public_desc'),
                         ),
                     ])
                       RadioListTile<_Access>(
@@ -300,10 +304,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           ),
           AdminSection(
             palette: p,
-            title: 'Channel',
-            footer:
-                'In a broadcast channel only administrators can post; '
-                'everyone else reads the announcements.',
+            title: l10n.t('rooms_admin_channel'),
+            footer: l10n.t('rooms_admin_broadcast_channel_footer'),
             children: [
               SwitchListTile(
                 key: const ValueKey('create-room-broadcast'),
@@ -312,11 +314,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     ? null
                     : (value) => setState(() => _broadcast = value),
                 title: Text(
-                  'Broadcast channel',
+                  l10n.t('rooms_admin_broadcast_channel'),
                   style: TextStyle(color: p.foreground),
                 ),
                 subtitle: Text(
-                  'Admins post, members read',
+                  l10n.t('rooms_admin_broadcast_channel_subtitle'),
                   style: TextStyle(color: p.muted),
                 ),
                 secondary: Icon(Icons.campaign_outlined, color: p.secondary),
@@ -328,11 +330,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     ? null
                     : (value) => setState(() => _voiceRoom = value),
                 title: Text(
-                  'Voice room',
+                  l10n.t('rooms_admin_voice_room'),
                   style: TextStyle(color: p.foreground),
                 ),
                 subtitle: Text(
-                  'Drop-in audio anyone can join',
+                  l10n.t('rooms_admin_voice_room_subtitle'),
                   style: TextStyle(color: p.muted),
                 ),
                 secondary: Icon(Icons.graphic_eq_rounded, color: p.secondary),
@@ -342,11 +344,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           if (_public)
             AdminSection(
               palette: p,
-              title: 'Address',
-              footer:
-                  'You’ll need an address in order to make it visible in the '
-                  'public directory. Public rooms are not end-to-end '
-                  'encrypted.',
+              title: l10n.t('rooms_admin_address'),
+              footer: l10n.t('rooms_admin_public_address_footer'),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
@@ -356,14 +355,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     autocorrect: false,
                     onChanged: (_) => _addressEdited = true,
                     decoration: InputDecoration(
-                      labelText: 'Room address',
+                      labelText: l10n.t('rooms_admin_room_address'),
                       prefixText: '#',
                       suffixText: ':$server',
                       errorText:
                           _address.text.isEmpty ||
                               isValidAliasLocalpart(_address.text.trim())
                           ? null
-                          : 'Not a valid address',
+                          : l10n.t('rooms_admin_invalid_address'),
                     ),
                   ),
                 ),
@@ -371,41 +370,42 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
             ),
           if (failure != null)
             _notice(
-              'Room not created',
+              l10n.t('rooms_admin_room_not_created'),
               failure.message,
               Icons.error_outline_rounded,
             ),
           if (uncertain)
             _notice(
-              'Room creation not confirmed',
-              'The request may already have reached your server. Check your '
-                  'rooms before trying again.',
+              l10n.t('rooms_admin_room_creation_not_confirmed'),
+              l10n.t('rooms_admin_room_creation_uncertain_desc'),
               Icons.hourglass_bottom_rounded,
             ),
           if (_syncPending)
             _notice(
-              'Room created',
-              'Sync is not ready yet. Check again in a moment.',
+              l10n.t('rooms_admin_room_created'),
+              l10n.t('rooms_admin_sync_not_ready'),
               Icons.sync_rounded,
               action: TextButton(
                 onPressed: () {
                   final id = _request.roomId;
                   if (id != null) _afterCreate(id);
                 },
-                child: const Text('Check again'),
+                child: Text(l10n.t('common_check_again')),
               ),
             ),
           if (_request.active && !ours)
             _notice(
-              'A room is still being created',
-              'Wait for the previous request to finish.',
+              l10n.t('rooms_admin_room_still_creating'),
+              l10n.t('rooms_admin_wait_previous_request'),
               Icons.hourglass_bottom_rounded,
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: AccentButton(
               palette: p,
-              label: _waiting ? 'Creating…' : 'Create room',
+              label: _waiting
+                  ? l10n.t('rooms_admin_creating')
+                  : l10n.t('rooms_admin_create_room'),
               icon: Icons.check_rounded,
               onPressed: _valid && !locked ? _create : null,
             ),

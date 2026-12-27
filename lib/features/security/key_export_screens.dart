@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'key_export_features.dart';
 import 'security_ui.dart';
@@ -38,65 +39,73 @@ bool _alphanumeric(int r) =>
 
 /// User-facing text for a failed export or import.
 String keyTransferErrorText(Object error, {required bool importing}) {
+  final l10n = ParallaxLocalizations.current;
   if (error is KeyTransferException) {
     switch (error.failure) {
       case KeyTransferFailure.file:
         return switch (error.format) {
-          KeyExportError.badPassphrase =>
-            'Couldn’t decrypt this file. Check the passphrase and try again. '
-                'If it’s right, the file may have been changed.',
-          KeyExportError.notKeyFile =>
-            'This isn’t a room key file. Choose a file exported from '
-                'Parallax, Element or another Matrix app.',
-          KeyExportError.damaged => 'This key file is incomplete or damaged.',
+          KeyExportError.badPassphrase => l10n.t(
+            'sec_key_error_bad_passphrase',
+          ),
+          KeyExportError.notKeyFile => l10n.t('sec_key_error_not_key_file'),
+          KeyExportError.damaged => l10n.t('sec_key_error_damaged'),
           KeyExportError.unsupportedVersion ||
-          KeyExportError.unsupportedRounds =>
-            'This key file uses a format Parallax doesn’t support.',
-          KeyExportError.invalidContent =>
-            'The file was decrypted, but it doesn’t contain room keys.',
-          KeyExportError.tooLarge => 'This file is too large to be a key file.',
-          null => 'Couldn’t read this key file.',
+          KeyExportError.unsupportedRounds => l10n.t(
+            'sec_key_error_unsupported',
+          ),
+          KeyExportError.invalidContent => l10n.t(
+            'sec_key_error_invalid_content',
+          ),
+          KeyExportError.tooLarge => l10n.t('sec_key_error_too_large'),
+          null => l10n.t('sec_key_error_unreadable'),
         };
       case KeyTransferFailure.noKeys:
-        return 'There are no room keys on this device to export yet.';
+        return l10n.t('sec_key_error_no_keys');
       case KeyTransferFailure.sessionChanged:
         return importing
-            ? 'You signed out or switched accounts, so the import stopped. '
-                  '${_keysKept(error)}'
-            : 'You signed out or switched accounts, so nothing was exported.';
+            ? l10n.t('sec_key_error_session_changed_import', {
+                'kept': _keysKept(l10n, error),
+              })
+            : l10n.t('sec_key_error_session_changed_export');
       case KeyTransferFailure.unavailable:
-        return 'Encryption is busy or unavailable. Finish any verification '
-            'or key storage change, then try again.';
+        return l10n.t('sec_key_error_unavailable');
       case KeyTransferFailure.interrupted:
-        return 'The import stopped before it finished. ${_keysKept(error)} '
-            'Try again to import the rest.';
+        return l10n.t('sec_key_error_interrupted', {
+          'kept': _keysKept(l10n, error),
+        });
     }
   }
   return importing
-      ? 'Couldn’t import keys from this file.'
-      : 'Couldn’t export your keys. Nothing was saved.';
+      ? l10n.t('sec_key_error_import_generic')
+      : l10n.t('sec_key_error_export_generic');
 }
 
-String _keysKept(KeyTransferException error) => error.imported == 0
-    ? 'No keys were imported.'
-    : '${_count(error.imported)} imported so far are kept.';
+String _keysKept(ParallaxLocalizations l10n, KeyTransferException error) =>
+    l10n.t('sec_keys_kept', {'count': error.imported});
 
-String _count(int n) => '$n ${n == 1 ? 'key' : 'keys'}';
-
-String _progressLabel(KeyTransferProgress? progress) {
+String _progressLabel(
+  ParallaxLocalizations l10n,
+  KeyTransferProgress? progress,
+) {
   final p = progress;
-  if (p == null) return 'Starting…';
+  if (p == null) return l10n.t('sec_progress_starting');
   return switch (p.stage) {
     KeyTransferStage.collecting =>
       p.total == null
-          ? 'Collecting keys…'
-          : 'Collecting keys… ${p.done ?? 0} of ${p.total}',
-    KeyTransferStage.encrypting => 'Encrypting the file…',
-    KeyTransferStage.decrypting => 'Checking the passphrase and decrypting…',
+          ? l10n.t('sec_progress_collecting')
+          : l10n.t('sec_progress_collecting_count', {
+              'done': p.done ?? 0,
+              'total': p.total,
+            }),
+    KeyTransferStage.encrypting => l10n.t('sec_progress_encrypting'),
+    KeyTransferStage.decrypting => l10n.t('sec_progress_decrypting'),
     KeyTransferStage.importing =>
       p.total == null
-          ? 'Importing keys…'
-          : 'Importing keys… ${p.done ?? 0} of ${p.total}',
+          ? l10n.t('sec_progress_importing')
+          : l10n.t('sec_progress_importing_count', {
+              'done': p.done ?? 0,
+              'total': p.total,
+            }),
   };
 }
 
@@ -139,7 +148,10 @@ class _ProgressView extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 10),
-      Text(_progressLabel(progress), style: TextStyle(color: palette.muted)),
+      Text(
+        _progressLabel(ParallaxLocalizations.of(context), progress),
+        style: TextStyle(color: palette.muted),
+      ),
     ],
   );
 }
@@ -159,44 +171,47 @@ class _KeyScreenScaffold extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: Scaffold(
-      body: GlowBackdrop(
-        palette: palette,
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 40),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  tooltip: 'Back',
-                  onPressed: busy ? null : () => Navigator.maybePop(context),
-                  icon: const Icon(Icons.arrow_back_rounded),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return PopScope(
+      canPop: !busy,
+      child: Scaffold(
+        body: GlowBackdrop(
+          palette: palette,
+          child: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 40),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    tooltip: l10n.t('common_back'),
+                    onPressed: busy ? null : () => Navigator.maybePop(context),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Icon(icon, color: palette.secondary, size: 40),
-              const SizedBox(height: 12),
-              Eyebrow('Encryption', palette: palette),
-              const SizedBox(height: 6),
-              Text(
-                title,
-                style: TextStyle(
-                  color: palette.foreground,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 16),
+                Icon(icon, color: palette.secondary, size: 40),
+                const SizedBox(height: 12),
+                Eyebrow(l10n.t('sec_encryption'), palette: palette),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: palette.foreground,
+                    fontSize: 27,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              ...children,
-            ],
+                const SizedBox(height: 14),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 TextField _passphraseField({
@@ -332,12 +347,18 @@ class _KeyExportScreenState extends State<KeyExportScreen>
       setState(() {
         _saved = saved;
         if (!saved) {
-          _error = 'The file wasn’t saved. Choose where to save it to finish.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('sec_key_export_not_saved');
         }
       });
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Couldn’t save the file. Try another place.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('sec_key_export_save_failed'),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -346,6 +367,7 @@ class _KeyExportScreenState extends State<KeyExportScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final error = Theme.of(context).colorScheme.error;
     final file = _file;
@@ -353,7 +375,7 @@ class _KeyExportScreenState extends State<KeyExportScreen>
       palette: p,
       busy: _busy || _saving,
       icon: Icons.file_upload_outlined,
-      title: 'Export room keys',
+      title: l10n.t('sec_export_room_keys'),
       children: [
         if (secureError != null)
           Text(secureError!, style: TextStyle(color: error))
@@ -367,8 +389,12 @@ class _KeyExportScreenState extends State<KeyExportScreen>
               children: [
                 Text(
                   _saved
-                      ? 'Exported ${_count(file.keyCount)}'
-                      : 'Your ${_count(file.keyCount)} are encrypted',
+                      ? l10n.t('sec_exported_keys_count', {
+                          'count': file.keyCount,
+                        })
+                      : l10n.t('sec_encrypted_keys_count', {
+                          'count': file.keyCount,
+                        }),
                   key: const ValueKey('keyExport.result'),
                   style: TextStyle(
                     color: p.foreground,
@@ -379,10 +405,10 @@ class _KeyExportScreenState extends State<KeyExportScreen>
                 const SizedBox(height: 6),
                 Text(
                   _saved
-                      ? 'Saved as $keyExportFileName. Keep the file and its '
-                            'passphrase somewhere safe, and delete the file '
-                            'once you’ve imported it.'
-                      : 'Save the file to finish exporting.',
+                      ? l10n.t('sec_key_export_saved_body', {
+                          'fileName': keyExportFileName,
+                        })
+                      : l10n.t('sec_key_export_save_prompt'),
                   style: TextStyle(color: p.muted, height: 1.4),
                 ),
               ],
@@ -396,24 +422,22 @@ class _KeyExportScreenState extends State<KeyExportScreen>
           if (_saved)
             AccentButton(
               palette: p,
-              label: 'Done',
+              label: l10n.t('common_done'),
               icon: Icons.check_rounded,
               onPressed: () => Navigator.pop(context, true),
             )
           else
             AccentButton(
               palette: p,
-              label: _saving ? 'Saving…' : 'Save file',
+              label: _saving
+                  ? l10n.t('common_saving')
+                  : l10n.t('sec_save_file'),
               icon: Icons.save_alt_rounded,
               onPressed: _saving ? null : _save,
             ),
         ] else ...[
           Text(
-            'This process allows you to export the keys for messages you '
-            'have received in encrypted rooms to a local file. You will then '
-            'be able to import the file into another Matrix client in the '
-            'future, so that client will also be able to decrypt these '
-            'messages.',
+            l10n.t('sec_key_export_intro'),
             style: TextStyle(color: p.foreground, height: 1.4),
           ),
           const SizedBox(height: 14),
@@ -427,11 +451,7 @@ class _KeyExportScreenState extends State<KeyExportScreen>
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'The exported file will allow anyone who can read it to '
-                    'decrypt any encrypted messages that you can see, so be '
-                    'careful to keep it secure. Enter a unique passphrase '
-                    'below; it is only used to encrypt this file, and the '
-                    'same passphrase is needed to import it.',
+                    l10n.t('sec_key_export_warning'),
                     style: TextStyle(color: p.foreground, height: 1.4),
                   ),
                 ),
@@ -442,17 +462,17 @@ class _KeyExportScreenState extends State<KeyExportScreen>
           _passphraseField(
             key: const ValueKey('keyExport.passphrase'),
             controller: _passphrase,
-            label: 'Enter passphrase',
+            label: l10n.t('sec_enter_passphrase'),
             enabled: !_busy,
             onChanged: () => setState(() {}),
             helper: _passphrase.text.isEmpty
                 ? null
                 : switch (_strength) {
-                    PassphraseStrength.weak =>
-                      'Too weak: use a longer passphrase with more variety',
-                    PassphraseStrength.fair =>
-                      'Fair: a longer passphrase is stronger',
-                    PassphraseStrength.strong => 'Strong passphrase',
+                    PassphraseStrength.weak => l10n.t('sec_passphrase_weak'),
+                    PassphraseStrength.fair => l10n.t('sec_passphrase_fair'),
+                    PassphraseStrength.strong => l10n.t(
+                      'sec_passphrase_strong',
+                    ),
                   },
             helperColour: _passphrase.text.isEmpty
                 ? null
@@ -466,11 +486,11 @@ class _KeyExportScreenState extends State<KeyExportScreen>
           _passphraseField(
             key: const ValueKey('keyExport.confirm'),
             controller: _confirm,
-            label: 'Confirm passphrase',
+            label: l10n.t('sec_confirm_passphrase'),
             enabled: !_busy,
             onChanged: () => setState(() {}),
             errorText: _confirm.text.isNotEmpty && !_matches
-                ? 'Passphrases must match'
+                ? l10n.t('sec_passphrases_must_match')
                 : null,
           ),
           if (_busy) ...[
@@ -484,7 +504,7 @@ class _KeyExportScreenState extends State<KeyExportScreen>
           const SizedBox(height: 22),
           AccentButton(
             palette: p,
-            label: _busy ? 'Exporting…' : 'Export',
+            label: _busy ? l10n.t('sec_exporting') : l10n.t('sec_export'),
             icon: Icons.file_upload_outlined,
             onPressed: _canExport ? _export : null,
           ),
@@ -565,7 +585,13 @@ class _KeyImportScreenState extends State<KeyImportScreen>
         );
       }
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn’t open that file.');
+      if (mounted) {
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('sec_could_not_open_file'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -603,6 +629,7 @@ class _KeyImportScreenState extends State<KeyImportScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final error = Theme.of(context).colorScheme.error;
     final result = _result;
@@ -611,7 +638,7 @@ class _KeyImportScreenState extends State<KeyImportScreen>
       palette: p,
       busy: _busy,
       icon: Icons.file_download_outlined,
-      title: 'Import room keys',
+      title: l10n.t('sec_import_room_keys'),
       children: [
         if (secureError != null)
           Text(secureError!, style: TextStyle(color: error))
@@ -624,7 +651,10 @@ class _KeyImportScreenState extends State<KeyImportScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Imported ${result.imported} of ${_count(result.total)}',
+                  l10n.t('sec_imported_keys_count', {
+                    'imported': result.imported,
+                    'total': result.total,
+                  }),
                   key: const ValueKey('keyImport.result'),
                   style: TextStyle(
                     color: p.foreground,
@@ -636,12 +666,9 @@ class _KeyImportScreenState extends State<KeyImportScreen>
                 Text(
                   [
                     if (result.imported < result.total)
-                      'Keys you already had, or that couldn’t be used, were '
-                          'skipped.',
+                      l10n.t('sec_key_import_skipped'),
                     if (result.imported > 0)
-                      'Messages these keys unlock are decrypted as they '
-                          'load. Imported keys are treated like keys shared '
-                          'by another device, not as verified.',
+                      l10n.t('sec_key_import_unlocked_note'),
                   ].join(' '),
                   style: TextStyle(color: p.muted, height: 1.4),
                 ),
@@ -651,22 +678,18 @@ class _KeyImportScreenState extends State<KeyImportScreen>
           const SizedBox(height: 22),
           AccentButton(
             palette: p,
-            label: 'Done',
+            label: l10n.t('common_done'),
             icon: Icons.check_rounded,
             onPressed: () => Navigator.pop(context, true),
           ),
         ] else ...[
           Text(
-            'This process allows you to import encryption keys that you had '
-            'previously exported from another Matrix client. You will then '
-            'be able to decrypt any messages that the other client could '
-            'decrypt.',
+            l10n.t('sec_key_import_intro'),
             style: TextStyle(color: p.foreground, height: 1.4),
           ),
           const SizedBox(height: 8),
           Text(
-            'The export file is protected with a passphrase. Enter the '
-            'passphrase here to decrypt the file.',
+            l10n.t('sec_key_import_passphrase_hint'),
             style: TextStyle(color: p.muted, height: 1.4),
           ),
           const SizedBox(height: 18),
@@ -678,7 +701,7 @@ class _KeyImportScreenState extends State<KeyImportScreen>
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    file?.name ?? 'No file chosen',
+                    file?.name ?? l10n.t('sec_no_file_chosen'),
                     key: const ValueKey('keyImport.fileName'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -690,7 +713,11 @@ class _KeyImportScreenState extends State<KeyImportScreen>
                 ),
                 TextButton(
                   onPressed: _busy || _picking ? null : _pick,
-                  child: Text(file == null ? 'Choose file' : 'Change'),
+                  child: Text(
+                    file == null
+                        ? l10n.t('sec_choose_file')
+                        : l10n.t('sec_change'),
+                  ),
                 ),
               ],
             ),
@@ -699,7 +726,7 @@ class _KeyImportScreenState extends State<KeyImportScreen>
           _passphraseField(
             key: const ValueKey('keyImport.passphrase'),
             controller: _passphrase,
-            label: 'Enter passphrase',
+            label: l10n.t('sec_enter_passphrase'),
             enabled: !_busy,
             onChanged: () => setState(() {}),
           ),
@@ -718,7 +745,7 @@ class _KeyImportScreenState extends State<KeyImportScreen>
           const SizedBox(height: 22),
           AccentButton(
             palette: p,
-            label: _busy ? 'Importing…' : 'Import',
+            label: _busy ? l10n.t('sec_importing') : l10n.t('sec_import'),
             icon: Icons.file_download_outlined,
             onPressed: _canImport ? _import : null,
           ),

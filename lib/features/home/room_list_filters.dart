@@ -1,17 +1,20 @@
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Element X room list filters (`features/home/impl/filters`), plus the
 /// Low priority filter Element X exposes for `m.lowpriority` rooms.
 enum RoomListFilter {
-  unread('Unread'),
-  people('People'),
-  rooms('Rooms'),
-  favourites('Favourites'),
-  lowPriority('Low priority'),
-  invites('Invites');
+  unread('home_filter_unread'),
+  people('home_filter_people'),
+  rooms('rooms'),
+  favourites('home_filter_favourites'),
+  lowPriority('home_filter_low_priority'),
+  invites('home_filter_invites');
 
-  const RoomListFilter(this.label);
-  final String label;
+  const RoomListFilter(this._labelKey);
+  final String _labelKey;
+
+  String get label => ParallaxLocalizations.current.t(_labelKey);
 
   /// Selecting this filter deselects these (Element X incompatibleFilters).
   Set<RoomListFilter> get incompatible => switch (this) {
@@ -128,45 +131,44 @@ bool _roomMatchesQuery(ChatRoom room, String query) {
   Set<RoomListFilter> filters, {
   bool spaceSelected = false,
 }) {
-  const mixedSubtitle =
-      'You can deselect filters in order to see your other chats';
+  final l10n = ParallaxLocalizations.current;
+  final mixedSubtitle = l10n.t('home_empty_deselect_filters');
   if (spaceSelected && filters.isEmpty) {
     return (
-      title: 'No chats in this Space yet',
-      subtitle: 'Chats you join in this Space will appear here.',
+      title: l10n.t('home_empty_space_title'),
+      subtitle: l10n.t('home_empty_space_subtitle'),
     );
   }
   if (filters.isEmpty) return null;
   if (filters.length > 1 || spaceSelected) {
     return (
-      title: 'You don’t have chats for this selection',
+      title: l10n.t('home_empty_selection_title'),
       subtitle: mixedSubtitle,
     );
   }
   return switch (filters.single) {
     RoomListFilter.unread => (
-      title: 'Congrats! You don’t have any unread messages!',
+      title: l10n.t('home_empty_unread_title'),
       subtitle: mixedSubtitle,
     ),
     RoomListFilter.people => (
-      title: 'You don’t have any DMs yet',
+      title: l10n.t('home_empty_people_title'),
       subtitle: mixedSubtitle,
     ),
     RoomListFilter.rooms => (
-      title: 'You’re not in any room yet',
+      title: l10n.t('home_empty_rooms_title'),
       subtitle: mixedSubtitle,
     ),
     RoomListFilter.favourites => (
-      title: 'You don’t have favourite chats yet',
-      subtitle:
-          'You can add a chat to your favourites from its long-press menu.',
+      title: l10n.t('home_empty_favourites_title'),
+      subtitle: l10n.t('home_empty_favourites_subtitle'),
     ),
     RoomListFilter.lowPriority => (
-      title: 'You don’t have any low priority chats yet',
+      title: l10n.t('home_empty_low_priority_title'),
       subtitle: mixedSubtitle,
     ),
     RoomListFilter.invites => (
-      title: 'You don’t have any pending invites',
+      title: l10n.t('home_empty_invites_title'),
       subtitle: mixedSubtitle,
     ),
   };

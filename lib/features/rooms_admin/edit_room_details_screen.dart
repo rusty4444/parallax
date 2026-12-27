@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../room_details.dart';
 import '../../widgets.dart';
@@ -83,7 +84,12 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
       });
     } catch (_) {
       if (mounted) {
-        showAdminMessage(context, 'Couldn’t use that image. Try another.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_use_image'),
+        );
       }
     }
   }
@@ -112,9 +118,9 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         setState(
-          () => _error =
-              'Unable to update room. There was an unknown error and the '
-              'information couldn’t be changed.',
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_unable_to_update_room'),
         );
       }
     } finally {
@@ -124,17 +130,18 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final details = widget.details;
     final avatar = _avatar;
     return AdminPage(
       palette: p,
-      title: 'Edit details',
+      title: l10n.t('rooms_admin_edit_details'),
       busy: _saving,
       actions: [
         TextButton(
           onPressed: _dirty && !_saving ? _save : null,
-          child: const Text('Save'),
+          child: Text(l10n.t('common_save')),
         ),
       ],
       body: ListView(
@@ -176,7 +183,7 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
                     right: -6,
                     bottom: -6,
                     child: PopupMenuButton<String>(
-                      tooltip: 'Change avatar',
+                      tooltip: l10n.t('rooms_admin_change_avatar'),
                       enabled: !_saving,
                       onSelected: (choice) {
                         if (choice == 'pick') {
@@ -189,14 +196,14 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
                         }
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'pick',
-                          child: Text('Choose a photo'),
+                          child: Text(l10n.t('rooms_admin_choose_photo')),
                         ),
                         if (details.avatarUrl != null || avatar != null)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'remove',
-                            child: Text('Remove avatar'),
+                            child: Text(l10n.t('rooms_admin_remove_avatar')),
                           ),
                       ],
                       child: CircleAvatar(
@@ -219,7 +226,9 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
             enabled: details.can(RoomAction.name) && !_saving,
             maxLength: 255,
             decoration: InputDecoration(
-              labelText: details.isSpace ? 'Space name' : 'Room name',
+              labelText: details.isSpace
+                  ? l10n.t('rooms_admin_space_name')
+                  : l10n.t('rooms_admin_room_name'),
             ),
           ),
           const SizedBox(height: 12),
@@ -229,7 +238,7 @@ class _EditRoomDetailsScreenState extends State<EditRoomDetailsScreen> {
             minLines: 2,
             maxLines: 5,
             maxLength: 1000,
-            decoration: const InputDecoration(labelText: 'Topic'),
+            decoration: InputDecoration(labelText: l10n.t('rooms_admin_topic')),
           ),
           if (_error != null)
             Padding(

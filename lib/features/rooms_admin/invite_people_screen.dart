@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import 'admin_ui.dart';
 import 'user_search.dart';
@@ -83,35 +84,44 @@ class _InvitePeopleScreenState extends State<InvitePeopleScreen>
     if (failed.isEmpty) {
       Navigator.pop(context, sent);
     } else {
+      final l10n = ParallaxLocalizations.of(context);
       setState(
         () => _error = failed.length == 1
-            ? 'Couldn’t invite ${failed.single}. Check the ID and your '
-                  'permissions, then try again.'
-            : 'Couldn’t invite ${failed.length} people. Try again.',
+            ? l10n.t('rooms_admin_could_not_invite_user', {
+                'userId': failed.single,
+              })
+            : l10n.t('rooms_admin_could_not_invite_people', {
+                'count': failed.length,
+              }),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final candidates = searchCandidates;
     final term = searchController.text.trim();
     return AdminPage(
       palette: p,
-      title: 'Invite people',
+      title: l10n.t('rooms_admin_invite_people'),
       busy: _sending || searching,
       onBack: widget.skippable ? () => Navigator.pop(context, 0) : null,
       actions: [
         if (widget.skippable)
           TextButton(
             onPressed: _sending ? null : () => Navigator.pop(context, 0),
-            child: const Text('Skip'),
+            child: Text(l10n.t('common_skip')),
           ),
         FilledButton(
           onPressed: _selected.isEmpty || _sending ? null : _invite,
           child: Text(
-            _selected.isEmpty ? 'Invite' : 'Invite (${_selected.length})',
+            _selected.isEmpty
+                ? l10n.t('rooms_admin_invite')
+                : l10n.t('rooms_admin_invite_count', {
+                    'count': _selected.length,
+                  }),
           ),
         ),
       ],
@@ -138,7 +148,10 @@ class _InvitePeopleScreenState extends State<InvitePeopleScreen>
                       child: InputChip(
                         label: Text(user.name ?? user.id),
                         onDeleted: _sending ? null : () => _toggle(user),
-                        deleteButtonTooltipMessage: 'Remove ${user.id}',
+                        deleteButtonTooltipMessage: l10n.t(
+                          'rooms_admin_remove_user_tooltip',
+                          {'userId': user.id},
+                        ),
                       ),
                     ),
                 ],
@@ -153,7 +166,7 @@ class _InvitePeopleScreenState extends State<InvitePeopleScreen>
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Text(
-                'Preparing invitations… Don’t close the app until finished.',
+                l10n.t('rooms_admin_preparing_invitations'),
                 style: TextStyle(color: p.muted),
               ),
             ),
@@ -165,15 +178,15 @@ class _InvitePeopleScreenState extends State<InvitePeopleScreen>
                     title:
                         searchError ??
                         (term.isEmpty
-                            ? 'Search for people to invite'
+                            ? l10n.t('rooms_admin_search_people_to_invite')
                             : searching
-                            ? 'Searching…'
-                            : 'No people found'),
+                            ? l10n.t('rooms_admin_searching')
+                            : l10n.t('rooms_admin_no_people_found')),
                     message: term.isEmpty || searching
                         ? (directorySearchAvailable
                               ? null
-                              : 'Enter a full Matrix ID, like @alex:example.org.')
-                        : 'Try a full Matrix ID, like @alex:example.org.',
+                              : l10n.t('rooms_admin_enter_full_matrix_id'))
+                        : l10n.t('rooms_admin_try_full_matrix_id'),
                     onRetry: searchError == null
                         ? null
                         : () => queueSearch(term, immediate: true),
@@ -187,7 +200,9 @@ class _InvitePeopleScreenState extends State<InvitePeopleScreen>
                         backend: widget.backend,
                         palette: p,
                         user: user,
-                        subtitle: member ? 'Already a member' : null,
+                        subtitle: member
+                            ? l10n.t('rooms_admin_already_a_member')
+                            : null,
                         onTap: member ? null : () => _toggle(user),
                         trailing: Checkbox(
                           value: member || _selected.containsKey(user.id),

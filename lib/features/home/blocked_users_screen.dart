@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'home_features.dart';
 import 'settings_widgets.dart';
 
@@ -38,20 +39,25 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     if (_unblocking != null || !_owner.isCurrent) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Unblock user'),
-        content: Text('You’ll be able to see all messages from $userId again.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final dialogL10n = ParallaxLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(dialogL10n.t('home_blocked_unblock_title')),
+          content: Text(
+            dialogL10n.t('home_blocked_unblock_body', {'userId': userId}),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Unblock'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(dialogL10n.t('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(dialogL10n.t('home_blocked_unblock')),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || !_owner.isCurrent) return;
     setState(() => _unblocking = userId);
@@ -61,7 +67,11 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t unblock this user.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('home_blocked_unblock_error'),
+            ),
+          ),
         );
       }
     } finally {
@@ -75,24 +85,23 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     return AnimatedBuilder(
       animation: widget.backend,
       builder: (context, _) {
+        final l10n = ParallaxLocalizations.of(context);
         final users = widget.features.blockedUsers
             .where((user) => !_removed.contains(user))
             .toList();
         return SettingsPage(
           palette: p,
-          eyebrow: 'Privacy',
-          title: 'Blocked users',
+          eyebrow: l10n.t('privacy'),
+          title: l10n.t('home_blocked_title'),
           children: [
             SettingsGroup(
               palette: p,
-              footer:
-                  'Blocked users can’t message you and their messages are '
-                  'hidden. Block someone from their profile in a room.',
+              footer: l10n.t('home_blocked_footer'),
               children: [
                 if (users.isEmpty)
-                  const ListTile(
-                    leading: Icon(Icons.block_rounded),
-                    title: Text('You have no blocked users'),
+                  ListTile(
+                    leading: const Icon(Icons.block_rounded),
+                    title: Text(l10n.t('home_blocked_empty')),
                   )
                 else
                   for (final user in users)
@@ -104,7 +113,9 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                             ? null
                             : () => _unblock(user),
                         child: Text(
-                          _unblocking == user ? 'Unblocking…' : 'Unblock',
+                          _unblocking == user
+                              ? l10n.t('home_blocked_unblocking')
+                              : l10n.t('home_blocked_unblock'),
                         ),
                       ),
                     ),

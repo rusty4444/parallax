@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../room_details.dart';
 import '../../widgets.dart';
@@ -17,7 +18,7 @@ class AdminPage extends StatelessWidget {
     required this.body,
     this.actions = const [],
     this.busy = false,
-    this.backTooltip = 'Back',
+    this.backTooltip,
     this.onBack,
   });
   final AppPalette palette;
@@ -25,62 +26,65 @@ class AdminPage extends StatelessWidget {
   final Widget body;
   final List<Widget> actions;
   final bool busy;
-  final String backTooltip;
+  final String? backTooltip;
   final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: GlowBackdrop(
-      palette: palette,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              // On Windows the shell pins the minimise, maximise and close
-              // buttons at the top-right of the window; keep this header's
-              // actions to the left of them.
-              padding: EdgeInsets.fromLTRB(
-                4,
-                4,
-                (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows)
-                    ? 8 + 3 * kDesktopCaptionButtonWidth
-                    : 8,
-                4,
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: backTooltip,
-                    onPressed: onBack ?? () => Navigator.maybePop(context),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  ),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.foreground,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Scaffold(
+      body: GlowBackdrop(
+        palette: palette,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                // On Windows the shell pins the minimise, maximise and close
+                // buttons at the top-right of the window; keep this header's
+                // actions to the left of them.
+                padding: EdgeInsets.fromLTRB(
+                  4,
+                  4,
+                  (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows)
+                      ? 8 + 3 * kDesktopCaptionButtonWidth
+                      : 8,
+                  4,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: backTooltip ?? l10n.t('common_back'),
+                      onPressed: onBack ?? () => Navigator.maybePop(context),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.foreground,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  ...actions,
-                ],
+                    ...actions,
+                  ],
+                ),
               ),
-            ),
-            SizedBox(
-              height: 3,
-              child: busy ? const LinearProgressIndicator() : null,
-            ),
-            Expanded(child: body),
-          ],
+              SizedBox(
+                height: 3,
+                child: busy ? const LinearProgressIndicator() : null,
+              ),
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A rounded card grouping related rows, with an optional eyebrow title and
@@ -266,12 +270,16 @@ class AdminBadge extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: palette.secondary),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: TextStyle(
-            color: palette.foreground,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: palette.foreground,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -327,30 +335,33 @@ Future<bool> confirmAction(
   required String message,
   required String confirm,
   bool destructive = false,
-  String cancel = 'Cancel',
+  String? cancel,
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(cancel),
-        ),
-        FilledButton(
-          style: destructive
-              ? FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFD7263D),
-                  foregroundColor: Colors.white,
-                )
-              : null,
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: Text(confirm),
-        ),
-      ],
-    ),
+    builder: (dialogContext) {
+      final l10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(cancel ?? l10n.t('common_cancel')),
+          ),
+          FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFD7263D),
+                    foregroundColor: Colors.white,
+                  )
+                : null,
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(confirm),
+          ),
+        ],
+      );
+    },
   );
   return result == true;
 }
@@ -362,7 +373,7 @@ Future<String?> askReason(
   required String title,
   required String message,
   required String confirm,
-  String label = 'Reason (optional)',
+  String? label,
   bool destructive = true,
   int maxLength = 500,
 }) => showDialog<String>(
@@ -382,14 +393,14 @@ class _ReasonDialog extends StatefulWidget {
     required this.title,
     required this.message,
     required this.confirm,
-    required this.label,
+    this.label,
     required this.destructive,
     required this.maxLength,
   });
   final String title;
   final String message;
   final String confirm;
-  final String label;
+  final String? label;
   final bool destructive;
   final int maxLength;
 
@@ -407,42 +418,48 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.message),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _reason,
-            maxLength: widget.maxLength,
-            maxLines: 3,
-            minLines: 1,
-            decoration: InputDecoration(labelText: widget.label),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.message),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _reason,
+              maxLength: widget.maxLength,
+              maxLines: 3,
+              minLines: 1,
+              decoration: InputDecoration(
+                labelText:
+                    widget.label ?? l10n.t('rooms_admin_reason_optional'),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        style: widget.destructive
-            ? FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFD7263D),
-                foregroundColor: Colors.white,
-              )
-            : null,
-        onPressed: () => Navigator.pop(context, _reason.text.trim()),
-        child: Text(widget.confirm),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        FilledButton(
+          style: widget.destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFD7263D),
+                  foregroundColor: Colors.white,
+                )
+              : null,
+          onPressed: () => Navigator.pop(context, _reason.text.trim()),
+          child: Text(widget.confirm),
+        ),
+      ],
+    );
+  }
 }
 
 void showAdminMessage(BuildContext context, String message) {
@@ -469,37 +486,43 @@ class AdminPlaceholder extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 42, color: palette.secondary),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: palette.foreground,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (message != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              message!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: palette.muted),
-            ),
-          ],
-          if (onRetry != null) ...[
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 42, color: palette.secondary),
             const SizedBox(height: 12),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: palette.foreground,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (message != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.muted),
+              ),
+            ],
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: onRetry,
+                child: Text(l10n.t('common_retry')),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

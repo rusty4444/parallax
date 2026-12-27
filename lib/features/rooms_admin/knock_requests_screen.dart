@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_features.dart';
@@ -62,7 +63,9 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
       if (mounted && _owner.isCurrent && generation == _generation) {
         setState(() {
           _details = null;
-          _error = 'Couldn’t load requests to join. Check your connection.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_load_knocks');
         });
       }
     } finally {
@@ -90,21 +93,24 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
   }
 
   Future<void> _decline(RoomMemberDetails member, {required bool ban}) async {
+    final l10n = ParallaxLocalizations.of(context);
     final reason = await askReason(
       context,
-      title: ban ? 'Decline and ban from accessing' : 'Decline access',
+      title: ban
+          ? l10n.t('rooms_admin_decline_and_ban_title')
+          : l10n.t('rooms_admin_decline_access_title'),
       message: ban
-          ? 'Are you sure you want to decline and ban ${member.name}? This '
-                'user won’t be able to request access to join this room again.'
-          : 'Are you sure you want to decline ${member.name}’s request to '
-                'join this room?',
-      confirm: ban ? 'Yes, decline and ban' : 'Yes, decline',
+          ? l10n.t('rooms_admin_decline_and_ban_message', {'name': member.name})
+          : l10n.t('rooms_admin_decline_access_message', {'name': member.name}),
+      confirm: ban
+          ? l10n.t('rooms_admin_yes_decline_and_ban')
+          : l10n.t('rooms_admin_yes_decline'),
     );
     if (reason == null || !mounted || !_owner.isCurrent) return;
     await _act(
       ban
-          ? 'We couldn’t decline and ban this request. Try again.'
-          : 'We couldn’t decline this request. Try again.',
+          ? l10n.t('rooms_admin_could_not_decline_and_ban_knock')
+          : l10n.t('rooms_admin_could_not_decline_knock'),
       (admin) => admin.declineKnock(
         widget.roomId,
         member.id,
@@ -115,14 +121,17 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
   }
 
   Future<void> _acceptAll(List<RoomMemberDetails> requests) async {
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: 'Accept all requests',
-      message: 'Are you sure you want to accept all requests to join?',
-      confirm: 'Yes, accept all',
+      title: l10n.t('rooms_admin_accept_all_requests_title'),
+      message: l10n.t('rooms_admin_accept_all_requests_message'),
+      confirm: l10n.t('rooms_admin_yes_accept_all'),
     );
     if (!confirmed || !mounted || !_owner.isCurrent) return;
-    await _act('We couldn’t accept all requests. Try again.', (admin) async {
+    await _act(l10n.t('rooms_admin_could_not_accept_all_knocks'), (
+      admin,
+    ) async {
       Object? failure;
       for (final member in requests) {
         try {
@@ -137,6 +146,7 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final details = _details;
     final requests = details?.knockRequests ?? const <RoomMemberDetails>[];
@@ -144,13 +154,13 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
     final canAccept = details?.can(RoomAction.invite) ?? false;
     return AdminPage(
       palette: p,
-      title: 'Requests to join',
+      title: l10n.t('rooms_admin_requests_to_join'),
       busy: _loading || _busy,
       actions: [
         if (canAccept && requests.length > 1)
           TextButton(
             onPressed: idle ? () => _acceptAll(requests) : null,
-            child: const Text('Accept all'),
+            child: Text(l10n.t('rooms_admin_accept_all')),
           ),
       ],
       body: details == null
@@ -159,7 +169,7 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'Requests unavailable',
+                    title: l10n.t('rooms_admin_requests_unavailable'),
                     message: _error,
                     onRetry: _load,
                   ))
@@ -167,10 +177,8 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
           ? AdminPlaceholder(
               palette: p,
               icon: Icons.front_hand_outlined,
-              title: 'No pending request to join',
-              message:
-                  'When somebody asks to join the room, you’ll be able to '
-                  'see their request here.',
+              title: l10n.t('rooms_admin_no_pending_knocks'),
+              message: l10n.t('rooms_admin_no_pending_knocks_desc'),
             )
           : ListView.builder(
               padding: const EdgeInsets.only(bottom: 24),
@@ -223,28 +231,31 @@ class _KnockRequestsScreenState extends State<KnockRequestsScreen> {
                               onPressed: idle
                                   ? () => _decline(member, ban: true)
                                   : null,
-                              child: const Text('Decline and ban'),
+                              child: Text(
+                                l10n.t('rooms_admin_decline_and_ban'),
+                              ),
                             ),
                           if (details.can(RoomAction.kick, member))
                             OutlinedButton(
                               onPressed: idle
                                   ? () => _decline(member, ban: false)
                                   : null,
-                              child: const Text('Decline'),
+                              child: Text(l10n.t('common_decline')),
                             ),
                           if (canAccept)
                             FilledButton(
                               onPressed: idle
                                   ? () => _act(
-                                      'We couldn’t accept this request. '
-                                      'Try again.',
+                                      l10n.t(
+                                        'rooms_admin_could_not_accept_knock',
+                                      ),
                                       (admin) => admin.acceptKnock(
                                         widget.roomId,
                                         member.id,
                                       ),
                                     )
                                   : null,
-                              child: const Text('Accept'),
+                              child: Text(l10n.t('common_accept')),
                             ),
                         ],
                       ),
@@ -289,7 +300,9 @@ class _KnockRequestsBannerState extends State<KnockRequestsBanner> {
       if (mounted) {
         showAdminMessage(
           context,
-          'We couldn’t accept this request. Would you like to try again?',
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_accept_knock_retry'),
         );
       }
     } finally {
@@ -323,6 +336,7 @@ class _KnockRequestsBannerState extends State<KnockRequestsBanner> {
       if (details == null || !details.canManageKnocks) {
         return const SizedBox.shrink();
       }
+      final l10n = ParallaxLocalizations.of(context);
       final p = widget.palette;
       final single = requests.length == 1 ? requests.single : null;
       return Padding(
@@ -342,8 +356,12 @@ class _KnockRequestsBannerState extends State<KnockRequestsBanner> {
                 Expanded(
                   child: Text(
                     single != null
-                        ? '${single.name} wants to join this room'
-                        : '${requests.length} people want to join this room',
+                        ? l10n.t('rooms_admin_user_wants_to_join', {
+                            'name': single.name,
+                          })
+                        : l10n.t('rooms_admin_people_want_to_join', {
+                            'count': requests.length,
+                          }),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -354,15 +372,19 @@ class _KnockRequestsBannerState extends State<KnockRequestsBanner> {
                 ),
                 TextButton(
                   onPressed: _viewAll,
-                  child: Text(single != null ? 'View' : 'View all'),
+                  child: Text(
+                    single != null
+                        ? l10n.t('rooms_admin_view')
+                        : l10n.t('rooms_admin_view_all'),
+                  ),
                 ),
                 if (single != null && details.can(RoomAction.invite))
                   FilledButton(
                     onPressed: _accepting ? null : () => _accept(single.id),
-                    child: const Text('Accept'),
+                    child: Text(l10n.t('common_accept')),
                   ),
                 IconButton(
-                  tooltip: 'Dismiss',
+                  tooltip: l10n.t('common_dismiss'),
                   onPressed: () => setState(
                     () => _dismissed.addAll(requests.map((m) => m.id)),
                   ),

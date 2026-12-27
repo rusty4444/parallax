@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import 'admin_ui.dart';
 import 'roles_permissions_screen.dart';
@@ -26,24 +27,16 @@ LeaveWarning leaveWarningFor(RoomDetails details, {required bool isDirect}) {
   return LeaveWarning.plain;
 }
 
-String leaveWarningText(LeaveWarning warning) => switch (warning) {
-  LeaveWarning.conversation =>
-    'Are you sure that you want to leave this conversation? This '
-        'conversation is not public and you won’t be able to rejoin without '
-        'an invite.',
-  LeaveWarning.empty =>
-    'Are you sure that you want to leave this room? You’re the only person '
-        'here. If you leave, no one will be able to join in the future, '
-        'including you.',
-  LeaveWarning.lastAdmin =>
-    'You’re the only admin of this room. If you leave, nobody will be able '
-        'to change its settings or moderate it. Promote someone first, or '
-        'leave anyway.',
-  LeaveWarning.private =>
-    'Are you sure that you want to leave this room? This room is not public '
-        'and you won’t be able to rejoin without an invite.',
-  LeaveWarning.plain => 'Are you sure that you want to leave the room?',
-};
+String leaveWarningText(LeaveWarning warning, [ParallaxLocalizations? l10n]) {
+  final t = l10n ?? ParallaxLocalizations.current;
+  return switch (warning) {
+    LeaveWarning.conversation => t.t('rooms_admin_leave_warning_conversation'),
+    LeaveWarning.empty => t.t('rooms_admin_leave_warning_empty'),
+    LeaveWarning.lastAdmin => t.t('rooms_admin_leave_warning_last_admin'),
+    LeaveWarning.private => t.t('rooms_admin_leave_warning_private'),
+    LeaveWarning.plain => t.t('rooms_admin_leave_warning_plain'),
+  };
+}
 
 /// Confirms with the right warning and leaves. Returns true once left.
 Future<bool> leaveRoomFlow(
@@ -56,32 +49,41 @@ Future<bool> leaveRoomFlow(
   final warning = leaveWarningFor(details, isDirect: isDirect);
   final choice = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(isDirect ? 'Leave conversation' : 'Leave room'),
-      content: Text(leaveWarningText(warning)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Cancel'),
+    builder: (dialogContext) {
+      final l10n = ParallaxLocalizations.of(dialogContext);
+      return AlertDialog(
+        title: Text(
+          isDirect
+              ? l10n.t('rooms_admin_leave_conversation')
+              : l10n.t('rooms_admin_leave_room'),
         ),
-        if (warning == LeaveWarning.lastAdmin &&
-            roomsAdminFeaturesOf(backend) != null)
+        content: Text(leaveWarningText(warning, l10n)),
+        actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, 'admins'),
-            child: const Text('Choose admins'),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.t('common_cancel')),
           ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFD7263D),
-            foregroundColor: Colors.white,
+          if (warning == LeaveWarning.lastAdmin &&
+              roomsAdminFeaturesOf(backend) != null)
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, 'admins'),
+              child: Text(l10n.t('rooms_admin_choose_admins')),
+            ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFD7263D),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, 'leave'),
+            child: Text(
+              warning == LeaveWarning.lastAdmin
+                  ? l10n.t('rooms_admin_leave_anyway')
+                  : l10n.t('common_leave'),
+            ),
           ),
-          onPressed: () => Navigator.pop(dialogContext, 'leave'),
-          child: Text(
-            warning == LeaveWarning.lastAdmin ? 'Leave anyway' : 'Leave',
-          ),
-        ),
-      ],
-    ),
+        ],
+      );
+    },
   );
   if (!context.mounted || choice == null) return false;
   if (choice == 'admins') {
@@ -97,13 +99,17 @@ Future<bool> leaveRoomFlow(
     );
     return false;
   }
-  showAdminMessage(context, 'Leaving…');
+  final l10n = ParallaxLocalizations.of(context);
+  showAdminMessage(context, l10n.t('rooms_admin_leaving'));
   try {
     await backend.leaveRoom(details.roomId);
     return true;
   } catch (_) {
     if (context.mounted) {
-      showAdminMessage(context, 'Couldn’t leave this room. Try again.');
+      showAdminMessage(
+        context,
+        ParallaxLocalizations.of(context).t('rooms_admin_could_not_leave_room'),
+      );
     }
     return false;
   }

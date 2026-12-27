@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_features.dart';
 import 'rooms_admin_models.dart';
@@ -52,7 +53,6 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
     final admin = _admin;
     final generation = ++_generation;
     if (admin == null) {
-      setState(() => _error = 'Notification settings are unavailable.');
       return;
     }
     setState(() {
@@ -68,7 +68,9 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
       if (mounted && _owner.isCurrent && generation == _generation) {
         setState(() {
           _settings = null;
-          _error = 'An error occurred while loading notification settings.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_notif_load_error');
         });
       }
     } finally {
@@ -86,11 +88,12 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
       await admin.setNotificationMode(widget.roomId, mode);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
+        final l10n = ParallaxLocalizations.of(context);
         showAdminMessage(
           context,
           mode == null
-              ? 'Failed restoring the default mode, please try again.'
-              : 'Failed setting the mode, please try again.',
+              ? l10n.t('rooms_admin_notif_restore_default_error')
+              : l10n.t('rooms_admin_notif_set_mode_error'),
         );
       }
     } finally {
@@ -101,12 +104,13 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final settings = _settings;
     final idle = !_busy && !_loading;
     return AdminPage(
       palette: p,
-      title: 'Notifications',
+      title: l10n.t('notifications'),
       busy: _loading || _busy,
       body: settings == null
           ? (_loading
@@ -114,8 +118,10 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.notifications_off_outlined,
-                    title: 'Notification settings unavailable',
-                    message: _error,
+                    title: l10n.t('rooms_admin_notif_unavailable_title'),
+                    message: _admin == null
+                        ? l10n.t('rooms_admin_notif_unavailable_desc')
+                        : _error,
                     onRetry: _admin == null ? null : _load,
                   ))
           : ListView(
@@ -123,11 +129,11 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
               children: [
                 AdminSection(
                   palette: p,
-                  footer: 'Turning this on will override your default setting.',
+                  footer: l10n.t('rooms_admin_notif_custom_footer'),
                   children: [
                     SwitchListTile(
                       title: Text(
-                        'Allow custom setting',
+                        l10n.t('rooms_admin_notif_allow_custom'),
                         style: TextStyle(
                           color: p.foreground,
                           fontWeight: FontWeight.w600,
@@ -144,22 +150,20 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
                 if (settings.isDefault)
                   AdminSection(
                     palette: p,
-                    title: 'Default setting',
-                    footer:
-                        'You can change the default in your global '
-                        'notification settings.',
+                    title: l10n.t('rooms_admin_notif_default_setting'),
+                    footer: l10n.t('rooms_admin_notif_default_footer'),
                     children: [
                       AdminTile(
                         palette: p,
                         icon: Icons.notifications_none_rounded,
-                        title: settings.defaultMode.label,
+                        title: settings.defaultMode.labelFor(l10n),
                       ),
                     ],
                   )
                 else
                   AdminSection(
                     palette: p,
-                    title: 'In this room, notify me for',
+                    title: l10n.t('rooms_admin_notif_notify_me_for'),
                     children: [
                       RadioGroup<RoomNotificationMode>(
                         groupValue: settings.customMode,
@@ -173,7 +177,7 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
                                 value: mode,
                                 enabled: idle,
                                 title: Text(
-                                  mode.label,
+                                  mode.labelFor(l10n),
                                   style: TextStyle(color: p.foreground),
                                 ),
                               ),
@@ -189,7 +193,7 @@ class _RoomNotificationsScreenState extends State<RoomNotificationsScreen> {
                       AdminTile(
                         palette: p,
                         icon: Icons.restart_alt_rounded,
-                        title: 'Remove custom setting',
+                        title: l10n.t('rooms_admin_notif_remove_custom'),
                         destructive: true,
                         onTap: idle ? () => _set(null) : null,
                       ),

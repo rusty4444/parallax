@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_avatar.dart';
 import '../../room_details_screen.dart';
 import '../rooms_admin/admin_ui.dart';
@@ -77,7 +78,9 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
       if (_current && generation == _generation) {
         setState(() {
           _graph = null; // Never keep stale permissions after a failure.
-          _error = 'Couldn’t load this space. Check your connection.';
+          _error = ParallaxLocalizations.of(
+            context,
+          ).t('spaces_admin_load_space_error');
         });
       }
     } finally {
@@ -107,14 +110,14 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
     if (_current) await _load();
   }
 
-  String get _spaceName {
+  String _spaceName(ParallaxLocalizations l10n) {
     final details = _graph?.details;
     if (details != null && details.hasName) return details.name;
     return [
           for (final room in widget.backend.rooms)
             if (room.id == widget.spaceId) room.name,
         ].firstOrNull ??
-        'Space';
+        l10n.t('spaces_admin_space_label');
   }
 
   Future<void> _childAction(
@@ -124,12 +127,13 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
   ) async {
     final spaces = _spaces;
     if (spaces == null) return;
+    final l10n = ParallaxLocalizations.of(context);
     final index = graph.children.indexOf(child);
     switch (action) {
       case _ChildAction.suggest:
       case _ChildAction.unsuggest:
         await _run(
-          'Couldn’t update the suggestion. Try again.',
+          l10n.t('spaces_admin_update_suggestion_failed'),
           () => spaces.setChildSuggested(
             widget.spaceId,
             child.roomId,
@@ -139,7 +143,7 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
       case _ChildAction.up:
       case _ChildAction.down:
         await _run(
-          'Couldn’t move the room. Try again.',
+          l10n.t('spaces_admin_move_room_failed'),
           () => spaces.moveChild(
             widget.spaceId,
             child.roomId,
@@ -149,16 +153,17 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
       case _ChildAction.remove:
         final confirmed = await confirmAction(
           context,
-          title: 'Remove ${child.label} from $_spaceName?',
-          message:
-              'Removing a room will not affect the room access. To change '
-              'the access go to Room info › Security & privacy.',
-          confirm: 'Remove',
+          title: l10n.t('spaces_admin_remove_room_confirm_title', {
+            'roomName': child.label,
+            'spaceName': _spaceName(l10n),
+          }),
+          message: l10n.t('spaces_admin_remove_room_confirm_message'),
+          confirm: l10n.t('common_remove'),
           destructive: true,
         );
         if (!confirmed || !_current) return;
         await _run(
-          'Couldn’t remove the room. Try again.',
+          l10n.t('spaces_admin_remove_room_failed'),
           () => spaces.removeChild(widget.spaceId, child.roomId),
         );
     }
@@ -167,16 +172,18 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
+    final spaceName = _spaceName(l10n);
     final graph = _graph;
     final idle = !_busy && !_loading;
     return AdminPage(
       palette: p,
-      title: _spaceName,
+      title: spaceName,
       busy: _loading || _busy,
       actions: [
         if (widget.showSettings && graph != null)
           IconButton(
-            tooltip: 'Space settings',
+            tooltip: l10n.t('spaces_admin_space_settings'),
             onPressed: idle
                 ? () => _push(
                     RoomDetailsScreen(
@@ -189,7 +196,7 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
             icon: const Icon(Icons.settings_outlined),
           ),
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: l10n.t('common_refresh'),
           onPressed: idle ? _load : null,
           icon: const Icon(Icons.refresh_rounded),
         ),
@@ -198,7 +205,7 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
           ? AdminPlaceholder(
               palette: p,
               icon: Icons.workspaces_outline,
-              title: 'Spaces are unavailable for this account.',
+              title: l10n.t('spaces_admin_spaces_unavailable'),
             )
           : graph == null
           ? (_loading
@@ -206,14 +213,14 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
                 : AdminPlaceholder(
                     palette: p,
                     icon: Icons.cloud_off_rounded,
-                    title: 'Space unavailable',
+                    title: l10n.t('spaces_admin_space_unavailable'),
                     message: _error,
                     onRetry: _load,
                   ))
           : ListView(
               padding: const EdgeInsets.only(bottom: 28),
               children: [
-                _header(graph),
+                _header(l10n, spaceName, graph),
                 if (graph.canEditChildren)
                   AdminSection(
                     palette: p,
@@ -221,14 +228,14 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
                       AdminTile(
                         palette: p,
                         icon: Icons.playlist_add_rounded,
-                        title: 'Add existing rooms',
+                        title: l10n.t('spaces_admin_add_existing_rooms'),
                         onTap: idle
                             ? () => _push(
                                 AddRoomsToSpaceScreen(
                                   backend: widget.backend,
                                   palette: p,
                                   spaceId: widget.spaceId,
-                                  spaceName: _spaceName,
+                                  spaceName: spaceName,
                                 ),
                               )
                             : null,
@@ -236,14 +243,14 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
                       AdminTile(
                         palette: p,
                         icon: Icons.add_comment_outlined,
-                        title: 'Create a new room',
+                        title: l10n.t('spaces_admin_create_new_room'),
                         onTap: idle
                             ? () => _push(
                                 CreateSpaceScreen(
                                   backend: widget.backend,
                                   palette: p,
                                   parentSpaceId: widget.spaceId,
-                                  parentSpaceName: _spaceName,
+                                  parentSpaceName: spaceName,
                                 ),
                               )
                             : null,
@@ -255,21 +262,19 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
                     palette: p,
                     icon: Icons.meeting_room_outlined,
                     title: graph.canEditChildren
-                        ? 'Add your first room'
-                        : 'No rooms in this space yet',
+                        ? l10n.t('spaces_admin_add_first_room')
+                        : l10n.t('spaces_admin_no_rooms_in_space'),
                   )
                 else
                   AdminSection(
                     palette: p,
-                    title: 'Rooms',
+                    title: l10n.t('rooms'),
                     footer: graph.canEditChildren
-                        ? 'Suggested rooms are highlighted to space members. '
-                              'Use the menu to reorder or remove rooms.'
-                        : 'Only space admins can add, remove or reorder '
-                              'rooms.',
+                        ? l10n.t('spaces_admin_manage_rooms_admin_footer')
+                        : l10n.t('spaces_admin_manage_rooms_readonly_footer'),
                     children: [
                       for (final child in graph.children)
-                        _childTile(graph, child, idle),
+                        _childTile(l10n, graph, child, idle),
                     ],
                   ),
               ],
@@ -277,7 +282,11 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
     );
   }
 
-  Widget _header(SpaceGraph graph) {
+  Widget _header(
+    ParallaxLocalizations l10n,
+    String spaceName,
+    SpaceGraph graph,
+  ) {
     final p = widget.palette;
     final details = graph.details;
     final rooms = graph.children.length;
@@ -288,7 +297,7 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
           RoomAvatar(
             room: ChatRoom(
               id: widget.spaceId,
-              name: _spaceName,
+              name: spaceName,
               preview: '',
               lastActivity: null,
               avatarUrl: details.avatarUrl,
@@ -304,7 +313,7 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _spaceName,
+                  spaceName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -317,10 +326,10 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
                 Text(
                   [
                     details.canonicalAlias ?? widget.spaceId,
-                    rooms == 1 ? '1 room' : '$rooms rooms',
-                    details.joinedCount == 1
-                        ? '1 member'
-                        : '${details.joinedCount} members',
+                    l10n.t('spaces_admin_room_count', {'count': rooms}),
+                    l10n.t('spaces_admin_member_count', {
+                      'count': details.joinedCount,
+                    }),
                   ].join(' · '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -334,16 +343,21 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
     );
   }
 
-  Widget _childTile(SpaceGraph graph, SpaceChildEntry child, bool idle) {
+  Widget _childTile(
+    ParallaxLocalizations l10n,
+    SpaceGraph graph,
+    SpaceChildEntry child,
+    bool idle,
+  ) {
     final p = widget.palette;
     final index = graph.children.indexOf(child);
     final last = graph.children.length - 1;
     final subtitle = [
-      if (child.suggested) 'Suggested',
-      if (child.isSpace) 'Space',
+      if (child.suggested) l10n.t('spaces_admin_suggested_badge'),
+      if (child.isSpace) l10n.t('spaces_admin_space_label'),
       if (child.members != null)
-        child.members == 1 ? '1 member' : '${child.members} members',
-      if (!child.joined) 'Not joined',
+        l10n.t('spaces_admin_member_count', {'count': child.members}),
+      if (!child.joined) l10n.t('spaces_admin_not_joined_badge'),
     ].join(' · ');
     return ListTile(
       key: ValueKey('space-child-${child.roomId}'),
@@ -371,7 +385,9 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
           : Text(subtitle, style: TextStyle(color: p.muted)),
       trailing: graph.canEditChildren
           ? PopupMenuButton<_ChildAction>(
-              tooltip: 'Options for ${child.label}',
+              tooltip: l10n.t('spaces_admin_options_for_room', {
+                'name': child.label,
+              }),
               enabled: idle,
               onSelected: (action) => _childAction(graph, child, action),
               itemBuilder: (_) => [
@@ -380,22 +396,24 @@ class _ManageSpaceScreenState extends State<ManageSpaceScreen> {
                       ? _ChildAction.unsuggest
                       : _ChildAction.suggest,
                   child: Text(
-                    child.suggested ? 'Remove suggestion' : 'Mark as suggested',
+                    child.suggested
+                        ? l10n.t('spaces_admin_remove_suggestion')
+                        : l10n.t('spaces_admin_mark_as_suggested'),
                   ),
                 ),
                 if (index > 0)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _ChildAction.up,
-                    child: Text('Move up'),
+                    child: Text(l10n.t('spaces_admin_move_up')),
                   ),
                 if (index < last)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _ChildAction.down,
-                    child: Text('Move down'),
+                    child: Text(l10n.t('spaces_admin_move_down')),
                   ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _ChildAction.remove,
-                  child: Text('Remove from space'),
+                  child: Text(l10n.t('spaces_admin_remove_from_space')),
                 ),
               ],
             )

@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import 'link_new_device_screen.dart';
 import 'qr_login_features.dart';
 
@@ -17,12 +18,13 @@ List<Widget> qrLoginSettingsRows(
   final features = qrLoginFeaturesOf(ctx.backend);
   if (features == null || !features.canLinkNewDevice) return const [];
   final p = ctx.palette;
+  final l10n = ParallaxLocalizations.of(context);
   return [
     ListTile(
       key: const ValueKey('qr-login.link-new-device'),
       leading: const Icon(Icons.qr_code_2_rounded),
-      title: const Text('Link new device'),
-      subtitle: const Text('Sign in on another phone with a QR code'),
+      title: Text(l10n.t('qr_login_link_new_device')),
+      subtitle: Text(l10n.t('qr_login_link_new_device_subtitle')),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () async {
         final linked = await Navigator.of(context).push<bool>(
@@ -32,9 +34,15 @@ List<Widget> qrLoginSettingsRows(
           ),
         );
         if (linked == true && context.mounted) {
-          ScaffoldMessenger.maybeOf(
-            context,
-          )?.showSnackBar(const SnackBar(content: Text('New device linked.')));
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(
+              content: Text(
+                ParallaxLocalizations.of(
+                  context,
+                ).t('qr_login_new_device_linked'),
+              ),
+            ),
+          );
         }
       },
     ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import 'admin_ui.dart';
 import 'rooms_admin_features.dart';
 import 'rooms_admin_models.dart';
@@ -81,18 +82,23 @@ class _DeclineAndBlockScreenState extends State<DeclineAndBlockScreen> {
       if (mounted && _owner.isCurrent) Navigator.pop(context, true);
     } on ReportRoomUnsupported {
       if (mounted) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(
-          () => _error =
-              'Your account provider doesn’t support reporting rooms. Turn '
-              'off “Report room” to decline and block.',
+          () => _error = l10n.t('rooms_admin_report_unsupported_decline_block'),
         );
       }
     } catch (_) {
       if (mounted) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(
-          () => _error =
-              'Something went wrong. ${_reported ? 'The report was sent. ' : ''}'
-              '${_blocked ? 'The user is blocked. ' : ''}Try again.',
+          () => _error = switch ((_reported, _blocked)) {
+            (true, true) => l10n.t(
+              'rooms_admin_decline_error_reported_and_blocked',
+            ),
+            (true, false) => l10n.t('rooms_admin_decline_error_reported'),
+            (false, true) => l10n.t('rooms_admin_decline_error_blocked'),
+            (false, false) => l10n.t('rooms_admin_decline_error'),
+          },
         );
       }
     } finally {
@@ -102,10 +108,11 @@ class _DeclineAndBlockScreenState extends State<DeclineAndBlockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return AdminPage(
       palette: p,
-      title: 'Decline and block',
+      title: l10n.t('rooms_admin_decline_and_block'),
       busy: _busy,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
@@ -115,14 +122,15 @@ class _DeclineAndBlockScreenState extends State<DeclineAndBlockScreen> {
             children: [
               SwitchListTile(
                 title: Text(
-                  'Block user',
+                  l10n.t('rooms_admin_block_user'),
                   style: TextStyle(color: p.foreground),
                 ),
                 subtitle: Text(
                   _inviter == null
-                      ? 'The inviter isn’t known.'
-                      : 'You will not see any messages or room invites from '
-                            '$_inviter.',
+                      ? l10n.t('rooms_admin_inviter_unknown')
+                      : l10n.t('rooms_admin_block_inviter_desc', {
+                          'userId': _inviter,
+                        }),
                   style: TextStyle(color: p.muted),
                 ),
                 value: _block,
@@ -132,11 +140,11 @@ class _DeclineAndBlockScreenState extends State<DeclineAndBlockScreen> {
               ),
               SwitchListTile(
                 title: Text(
-                  'Report room',
+                  l10n.t('rooms_admin_report_room'),
                   style: TextStyle(color: p.foreground),
                 ),
                 subtitle: Text(
-                  'Report this room to your account provider.',
+                  l10n.t('rooms_admin_report_room_to_provider'),
                   style: TextStyle(color: p.muted),
                 ),
                 value: _report,
@@ -155,9 +163,9 @@ class _DeclineAndBlockScreenState extends State<DeclineAndBlockScreen> {
                 minLines: 2,
                 maxLines: 5,
                 maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Reason',
-                  hintText: 'Describe the reason to report…',
+                decoration: InputDecoration(
+                  labelText: l10n.t('rooms_admin_reason'),
+                  hintText: l10n.t('rooms_admin_describe_report_reason'),
                 ),
               ),
             ),
@@ -175,7 +183,7 @@ class _DeclineAndBlockScreenState extends State<DeclineAndBlockScreen> {
                 minimumSize: const Size.fromHeight(52),
               ),
               onPressed: _ready ? _decline : null,
-              child: const Text('Decline'),
+              child: Text(l10n.t('common_decline')),
             ),
           ),
         ],

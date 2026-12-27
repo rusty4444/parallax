@@ -6,6 +6,7 @@ import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_details.dart';
 import '../../two_pane.dart';
 import 'admin_ui.dart';
@@ -101,11 +102,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final admin = _admin;
     final existing = admin?.existingDirectChat(widget.userId);
     if (existing == null) {
+      final l10n = ParallaxLocalizations.of(context);
       final confirmed = await confirmAction(
         context,
-        title: 'Start chat',
-        message: 'Start a chat with $_name?',
-        confirm: 'Start chat',
+        title: l10n.t('rooms_admin_start_chat'),
+        message: l10n.t('rooms_admin_start_chat_confirm', {'name': _name}),
+        confirm: l10n.t('rooms_admin_start_chat'),
       );
       if (!confirmed || !mounted || !_owner.isCurrent) return;
     }
@@ -134,7 +136,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       if (mounted && _owner.isCurrent) {
         showAdminMessage(
           context,
-          'An error occurred when trying to start a chat.',
+          ParallaxLocalizations.of(context).t('rooms_admin_start_chat_error'),
         );
       }
     } finally {
@@ -147,7 +149,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       await shareText(matrixToLink(widget.userId));
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t open sharing.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_open_sharing'),
+        );
       }
     }
   }
@@ -160,12 +167,19 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       if (mounted && _owner.isCurrent) {
         showAdminMessage(
           context,
-          'Verification request sent. Follow the prompts to compare emoji.',
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_verification_request_sent'),
         );
       }
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t start verification.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_start_verification'),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -176,14 +190,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final admin = _admin;
     if (admin == null || _busy || _self) return;
     final blocked = admin.isIgnored(widget.userId);
+    final l10n = ParallaxLocalizations.of(context);
     final confirmed = await confirmAction(
       context,
-      title: blocked ? 'Unblock user' : 'Block user',
+      title: blocked
+          ? l10n.t('rooms_admin_unblock_user')
+          : l10n.t('rooms_admin_block_user'),
       message: blocked
-          ? 'You’ll be able to see all messages from them again.'
-          : 'Blocked users won’t be able to send you messages and all their '
-                'messages will be hidden. You can unblock them anytime.',
-      confirm: blocked ? 'Unblock' : 'Block',
+          ? l10n.t('rooms_admin_unblock_user_message')
+          : l10n.t('rooms_admin_block_user_message'),
+      confirm: blocked
+          ? l10n.t('rooms_admin_unblock')
+          : l10n.t('rooms_admin_block'),
       destructive: !blocked,
     );
     if (!confirmed || !mounted || !_owner.isCurrent) return;
@@ -192,9 +210,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       await admin.setIgnored(widget.userId, !blocked);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
+        final l10n = ParallaxLocalizations.of(context);
         showAdminMessage(
           context,
-          blocked ? 'Couldn’t unblock this user.' : 'Couldn’t block this user.',
+          blocked
+              ? l10n.t('rooms_admin_could_not_unblock_user')
+              : l10n.t('rooms_admin_could_not_block_user'),
         );
       }
     } finally {
@@ -215,7 +236,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       await admin.setMemberPowerLevels(details.roomId, {member.id: level});
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        showAdminMessage(context, 'Couldn’t change the role.');
+        showAdminMessage(
+          context,
+          ParallaxLocalizations.of(
+            context,
+          ).t('rooms_admin_could_not_change_role'),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -244,6 +270,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     final admin = _admin;
     final profile = _profile;
@@ -261,7 +288,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final idle = !_busy && !_loading;
     return AdminPage(
       palette: p,
-      title: 'Profile',
+      title: l10n.t('rooms_admin_profile'),
       busy: _loading || _busy,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
@@ -302,14 +329,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       AdminBadge(
                         palette: p,
                         icon: Icons.verified_user_outlined,
-                        label: 'Verified',
+                        label: l10n.t('rooms_admin_verified'),
                         highlight: true,
                       ),
                     if (verification == UserVerification.unverified && !_self)
                       AdminBadge(
                         palette: p,
                         icon: Icons.shield_outlined,
-                        label: 'Not verified',
+                        label: l10n.t('rooms_admin_not_verified'),
                       ),
                     if (member != null && member.role != RoomRole.member)
                       RoleBadge(role: member.role, palette: p),
@@ -317,7 +344,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       AdminBadge(
                         palette: p,
                         icon: Icons.block_rounded,
-                        label: 'Blocked',
+                        label: l10n.t('rooms_admin_blocked'),
                       ),
                   ],
                 ),
@@ -330,20 +357,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       HeaderAction(
                         palette: p,
                         icon: Icons.chat_bubble_outline_rounded,
-                        label: 'Message',
+                        label: l10n.t('common_message'),
                         onPressed: idle ? _message : null,
                       ),
                     if (call != null)
                       HeaderAction(
                         palette: p,
                         icon: Icons.call_outlined,
-                        label: 'Call',
+                        label: l10n.t('rooms_admin_call'),
                         onPressed: () => call(context),
                       ),
                     HeaderAction(
                       palette: p,
                       icon: Icons.share_outlined,
-                      label: 'Share',
+                      label: l10n.t('common_share'),
                       onPressed: _share,
                     ),
                   ],
@@ -359,22 +386,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   AdminTile(
                     palette: p,
                     icon: Icons.verified_outlined,
-                    title: 'Verify $_name',
-                    subtitle: 'Compare emoji to confirm it’s really them.',
+                    title: l10n.t('rooms_admin_verify_user', {'name': _name}),
+                    subtitle: l10n.t('rooms_admin_verify_user_subtitle'),
                     onTap: idle ? _verify : null,
                   ),
                 if (admin != null)
                   AdminTile(
                     palette: p,
                     icon: blocked ? Icons.undo_rounded : Icons.block_rounded,
-                    title: blocked ? 'Unblock user' : 'Block user',
+                    title: blocked
+                        ? l10n.t('rooms_admin_unblock_user')
+                        : l10n.t('rooms_admin_block_user'),
                     destructive: !blocked,
                     onTap: idle ? _toggleBlock : null,
                   ),
               ],
             ),
           if (room != null && member != null)
-            ..._roomSection(room, member, idle),
+            ..._roomSection(room, member, idle, l10n),
         ],
       ),
     );
@@ -384,6 +413,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     RoomDetails room,
     RoomMemberDetails member,
     bool idle,
+    ParallaxLocalizations l10n,
   ) {
     final p = widget.palette;
     final canRole =
@@ -398,7 +428,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       AdminTile(
         palette: p,
         icon: Icons.admin_panel_settings_outlined,
-        title: 'Role',
+        title: l10n.t('rooms_admin_role'),
         subtitle: member.role.label,
         trailing: canRole ? const Icon(Icons.chevron_right_rounded) : null,
         onTap: canRole && idle ? () => _changeRole(room, member) : null,
@@ -407,14 +437,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         AdminTile(
           palette: p,
           icon: Icons.person_remove_outlined,
-          title: 'Remove from room',
+          title: l10n.t('rooms_admin_remove_from_room'),
           onTap: idle ? () => _moderate(room, member, MemberChoice.kick) : null,
         ),
       if (!_self && room.can(RoomAction.ban, member))
         AdminTile(
           palette: p,
           icon: Icons.block_rounded,
-          title: 'Ban from room',
+          title: l10n.t('rooms_admin_ban_from_room'),
           destructive: true,
           onTap: idle ? () => _moderate(room, member, MemberChoice.ban) : null,
         ),
@@ -422,12 +452,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         AdminTile(
           palette: p,
           icon: Icons.undo_rounded,
-          title: 'Unban',
+          title: l10n.t('rooms_admin_unban'),
           onTap: idle
               ? () => _moderate(room, member, MemberChoice.unban)
               : null,
         ),
     ];
-    return [AdminSection(palette: p, title: 'In this room', children: actions)];
+    return [
+      AdminSection(
+        palette: p,
+        title: l10n.t('rooms_admin_in_this_room'),
+        children: actions,
+      ),
+    ];
   }
 }

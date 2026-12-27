@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 
 /// Parallax settings page chrome: glow backdrop, back button, eyebrow, title.
@@ -32,7 +33,7 @@ class SettingsPage extends StatelessWidget {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Back',
+                  tooltip: ParallaxLocalizations.of(context).t('common_back'),
                   onPressed: () => Navigator.maybePop(context),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
@@ -129,12 +130,15 @@ Future<bool> openExternalLink(BuildContext context, Uri uri) async {
     opened = false;
   }
   if (!opened && context.mounted) {
+    final l10n = ParallaxLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           uri.scheme == 'mailto'
-              ? 'No email app found. Write to ${uri.path}.'
-              : 'Couldn’t open ${uri.host.isEmpty ? uri : uri.host}.',
+              ? l10n.t('home_external_no_email_app', {'address': uri.path})
+              : l10n.t('home_external_open_error', {
+                  'target': uri.host.isEmpty ? uri : uri.host,
+                }),
         ),
       ),
     );
@@ -148,11 +152,15 @@ Future<String?> askAccountPassword(
   BuildContext context, {
   required String title,
   required String message,
-  String action = 'Continue',
+  String? action,
 }) => showDialog<String>(
   context: context,
-  builder: (_) =>
-      _PasswordDialog(title: title, message: message, action: action),
+  builder: (dialogContext) => _PasswordDialog(
+    title: title,
+    message: message,
+    action:
+        action ?? ParallaxLocalizations.of(dialogContext).t('common_continue'),
+  ),
 );
 
 class _PasswordDialog extends StatefulWidget {
@@ -180,40 +188,43 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(widget.message),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _controller,
-          autofocus: true,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          keyboardType: TextInputType.visiblePassword,
-          decoration: const InputDecoration(labelText: 'Password'),
-          onSubmitted: (value) =>
-              value.isEmpty ? null : Navigator.pop(context, value),
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.message),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.visiblePassword,
+            decoration: InputDecoration(labelText: l10n.t('common_password')),
+            onSubmitted: (value) =>
+                value.isEmpty ? null : Navigator.pop(context, value),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('common_cancel')),
+        ),
+        ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => FilledButton(
+            onPressed: _controller.text.isEmpty
+                ? null
+                : () => Navigator.pop(context, _controller.text),
+            child: Text(widget.action),
+          ),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) => FilledButton(
-          onPressed: _controller.text.isEmpty
-              ? null
-              : () => Navigator.pop(context, _controller.text),
-          child: Text(widget.action),
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }

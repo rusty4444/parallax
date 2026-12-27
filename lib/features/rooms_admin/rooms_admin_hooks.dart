@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
+import '../../l10n/app_localizations.dart';
 import '../../room_events.dart';
 import 'admin_ui.dart';
 import 'decline_and_block.dart';
@@ -79,11 +80,12 @@ List<MessageActionItem> roomsAdminMessageActions(
   }
   final details = roomsAdminFeaturesOf(backend)?.cachedRoomDetails(ctx.roomId);
   if (details == null || !details.canRedactOthers) return const [];
+  final l10n = ParallaxLocalizations.of(context);
   return [
     MessageActionItem(
       id: 'rooms_admin.remove',
       icon: Icons.delete_sweep_outlined,
-      label: 'Remove…',
+      label: l10n.t('rooms_admin_remove_ellipsis'),
       destructive: true,
       onSelected: (context) =>
           removeMessageWithReason(context, backend, ctx.roomId, entry.id),
@@ -99,13 +101,12 @@ Future<void> removeMessageWithReason(
   String eventId,
 ) async {
   if (backend is! RoomEventFeatures) return;
+  final l10n = ParallaxLocalizations.of(context);
   final reason = await askReason(
     context,
-    title: 'Remove message?',
-    message:
-        'This removes the message for everyone in the room. You can add a '
-        'reason, which other people can see.',
-    confirm: 'Remove',
+    title: l10n.t('rooms_admin_remove_message_title'),
+    message: l10n.t('rooms_admin_remove_message_desc'),
+    confirm: l10n.t('common_remove'),
   );
   if (reason == null || !context.mounted) return;
   try {
@@ -118,7 +119,9 @@ Future<void> removeMessageWithReason(
     if (context.mounted) {
       showAdminMessage(
         context,
-        'Couldn’t remove this message. Your permissions may have changed.',
+        ParallaxLocalizations.of(
+          context,
+        ).t('rooms_admin_could_not_remove_message'),
       );
     }
   }

@@ -9,6 +9,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../app_theme.dart';
 import '../../chat_backend.dart';
+import '../../l10n/app_localizations.dart';
 import '../../platform_permissions.dart';
 import '../../widgets.dart';
 import 'qr_code_data.dart';
@@ -65,9 +66,9 @@ class _WindowsQrScannerUnavailable extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Camera QR scanning isn’t available on Windows yet. '
-            'Sign in with your password or recovery key instead, '
-            'or scan this code from your phone.',
+            ParallaxLocalizations.of(
+              context,
+            ).t('qr_login_windows_scanner_unavailable'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -305,30 +306,28 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
 
   Widget _page(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     switch (_stage) {
       case _Stage.intro:
         return QrStepPage(
           palette: p,
           icon: Icons.computer_rounded,
-          title:
-              'Open Element or Parallax on another device to get the QR '
-              'code',
-          subtitle: 'Only available if your account provider supports it.',
+          title: l10n.t('qr_login_intro_title'),
+          subtitle: l10n.t('qr_login_intro_subtitle'),
           onBack: _close,
           content: QrNumberedSteps(
             palette: p,
-            steps: const [
-              'Open Element on a desktop device, or Parallax on another '
-                  'phone',
-              'Click on your avatar (in Parallax, open Settings)',
-              'Select “Link new device”',
-              'Scan the QR code with this device',
+            steps: [
+              l10n.t('qr_login_intro_step_1'),
+              l10n.t('qr_login_intro_step_2'),
+              l10n.t('qr_login_intro_step_3'),
+              l10n.t('qr_login_intro_step_4'),
             ],
           ),
           buttons: [
             AccentButton(
               palette: p,
-              label: 'Ready to scan',
+              label: l10n.t('qr_login_ready_to_scan'),
               icon: Icons.qr_code_scanner_rounded,
               onPressed: _requesting ? null : _readyToScan,
             ),
@@ -338,15 +337,13 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
         return QrStepPage(
           palette: p,
           icon: Icons.no_photography_outlined,
-          title: 'Allow camera access to scan the QR code',
-          subtitle:
-              'You need to give permission for Parallax to use your device’s '
-              'camera in order to continue.',
+          title: l10n.t('qr_login_camera_permission_title'),
+          subtitle: l10n.t('qr_login_camera_permission_subtitle'),
           onBack: _reset,
           buttons: [
             AccentButton(
               palette: p,
-              label: 'Try again',
+              label: l10n.t('common_try_again'),
               icon: Icons.photo_camera_outlined,
               onPressed: _requesting ? null : _readyToScan,
             ),
@@ -368,9 +365,8 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
         return QrStepPage(
           palette: p,
           icon: Icons.computer_rounded,
-          title: 'Enter the number below on your other device',
-          subtitle:
-              'You’ll be asked to enter the two digits shown on this device.',
+          title: l10n.t('qr_login_check_code_title'),
+          subtitle: l10n.t('qr_login_check_code_subtitle'),
           content: Column(
             children: [
               QrDigits(palette: p, code: _code ?? ''),
@@ -378,16 +374,16 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
               QrWaiting(palette: p),
             ],
           ),
-          buttons: [QrOutlinedButton(label: 'Cancel', onPressed: _reset)],
+          buttons: [
+            QrOutlinedButton(label: l10n.t('common_cancel'), onPressed: _reset),
+          ],
         );
       case _Stage.userCode || _Stage.finishing:
         return QrStepPage(
           palette: p,
           icon: Icons.lock_rounded,
-          title: 'Your verification code',
-          subtitle:
-              'Your account provider may ask for the following code to '
-              'verify the sign in.',
+          title: l10n.t('qr_login_verification_code_title'),
+          subtitle: l10n.t('qr_login_verification_code_subtitle'),
           content: Column(
             children: [
               QrDigits(palette: p, code: _code ?? ''),
@@ -397,7 +393,10 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
           ),
           buttons: [
             if (_stage == _Stage.userCode)
-              QrOutlinedButton(label: 'Cancel', onPressed: _reset),
+              QrOutlinedButton(
+                label: l10n.t('common_cancel'),
+                onPressed: _reset,
+              ),
           ],
         );
       case _Stage.error:
@@ -431,11 +430,12 @@ class _ScanPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final l10n = ParallaxLocalizations.of(context);
     final error = Theme.of(context).colorScheme.error;
     return QrStepPage(
       palette: p,
       icon: Icons.qr_code_scanner_rounded,
-      title: 'Scan the QR code',
+      title: l10n.t('qr_login_scan_title'),
       onBack: onBack,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -456,7 +456,10 @@ class _ScanPage extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           if (connecting)
-            QrWaiting(palette: p, label: 'Establishing a secure connection')
+            QrWaiting(
+              palette: p,
+              label: l10n.t('qr_login_establishing_connection'),
+            )
           else if (problem != null) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -466,8 +469,8 @@ class _ScanPage extends StatelessWidget {
                 Flexible(
                   child: Text(
                     problem == _ScanProblem.wrongCode
-                        ? 'Wrong QR code'
-                        : 'Other device not signed in',
+                        ? l10n.t('qr_login_wrong_qr_code_title')
+                        : l10n.t('qr_login_error_other_not_signed_in_title'),
                     style: TextStyle(color: error, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -476,16 +479,15 @@ class _ScanPage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               problem == _ScanProblem.wrongCode
-                  ? 'Use the QR code shown on the other device.'
-                  : 'Sign in to your other device and then try again, or use '
-                        'another device that’s already signed in.',
+                  ? l10n.t('qr_login_wrong_qr_code_subtitle')
+                  : l10n.t('qr_login_error_other_not_signed_in_subtitle'),
               textAlign: TextAlign.center,
               style: TextStyle(color: p.muted, height: 1.4),
             ),
             const SizedBox(height: 16),
             AccentButton(
               palette: p,
-              label: 'Try again',
+              label: l10n.t('common_try_again'),
               icon: Icons.refresh_rounded,
               onPressed: onTryAgain,
             ),
@@ -511,57 +513,58 @@ class QrLoginErrorPage extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onCancel;
 
-  static (String, String) texts(QrLoginError error) => switch (error) {
-    QrLoginError.cancelled => (
-      'Sign in request cancelled',
-      'The sign in was cancelled on the other device.',
-    ),
-    QrLoginError.declined => (
-      'Sign in declined',
-      'The sign in was declined on the other device.',
-    ),
-    QrLoginError.expired || QrLoginError.notFound => (
-      'The sign in was not completed in time',
-      'Sign in expired. Please try again.',
-    ),
-    QrLoginError.linkingNotSupported => (
-      'QR code not supported',
-      'Your other device does not support signing in to Parallax with a QR '
-          'code.',
-    ),
-    QrLoginError.providerNotSupported => (
-      'QR code not supported',
-      'Your account provider doesn’t support signing into a new device with '
-          'a QR code.',
-    ),
-    QrLoginError.connectionInsecure => (
-      'Connection not secure',
-      'A secure connection could not be made to the new device. Your '
-          'existing devices are still safe and you don’t need to worry about '
-          'them.',
-    ),
-    QrLoginError.connectionLost => (
-      'Something went wrong',
-      'This may be due to network or server issues. Please check your '
-          'internet connection.',
-    ),
-    QrLoginError.otherDeviceNotSignedIn => (
-      'Other device not signed in',
-      'Sign in to your other device and then try again, or use another '
-          'device that’s already signed in.',
-    ),
-    QrLoginError.oauthMetadataInvalid ||
-    QrLoginError.unsupportedQrCodeType ||
-    QrLoginError.unknown => (
-      'Something went wrong',
-      'An unexpected error occurred. Please try again.',
-    ),
-  };
+  static (String, String) texts(
+    QrLoginError error, [
+    ParallaxLocalizations? l10n,
+  ]) {
+    final s = l10n ?? ParallaxLocalizations.current;
+    return switch (error) {
+      QrLoginError.cancelled => (
+        s.t('qr_login_error_cancelled_title'),
+        s.t('qr_login_error_cancelled_subtitle'),
+      ),
+      QrLoginError.declined => (
+        s.t('qr_login_error_declined_title'),
+        s.t('qr_login_error_declined_subtitle'),
+      ),
+      QrLoginError.expired || QrLoginError.notFound => (
+        s.t('qr_login_error_expired_title'),
+        s.t('qr_login_error_expired_subtitle'),
+      ),
+      QrLoginError.linkingNotSupported => (
+        s.t('qr_login_error_unsupported_title'),
+        s.t('qr_login_error_linking_unsupported_subtitle'),
+      ),
+      QrLoginError.providerNotSupported => (
+        s.t('qr_login_error_unsupported_title'),
+        s.t('qr_login_error_provider_unsupported_subtitle'),
+      ),
+      QrLoginError.connectionInsecure => (
+        s.t('qr_login_error_insecure_title'),
+        s.t('qr_login_error_insecure_subtitle'),
+      ),
+      QrLoginError.connectionLost => (
+        s.t('qr_login_error_something_went_wrong'),
+        s.t('qr_login_error_connection_lost_subtitle'),
+      ),
+      QrLoginError.otherDeviceNotSignedIn => (
+        s.t('qr_login_error_other_not_signed_in_title'),
+        s.t('qr_login_error_other_not_signed_in_subtitle'),
+      ),
+      QrLoginError.oauthMetadataInvalid ||
+      QrLoginError.unsupportedQrCodeType ||
+      QrLoginError.unknown => (
+        s.t('qr_login_error_something_went_wrong'),
+        s.t('qr_login_error_unexpected_subtitle'),
+      ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final (title, subtitle) = texts(error);
+    final l10n = ParallaxLocalizations.of(context);
+    final (title, subtitle) = texts(error, l10n);
     return QrStepPage(
       palette: p,
       icon: Icons.error_rounded,
@@ -573,7 +576,7 @@ class QrLoginErrorPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'What now?',
+                  l10n.t('qr_login_what_now'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: p.foreground,
@@ -584,12 +587,10 @@ class QrLoginErrorPage extends StatelessWidget {
                 const SizedBox(height: 12),
                 QrNumberedSteps(
                   palette: p,
-                  steps: const [
-                    'Try signing in again with a QR code in case this was a '
-                        'network problem',
-                    'If you encounter the same problem, try a different wifi '
-                        'network or use your mobile data instead of wifi',
-                    'If that doesn’t work, sign in manually',
+                  steps: [
+                    l10n.t('qr_login_insecure_step_1'),
+                    l10n.t('qr_login_insecure_step_2'),
+                    l10n.t('qr_login_insecure_step_3'),
                   ],
                 ),
               ],
@@ -598,11 +599,11 @@ class QrLoginErrorPage extends StatelessWidget {
       buttons: [
         AccentButton(
           palette: p,
-          label: 'Try again',
+          label: l10n.t('common_try_again'),
           icon: Icons.refresh_rounded,
           onPressed: onRetry,
         ),
-        QrOutlinedButton(label: 'Cancel', onPressed: onCancel),
+        QrOutlinedButton(label: l10n.t('common_cancel'), onPressed: onCancel),
       ],
     );
   }

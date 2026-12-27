@@ -7,6 +7,7 @@ import '../../chat_backend.dart';
 import '../../crypto_setup_policy.dart';
 import '../../crypto_setup_screen.dart';
 import '../../feature_settings_scope.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets.dart';
 import 'change_recovery_key_screen.dart';
 import 'key_export_features.dart';
@@ -149,7 +150,9 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
         palette: widget.palette,
       ),
     );
-    if (done == true) _snack('Key storage deleted.');
+    if (done == true && mounted && _current) {
+      _snack(ParallaxLocalizations.of(context).t('sec_key_storage_deleted'));
+    }
   }
 
   Future<void> _turnOnKeyStorage(SecurityOverview overview) async {
@@ -158,25 +161,27 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
       await _setUpRecovery();
       return;
     }
+    final l10n = ParallaxLocalizations.of(context);
     final credential = await askRecoveryCredential(
       context,
       setSecureWindow: widget.setSecureWindow,
-      title: 'Turn on key storage',
-      description:
-          'Enter your recovery key or passphrase. A new backup is created '
-          'and protected by your existing recovery key.',
-      action: 'Turn on',
+      title: l10n.t('sec_turn_on_key_storage_title'),
+      description: l10n.t('sec_turn_on_key_storage_desc'),
+      action: l10n.t('sec_turn_on'),
     );
     if (credential == null || !_current) return;
     setState(() => _busy = true);
     try {
       await widget.security.enableKeyStorage(credential);
-      _snack('Key storage is on.');
+      if (mounted && _current) {
+        _snack(ParallaxLocalizations.of(context).t('sec_key_storage_on'));
+      }
     } catch (_) {
-      _snack(
-        'Couldn’t turn on key storage. Check your recovery key; nothing was '
-        'reset.',
-      );
+      if (mounted && _current) {
+        _snack(
+          ParallaxLocalizations.of(context).t('sec_turn_on_key_storage_failed'),
+        );
+      }
     } finally {
       if (_current) setState(() => _busy = false);
       _reload();
@@ -185,11 +190,12 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     final p = widget.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Eyebrow('Key storage and recovery', palette: p),
+        Eyebrow(l10n.t('sec_key_storage_and_recovery'), palette: p),
         const SizedBox(height: 10),
         SecurityCard(
           palette: p,
@@ -203,8 +209,8 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
                   children: [
                     Text(
                       snapshot.hasError
-                          ? 'Security status unavailable'
-                          : 'Checking security…',
+                          ? l10n.t('sec_status_unavailable')
+                          : l10n.t('sec_checking_security'),
                       style: TextStyle(
                         color: p.foreground,
                         fontWeight: FontWeight.w700,
@@ -213,12 +219,12 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
                     if (snapshot.hasError)
                       TextButton(
                         onPressed: _reload,
-                        child: const Text('Retry'),
+                        child: Text(l10n.t('common_retry')),
                       ),
                   ],
                 );
               }
-              return _content(context, p, overview);
+              return _content(context, p, overview, l10n);
             },
           ),
         ),
@@ -228,7 +234,12 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
     );
   }
 
-  Widget _content(BuildContext context, AppPalette p, SecurityOverview o) {
+  Widget _content(
+    BuildContext context,
+    AppPalette p,
+    SecurityOverview o,
+    ParallaxLocalizations l10n,
+  ) {
     final error = Theme.of(context).colorScheme.error;
     TextStyle title() => TextStyle(
       color: p.foreground,
@@ -255,15 +266,14 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
                 children: [
                   Text(
                     o.deviceVerified
-                        ? 'This device is verified'
-                        : 'This device is not verified',
+                        ? l10n.t('sec_device_is_verified')
+                        : l10n.t('sec_device_not_verified'),
                     style: title(),
                   ),
                   Text(
                     o.deviceVerified
-                        ? 'Signed by your digital identity.'
-                        : 'Confirm it to read encrypted history and be '
-                              'trusted by people you chat with.',
+                        ? l10n.t('sec_device_verified_subtitle')
+                        : l10n.t('sec_device_unverified_subtitle'),
                     style: muted,
                   ),
                 ],
@@ -276,7 +286,7 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
           FilledButton.icon(
             onPressed: _busy ? null : _verifyDevice,
             icon: const Icon(Icons.verified_user_outlined),
-            label: const Text('Verify this device'),
+            label: Text(l10n.t('sec_verify_this_device')),
           ),
         ],
         Divider(height: 30, color: p.stroke),
@@ -287,18 +297,13 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Allow key storage', style: title()),
+                  Text(l10n.t('sec_allow_key_storage'), style: title()),
                   Text(switch (o.keyStorage) {
-                    KeyStorageState.on =>
-                      'Message keys are backed up with end-to-end '
-                          'encryption, so new devices can read your chat '
-                          'history.',
-                    KeyStorageState.off =>
-                      'Key storage is off. New devices won’t be able to '
-                          'read your encrypted history.',
-                    KeyStorageState.incomplete =>
-                      'Key storage is only partly set up, for example '
-                          'after an interrupted change.',
+                    KeyStorageState.on => l10n.t('sec_key_storage_on_desc'),
+                    KeyStorageState.off => l10n.t('sec_key_storage_off_desc'),
+                    KeyStorageState.incomplete => l10n.t(
+                      'sec_key_storage_incomplete_desc',
+                    ),
                   }, style: muted),
                 ],
               ),
@@ -323,19 +328,17 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: _busy ? null : _turnOffKeyStorage,
-            child: const Text('Finish turning off key storage'),
+            child: Text(l10n.t('sec_finish_turning_off_key_storage')),
           ),
         ],
         Divider(height: 30, color: p.stroke),
         // Recovery.
-        Text('Recovery', style: title()),
+        Text(l10n.t('sec_recovery'), style: title()),
         const SizedBox(height: 2),
         Text(
           o.recoverySetUp
-              ? 'Your recovery key restores your digital identity and key '
-                    'storage if you lose access to all your devices.'
-              : 'Set up recovery to keep your digital identity and chat '
-                    'history if you lose all your devices.',
+              ? l10n.t('sec_recovery_setup_desc')
+              : l10n.t('sec_recovery_not_setup_desc'),
           style: muted,
         ),
         const SizedBox(height: 10),
@@ -343,54 +346,52 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
           FilledButton.icon(
             onPressed: _busy ? null : _setUpRecovery,
             icon: const Icon(Icons.key_rounded),
-            label: const Text('Set up recovery'),
+            label: Text(l10n.t('sec_setup_recovery')),
           )
         else if (o.canChangeRecoveryKey)
           OutlinedButton.icon(
             onPressed: _busy ? null : _changeRecoveryKey,
             icon: const Icon(Icons.key_rounded),
-            label: const Text('Change recovery key'),
+            label: Text(l10n.t('sec_change_recovery_key')),
           )
         else
-          Text(
-            'Recovery can’t be changed until your identity is complete on '
-            'this account.',
-            style: muted,
-          ),
+          Text(l10n.t('sec_recovery_cannot_be_changed'), style: muted),
         if (_keyTransfer case final transfer?) ...[
           Divider(height: 30, color: p.stroke),
           // Manual room key export/import (Element Web's Cryptography panel).
-          Text('Room keys', style: title()),
+          Text(l10n.t('sec_room_keys'), style: title()),
           const SizedBox(height: 2),
-          Text(
-            'Keep a passphrase-protected copy of your message keys, or bring '
-            'in keys exported from Element or another Matrix app.',
-            style: muted,
-          ),
+          Text(l10n.t('sec_room_keys_desc'), style: muted),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.file_upload_outlined, color: p.secondary),
             title: Text(
-              'Export room keys',
+              l10n.t('sec_export_room_keys'),
               style: TextStyle(
                 color: p.foreground,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            subtitle: Text('Save them to an encrypted file', style: muted),
+            subtitle: Text(
+              l10n.t('sec_export_room_keys_subtitle'),
+              style: muted,
+            ),
             onTap: _busy ? null : () => _exportRoomKeys(transfer),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.file_download_outlined, color: p.secondary),
             title: Text(
-              'Import room keys',
+              l10n.t('sec_import_room_keys'),
               style: TextStyle(
                 color: p.foreground,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            subtitle: Text('Restore keys from an exported file', style: muted),
+            subtitle: Text(
+              l10n.t('sec_import_room_keys_subtitle'),
+              style: muted,
+            ),
             onTap: _busy ? null : () => _importRoomKeys(transfer),
           ),
         ],
@@ -400,11 +401,11 @@ class _SecuritySettingsSectionState extends State<SecuritySettingsSection> {
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.restart_alt_rounded, color: error),
           title: Text(
-            'Reset digital identity',
+            l10n.t('sec_reset_digital_identity'),
             style: TextStyle(color: error, fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
-            'Only if you’ve lost your recovery key and every verified device.',
+            l10n.t('sec_reset_digital_identity_subtitle'),
             style: muted,
           ),
           onTap: _busy ? null : _reset,
