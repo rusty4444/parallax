@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../hooks/hook_types.dart';
+import '../l10n/app_localizations.dart';
 
 /// Height of the floating bar: 28px buttons + 4px padding + 1px border,
 /// top and bottom.
@@ -215,8 +216,15 @@ class _MessageHoverMenuState extends State<MessageHoverMenu> {
       await item.onSelected(context);
     } catch (_) {
       if (!mounted) return;
+      final l10n = ParallaxLocalizations.of(context);
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Couldn’t ${item.label.toLowerCase()}.')),
+        SnackBar(
+          content: Text(
+            l10n.t('timeline_action_failed', {
+              'action': item.label.toLowerCase(),
+            }),
+          ),
+        ),
       );
     }
   }

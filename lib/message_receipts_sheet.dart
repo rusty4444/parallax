@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'chat_backend.dart';
+import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'room_avatar.dart';
 
@@ -100,10 +101,11 @@ class _MessageReceiptsSheetState extends State<_MessageReceiptsSheet> {
       if (!_current(generation)) return;
       setState(() => _readers = readers);
     } catch (_) {
-      if (_current(generation)) {
+      if (mounted && _current(generation)) {
+        final l10n = ParallaxLocalizations.of(context);
         setState(() {
           _readers = const [];
-          _error = 'Couldn’t load read receipts.';
+          _error = l10n.t('room_media_could_not_load_receipts');
         });
       }
     } finally {
@@ -119,102 +121,101 @@ class _MessageReceiptsSheetState extends State<_MessageReceiptsSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SizedBox(
-      height: MediaQuery.sizeOf(context).height * .6,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Read receipts',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Refresh',
-                  onPressed: _expired || _features == null ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              'Latest shared receipt pointers for this message. Missing receipts do not mean a message is unread.',
-            ),
-          ),
-          Expanded(
-            child: _expired
-                ? const Center(
-                    child: Text('Account changed. Reopen read receipts.'),
-                  )
-                : _features == null
-                ? const Center(
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .6,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
                     child: Text(
-                      'Read receipts are unavailable for this account.',
+                      l10n.t('room_media_read_receipts'),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  )
-                : _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_error!),
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  )
-                : _readers.isEmpty
-                ? const Center(
-                    child: Text('No shared read receipts for this message.'),
-                  )
-                : ListView.builder(
-                    itemCount: _readers.length,
-                    itemBuilder: (context, index) {
-                      final reader = _readers[index];
-                      final time = reader.time?.toLocal();
-                      final localizations = MaterialLocalizations.of(context);
-                      final palette =
-                          widget.palette ?? paletteFor(VisualTheme.parallax);
-                      final details = [
-                        if (reader.name != reader.userId) reader.userId,
-                        if (time != null)
-                          '${localizations.formatMediumDate(time)} ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(time))}',
-                      ];
-                      return ListTile(
-                        leading: UserAvatar(
-                          key: ValueKey('receipt-avatar-${reader.userId}'),
-                          name: reader.name,
-                          url: reader.avatar,
-                          backend: widget.backend,
-                          palette: palette,
-                          size: 36,
-                        ),
-                        title: Text(reader.name),
-                        subtitle: details.isEmpty
-                            ? null
-                            : Text(details.join('\n')),
-                        trailing: Icon(
-                          Icons.done_all,
-                          size: 18,
-                          color: palette.secondary,
-                        ),
-                      );
-                    },
                   ),
-          ),
-        ],
+                  IconButton(
+                    tooltip: l10n.t('common_refresh'),
+                    onPressed: _expired || _features == null ? null : _load,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.t('room_media_read_receipts_description')),
+            ),
+            Expanded(
+              child: _expired
+                  ? Center(
+                      child: Text(
+                        l10n.t('room_media_receipts_account_changed'),
+                      ),
+                    )
+                  : _features == null
+                  ? Center(
+                      child: Text(l10n.t('room_media_receipts_unavailable')),
+                    )
+                  : _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error!),
+                          TextButton(
+                            onPressed: _load,
+                            child: Text(l10n.t('common_retry')),
+                          ),
+                        ],
+                      ),
+                    )
+                  : _readers.isEmpty
+                  ? Center(child: Text(l10n.t('room_media_no_read_receipts')))
+                  : ListView.builder(
+                      itemCount: _readers.length,
+                      itemBuilder: (context, index) {
+                        final reader = _readers[index];
+                        final time = reader.time?.toLocal();
+                        final localizations = MaterialLocalizations.of(context);
+                        final palette =
+                            widget.palette ?? paletteFor(VisualTheme.parallax);
+                        final details = [
+                          if (reader.name != reader.userId) reader.userId,
+                          if (time != null)
+                            '${localizations.formatMediumDate(time)} ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(time))}',
+                        ];
+                        return ListTile(
+                          leading: UserAvatar(
+                            key: ValueKey('receipt-avatar-${reader.userId}'),
+                            name: reader.name,
+                            url: reader.avatar,
+                            backend: widget.backend,
+                            palette: palette,
+                            size: 36,
+                          ),
+                          title: Text(reader.name),
+                          subtitle: details.isEmpty
+                              ? null
+                              : Text(details.join('\n')),
+                          trailing: Icon(
+                            Icons.done_all,
+                            size: 18,
+                            color: palette.secondary,
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

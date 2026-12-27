@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// The lifted copy of a pressed message (tests and visual QA).
 const messageLiftSnapshotKey = ValueKey('message-lift-snapshot');
 
@@ -148,7 +150,12 @@ Future<T?> showMessageActionSheet<T>({
     modalBarrierColor: Colors.transparent,
     showDragHandle: showDragHandle,
   );
-  final route = lift = MessageLiftRoute._(capture, sheet);
+  final l10n = ParallaxLocalizations.of(context);
+  final route = lift = MessageLiftRoute._(
+    capture,
+    sheet,
+    barrierLabel: l10n.t('timeline_close_message_actions'),
+  );
   unawaited(navigator.push<void>(route));
   capture.target._lifted(route);
   try {
@@ -303,10 +310,12 @@ typedef _SheetBounds = ({double left, double width, double height});
 /// below the message's action sheet by [showMessageActionSheet] and closed
 /// with it.
 class MessageLiftRoute extends PopupRoute<void> {
-  MessageLiftRoute._(this._capture, this._sheet);
+  MessageLiftRoute._(this._capture, this._sheet, {String? barrierLabel})
+    : _customBarrierLabel = barrierLabel;
 
   final _LiftCapture _capture;
   final TransitionRoute<dynamic> _sheet;
+  final String? _customBarrierLabel;
   final _sheetBounds = ValueNotifier<_SheetBounds?>(null);
   CurvedAnimation? _pop;
   bool _sheetShown = false;
@@ -323,7 +332,9 @@ class MessageLiftRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => 'Close message actions';
+  String? get barrierLabel =>
+      _customBarrierLabel ??
+      ParallaxLocalizations.current.t('timeline_close_message_actions');
 
   @override
   Duration get transitionDuration =>

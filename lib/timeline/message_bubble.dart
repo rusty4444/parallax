@@ -17,6 +17,7 @@ import '../features/reactions/reaction_hooks.dart';
 import '../features/rich_timeline/timeline_widgets.dart';
 import '../features/rooms_admin/rooms_admin_hooks.dart';
 import '../hooks/registry.dart';
+import '../l10n/app_localizations.dart';
 import '../media_viewer.dart';
 import '../message_image.dart';
 import '../room_avatar.dart';
@@ -116,6 +117,7 @@ class MessageBubble extends StatelessWidget {
         roomId: roomId,
       );
     }
+    final l10n = ParallaxLocalizations.of(context);
     final mine = entry.mine;
     final compact =
         FeatureSettingsScope.maybeOf(context)?.preferences.compact ?? false;
@@ -217,7 +219,7 @@ class MessageBubble extends StatelessWidget {
                                   ),
                                   child: Text(
                                     replyPreview == null
-                                        ? 'In reply to an earlier message'
+                                        ? l10n.t('timeline_in_reply_to_earlier')
                                         : '${replyPreview!.senderLabel}: ${replyPreview!.body}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
@@ -317,6 +319,7 @@ class MessageBubble extends StatelessWidget {
                     reaction,
                     reactionKeyLabel(backend, roomId, reaction.emoji),
                     ownUserId: backend.userId,
+                    l10n: l10n,
                   ),
                   // Custom emoji reactions (MSC4027) show the pack image;
                   // others keep the emoji text.
@@ -452,6 +455,7 @@ class MessageBubble extends StatelessWidget {
             )
           : palette.muted,
     );
+    final l10n = ParallaxLocalizations.of(context);
     final time = TimeOfDay.fromDateTime(entry.time.toLocal()).format(context);
     if (entry.edited && !entry.redacted && entry.bridged) {
       return Row(
@@ -475,7 +479,7 @@ class MessageBubble extends StatelessWidget {
               );
             },
             child: Text(
-              '(edited)',
+              l10n.t('timeline_edited'),
               style: style.copyWith(
                 decoration: TextDecoration.underline,
                 decorationColor: style.color,
@@ -487,7 +491,10 @@ class MessageBubble extends StatelessWidget {
       );
     }
     return Text(
-      [if (entry.edited && !entry.redacted) '(edited)', time].join('  '),
+      [
+        if (entry.edited && !entry.redacted) l10n.t('timeline_edited'),
+        time,
+      ].join('  '),
       style: style,
     );
   }
@@ -550,6 +557,7 @@ class _RedactedHistoryTapState extends State<_RedactedHistoryTap> {
   }
 
   Future<void> _open(BuildContext context) async {
+    final l10n = ParallaxLocalizations.of(context);
     final versions = await loadMessageHistory(
       widget.backend,
       widget.roomId,
@@ -557,7 +565,7 @@ class _RedactedHistoryTapState extends State<_RedactedHistoryTap> {
     );
     if (!context.mounted || versions.isEmpty) return;
     final removedBy = widget.entry.redactedByMe
-        ? 'You'
+        ? l10n.t('timeline_you')
         : widget.entry.redactedByName ?? widget.entry.redactedBy;
     await showMessageHistory(
       context,

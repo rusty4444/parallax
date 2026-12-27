@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart' show MatrixException;
 
 import 'chat_backend.dart';
 import 'feature_settings_scope.dart';
+import 'l10n/app_localizations.dart';
 
 /// Matrix error codes that prove `/createRoom` did not create a room. The SDK
 /// does not retain the HTTP status on generated API errors, so M_UNKNOWN,
@@ -34,8 +35,8 @@ RoomCreationFailure? definiteRoomCreationFailure(Object error) {
   if (error is MatrixException &&
       definiteRoomCreationRefusals.contains(error.errcode)) {
     return error.errcode == 'M_ROOM_IN_USE'
-        ? const RoomCreationFailure.notSubmitted(
-            'That room address is already taken. Choose another address.',
+        ? RoomCreationFailure.notSubmitted(
+            ParallaxLocalizations.current.t('backend_room_address_in_use'),
           )
         : const RoomCreationFailure.rejected();
   }

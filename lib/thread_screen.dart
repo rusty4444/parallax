@@ -15,6 +15,7 @@ import 'features/threads/thread_features.dart';
 import 'features/threads/thread_widgets.dart';
 import 'features/threads/timeline_navigation.dart';
 import 'hooks/hook_types.dart';
+import 'l10n/app_localizations.dart';
 import 'media_viewer.dart';
 import 'messaging_features.dart';
 import 'haptics.dart';
@@ -184,7 +185,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
       _markRead();
     } catch (_) {
       if (_current(generation) && !quiet) {
-        setState(() => _error = 'Couldn’t load this thread. Try again.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('thread_load_failed'),
+        );
       }
     } finally {
       if (_current(generation)) setState(() => _loading = false);
@@ -213,7 +218,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
       });
     } catch (_) {
       if (_current(generation)) {
-        setState(() => _error = 'Couldn’t load older replies. Try again.');
+        setState(
+          () => _error = ParallaxLocalizations.of(
+            context,
+          ).t('thread_load_older_failed'),
+        );
       }
     } finally {
       if (_current(generation)) setState(() => _paging = false);
@@ -276,8 +285,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
     } catch (_) {
       if (mounted && _ownerCurrent && generation == _sendGeneration) {
         setState(
-          () => _sendError =
-              'Couldn’t send this reply. Your draft is kept; tap send to retry.',
+          () => _sendError = ParallaxLocalizations.of(
+            context,
+          ).t('thread_send_reply_failed'),
         );
       }
     } finally {
@@ -293,25 +303,28 @@ class _ThreadScreenState extends State<ThreadScreen> {
     // A long press or right-click lifts the message above the sheet.
     final choice = await showMessageActionSheet<String>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (entry.id != widget.root.id && entry.id.startsWith(r'$'))
-              ListTile(
-                leading: const Icon(Icons.reply_rounded),
-                title: const Text('Quote in reply'),
-                onTap: () => Navigator.pop(sheetContext, 'reply'),
-              ),
-            if (entry.body.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.copy_rounded),
-                title: const Text('Copy text'),
-                onTap: () => Navigator.pop(sheetContext, 'copy'),
-              ),
-          ],
-        ),
-      ),
+      builder: (sheetContext) {
+        final l10n = ParallaxLocalizations.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (entry.id != widget.root.id && entry.id.startsWith(r'$'))
+                ListTile(
+                  leading: const Icon(Icons.reply_rounded),
+                  title: Text(l10n.t('thread_quote_in_reply')),
+                  onTap: () => Navigator.pop(sheetContext, 'reply'),
+                ),
+              if (entry.body.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.copy_rounded),
+                  title: Text(l10n.t('thread_copy_text')),
+                  onTap: () => Navigator.pop(sheetContext, 'copy'),
+                ),
+            ],
+          ),
+        );
+      },
     );
     if (!mounted || !_ownerCurrent || choice == null) return;
     if (choice == 'reply') {
@@ -379,7 +392,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
     } catch (_) {
       if (mounted) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Couldn’t jump to that message.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('thread_jump_failed'),
+            ),
+          ),
         );
       }
     }
@@ -404,17 +421,18 @@ class _ThreadScreenState extends State<ThreadScreen> {
             widget.root,
             ..._replies,
           ].where((item) => item.id == entry.replyToId).firstOrNull;
+    final l10n = ParallaxLocalizations.of(context);
     final hasMedia = !entry.redacted && (entry.isImage || entry.isAttachment);
     final body = entry.redacted
         ? Text(
-            'Message removed',
+            l10n.t('common_message_removed'),
             style: TextStyle(
               color: textColor.withValues(alpha: 0.7),
               fontStyle: FontStyle.italic,
             ),
           )
         : entry.body.isEmpty && !hasMedia
-        ? Text('Message', style: TextStyle(color: textColor))
+        ? Text(l10n.t('common_message'), style: TextStyle(color: textColor))
         : buildMessageText(
             context,
             hook,
@@ -494,7 +512,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                 ),
                                 child: Text(
                                   quoted == null
-                                      ? 'In reply to an earlier message'
+                                      ? l10n.t('thread_in_reply_to_earlier')
                                       : '${quoted.senderLabel}: ${entryPreview(quoted)}',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -584,7 +602,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Text(
-              count == 0 ? 'Replies' : replyCountLabel(count),
+              count == 0
+                  ? ParallaxLocalizations.of(context).t('thread_replies_label')
+                  : replyCountLabel(count),
               style: TextStyle(
                 color: p.muted,
                 fontSize: 12,
@@ -601,6 +621,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   @override
   Widget build(BuildContext context) {
     final p = paletteFromTheme(context, widget.palette);
+    final l10n = ParallaxLocalizations.of(context);
     final roomName = _roomName;
     return Scaffold(
       body: GlowBackdrop(
@@ -623,7 +644,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.t('common_back'),
                       onPressed: () => Navigator.maybePop(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
@@ -634,7 +655,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Thread',
+                            l10n.t('thread_title'),
                             style: TextStyle(
                               color: p.foreground,
                               fontSize: 17,
@@ -652,7 +673,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Refresh',
+                      tooltip: l10n.t('common_refresh'),
                       onPressed: _expired || _features == null
                           ? null
                           : _refresh,
@@ -665,14 +686,14 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 child: _expired
                     ? Center(
                         child: Text(
-                          'Account changed. Reopen this thread.',
+                          l10n.t('thread_account_changed'),
                           style: TextStyle(color: p.muted),
                         ),
                       )
                     : _features == null
                     ? Center(
                         child: Text(
-                          'Threads are unavailable for this account.',
+                          l10n.t('thread_unavailable'),
                           style: TextStyle(color: p.muted),
                         ),
                       )
@@ -686,69 +707,72 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
   }
 
-  Widget _thread(AppPalette p) => RefreshIndicator(
-    onRefresh: _refresh,
-    child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      // Keep every loaded reply built so a quote can scroll to its source
-      // even when it is far off screen (GlobalKey lookup needs a live
-      // element). Threads are paginated, so this stays bounded.
-      scrollCacheExtent: const ScrollCacheExtent.pixels(1000000),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      children: [
-        KeyedSubtree(
-          key: _keyFor(widget.root.id),
-          child: _bubble(p, widget.root, root: true),
-        ),
-        _divider(p),
-        if (_loading)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator(color: p.accent)),
+  Widget _thread(AppPalette p) {
+    final l10n = ParallaxLocalizations.of(context);
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Keep every loaded reply built so a quote can scroll to its source
+        // even when it is far off screen (GlobalKey lookup needs a live
+        // element). Threads are paginated, so this stays bounded.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(1000000),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        children: [
+          KeyedSubtree(
+            key: _keyFor(widget.root.id),
+            child: _bubble(p, widget.root, root: true),
           ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.foreground),
-                ),
-                TextButton(
-                  onPressed: _nextBatch == null ? _refresh : _more,
-                  child: const Text('Retry'),
-                ),
-              ],
+          _divider(p),
+          if (_loading)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator(color: p.accent)),
             ),
-          ),
-        if (_nextBatch != null && !_paging && !_loading)
-          Center(
-            child: TextButton(
-              onPressed: _more,
-              child: const Text('Load older replies'),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.foreground),
+                  ),
+                  TextButton(
+                    onPressed: _nextBatch == null ? _refresh : _more,
+                    child: Text(l10n.t('common_retry')),
+                  ),
+                ],
+              ),
             ),
-          ),
-        if (_paging)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Center(child: CircularProgressIndicator(color: p.accent)),
-          ),
-        if (!_loading && _replies.isEmpty && _error == null)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'No replies yet. Start the conversation.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: p.muted),
+          if (_nextBatch != null && !_paging && !_loading)
+            Center(
+              child: TextButton(
+                onPressed: _more,
+                child: Text(l10n.t('thread_load_older_replies')),
+              ),
             ),
-          ),
-        for (final entry in _replies)
-          KeyedSubtree(key: _keyFor(entry.id), child: _bubble(p, entry)),
-      ],
-    ),
-  );
+          if (_paging)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(color: p.accent)),
+            ),
+          if (!_loading && _replies.isEmpty && _error == null)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                l10n.t('thread_empty'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.muted),
+              ),
+            ),
+          for (final entry in _replies)
+            KeyedSubtree(key: _keyFor(entry.id), child: _bubble(p, entry)),
+        ],
+      ),
+    );
+  }
 
   /// The chosen message font, live in the reply field.
   TextStyle? _composeStyle() {
@@ -758,76 +782,82 @@ class _ThreadScreenState extends State<ThreadScreen> {
     return font == null ? null : TextStyle(fontFamily: font.family);
   }
 
-  Widget _composer(AppPalette p) => Container(
-    decoration: BoxDecoration(
-      color: p.surface.withValues(alpha: 0.92),
-      border: Border(top: BorderSide(color: p.stroke)),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_replyingTo case final reply?)
+  Widget _composer(AppPalette p) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: 0.92),
+        border: Border(top: BorderSide(color: p.stroke)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_replyingTo case final reply?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 6, 0),
+              child: Row(
+                children: [
+                  Icon(Icons.reply_rounded, size: 16, color: p.secondary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.t('room_replying_preview', {
+                        'sender': reply.senderLabel,
+                        'body': entryPreview(reply),
+                      }),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: p.muted, fontSize: 12),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.t('thread_cancel_reply'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() => _replyingTo = null),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          if (_sendError != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                _sendError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 6, 6, 0),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Icon(Icons.reply_rounded, size: 16, color: p.secondary),
-                const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    'Replying to ${reply.senderLabel}: ${entryPreview(reply)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: p.muted, fontSize: 12),
+                  child: TextField(
+                    controller: _draft,
+                    focusNode: _composeFocus,
+                    minLines: 1,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: _composeStyle(),
+                    decoration: InputDecoration(
+                      labelText: l10n.t('thread_reply_label'),
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Cancel reply',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => setState(() => _replyingTo = null),
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: l10n.t('thread_send_reply'),
+                  onPressed: _sending ? null : _send,
+                  icon: Icon(
+                    _sending ? Icons.hourglass_top_rounded : Icons.send_rounded,
+                  ),
                 ),
               ],
             ),
           ),
-        if (_sendError != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              _sendError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _draft,
-                  focusNode: _composeFocus,
-                  minLines: 1,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: _composeStyle(),
-                  decoration: const InputDecoration(
-                    labelText: 'Reply in thread',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                tooltip: 'Send reply',
-                onPressed: _sending ? null : _send,
-                icon: Icon(
-                  _sending ? Icons.hourglass_top_rounded : Icons.send_rounded,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

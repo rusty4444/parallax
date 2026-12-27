@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../chat_backend.dart';
 import '../features/threads/timeline_navigation.dart';
+import '../l10n/app_localizations.dart';
 
 /// The quoted source of a reply. Tapping or clicking it loads the room's
 /// live timeline and scrolls up to the original message (the same jump as
@@ -43,13 +44,14 @@ class ReplyQuote extends StatelessWidget {
     BuildContext context,
     TimelineNavigation navigation,
   ) async {
+    final l10n = ParallaxLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
       await navigation.openRoomAt(roomId, replyToId);
     } catch (_) {
       if (!context.mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Couldn’t jump to that message.')),
+        SnackBar(content: Text(l10n.t('timeline_could_not_jump'))),
       );
     }
   }

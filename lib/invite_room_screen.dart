@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'chat_backend.dart';
 import 'feature_settings_scope.dart';
+import 'l10n/app_localizations.dart';
 
 /// The room you were invited to, before you join it. Accept joins and opens
 /// the chat; Reject declines and leaves.
@@ -70,7 +71,7 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
       widget.onAccepted?.call(context);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _showError('Couldn\u2019t accept the invitation.');
+        _showError(ParallaxLocalizations.of(context).t('invite_accept_failed'));
       }
     } finally {
       if (mounted && _owner.isCurrent) setState(() => _busy = false);
@@ -86,7 +87,7 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
       Navigator.of(context).pop();
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        _showError('Couldn\u2019t reject the invitation.');
+        _showError(ParallaxLocalizations.of(context).t('invite_reject_failed'));
       }
     } finally {
       if (mounted && _owner.isCurrent) setState(() => _busy = false);
@@ -102,6 +103,7 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final room = _room;
     final invited = room != null && room.invited;
     final body = Center(
@@ -113,7 +115,7 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
             Icon(Icons.mail_outline_rounded, size: 48, color: p.secondary),
             const SizedBox(height: 16),
             Text(
-              room?.name ?? 'Invitation',
+              room?.name ?? l10n.t('invite_default_title'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: p.foreground,
@@ -125,9 +127,9 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
             Text(
               invited
                   ? (room.isDirect
-                        ? 'Invited you to chat'
-                        : 'Invited you to join')
-                  : 'This invitation is no longer available.',
+                        ? l10n.t('invite_direct_subtitle')
+                        : l10n.t('invite_room_subtitle'))
+                  : l10n.t('invite_unavailable'),
               textAlign: TextAlign.center,
               style: TextStyle(color: p.muted, fontSize: 15),
             ),
@@ -145,12 +147,12 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
                       foregroundColor: p.foreground,
                       side: BorderSide(color: p.stroke),
                     ),
-                    child: const Text('Reject'),
+                    child: Text(l10n.t('common_reject')),
                   ),
                   FilledButton(
                     key: const ValueKey('invite.accept'),
                     onPressed: _busy ? null : () => unawaited(_accept()),
-                    child: const Text('Accept'),
+                    child: Text(l10n.t('common_accept')),
                   ),
                 ],
               ),
@@ -169,7 +171,7 @@ class _InviteRoomScreenState extends State<InviteRoomScreen> {
       backgroundColor: p.background,
       appBar: AppBar(
         backgroundColor: p.background,
-        title: Text(room?.name ?? 'Invitation'),
+        title: Text(room?.name ?? l10n.t('invite_default_title')),
       ),
       body: body,
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
+import '../l10n/app_localizations.dart';
 
 /// A swipe-to-reply affordance: right swipe on others' messages, left swipe on
 /// your own. The message always springs back and never dismisses.
@@ -69,6 +70,7 @@ class _SwipeReplyBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         return DecoratedBox(
@@ -80,17 +82,19 @@ class _SwipeReplyBackground extends StatelessWidget {
             child: Align(
               alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
               child: Semantics(
-                label: 'Reply to message',
+                label: l10n.t('timeline_reply_to_message'),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.reply_rounded, color: palette.accent),
                     const SizedBox(width: 7),
-                    Text(
-                      'Reply',
-                      style: TextStyle(
-                        color: palette.accent,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        l10n.t('common_reply'),
+                        style: TextStyle(
+                          color: palette.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

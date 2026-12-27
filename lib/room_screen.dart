@@ -16,6 +16,7 @@ import 'features/rich_timeline/rich_timeline_hooks.dart';
 import 'features/scheduled/undo_send.dart';
 import 'hooks/registry.dart';
 import 'features/rooms_admin/rooms_admin_features.dart';
+import 'l10n/app_localizations.dart';
 import 'media_viewer.dart';
 import 'message_draft_store.dart';
 import 'message_receipts_sheet.dart';
@@ -67,7 +68,7 @@ class RoomScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var roomName = 'Chat';
+    var roomName = ParallaxLocalizations.of(context).t('room_default_name');
     for (final room in backend.rooms) {
       if (room.id == roomId) {
         roomName = room.name;
@@ -396,8 +397,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
       if (current) _draftDirty = true;
       if (mounted && current) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Couldn’t save this draft on this device.'),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('room_draft_save_failed'),
+            ),
           ),
         );
       }
@@ -563,72 +566,68 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
       showDragHandle: true,
       // Scrolls on short screens and at large text sizes.
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  'Chat theme for everyone',
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  'Other Parallax users in this chat see it, and the chat shows '
-                  'who changed it. Other apps don’t show chat themes. Your own '
-                  'colours and background for this chat become the chat theme.',
-                ),
-              ),
-              if (ownColours)
-                ListTile(
-                  key: const ValueKey('chat-theme-share-colours'),
-                  leading: const Icon(Icons.format_color_fill_rounded),
-                  title: const Text('Share my bubble colours'),
-                  onTap: () =>
-                      Navigator.pop(sheetContext, ChatThemeChange.colours),
-                ),
-              if (ownBackground)
-                ListTile(
-                  key: const ValueKey('chat-theme-share-background'),
-                  leading: const Icon(Icons.wallpaper_outlined),
-                  title: const Text('Share my background'),
-                  onTap: () =>
-                      Navigator.pop(sheetContext, ChatThemeChange.background),
-                ),
-              if (ownColours && ownBackground)
-                ListTile(
-                  key: const ValueKey('chat-theme-share-both'),
-                  leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Share both'),
-                  onTap: () =>
-                      Navigator.pop(sheetContext, ChatThemeChange.theme),
-                ),
-              if (canRemove)
-                ListTile(
-                  key: const ValueKey('chat-theme-remove'),
-                  leading: const Icon(Icons.format_color_reset_rounded),
-                  title: const Text('Remove the chat theme'),
-                  onTap: () =>
-                      Navigator.pop(sheetContext, ChatThemeChange.reset),
-                ),
-              if (!ownColours && !ownBackground && !canRemove)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
+      builder: (sheetContext) {
+        final l10n = ParallaxLocalizations.of(sheetContext);
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(
-                    'Choose bubble colours or a background for this chat first, '
-                    'then share them here.',
+                    l10n.t('room_chat_theme_title'),
+                    style: Theme.of(sheetContext).textTheme.titleMedium,
                   ),
                 ),
-              const SizedBox(height: 8),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(l10n.t('room_chat_theme_desc')),
+                ),
+                if (ownColours)
+                  ListTile(
+                    key: const ValueKey('chat-theme-share-colours'),
+                    leading: const Icon(Icons.format_color_fill_rounded),
+                    title: Text(l10n.t('room_chat_theme_share_colours')),
+                    onTap: () =>
+                        Navigator.pop(sheetContext, ChatThemeChange.colours),
+                  ),
+                if (ownBackground)
+                  ListTile(
+                    key: const ValueKey('chat-theme-share-background'),
+                    leading: const Icon(Icons.wallpaper_outlined),
+                    title: Text(l10n.t('room_chat_theme_share_background')),
+                    onTap: () =>
+                        Navigator.pop(sheetContext, ChatThemeChange.background),
+                  ),
+                if (ownColours && ownBackground)
+                  ListTile(
+                    key: const ValueKey('chat-theme-share-both'),
+                    leading: const Icon(Icons.palette_outlined),
+                    title: Text(l10n.t('room_chat_theme_share_both')),
+                    onTap: () =>
+                        Navigator.pop(sheetContext, ChatThemeChange.theme),
+                  ),
+                if (canRemove)
+                  ListTile(
+                    key: const ValueKey('chat-theme-remove'),
+                    leading: const Icon(Icons.format_color_reset_rounded),
+                    title: Text(l10n.t('room_chat_theme_remove')),
+                    onTap: () =>
+                        Navigator.pop(sheetContext, ChatThemeChange.reset),
+                  ),
+                if (!ownColours && !ownBackground && !canRemove)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: Text(l10n.t('room_chat_theme_empty_hint')),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (choice == null || !mounted || !_owner.isCurrent) return;
     await _shareChatTheme(choice);
@@ -670,10 +669,9 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Couldn’t set the chat theme. Check you’re online and can send '
-              'messages here.',
+              ParallaxLocalizations.of(context).t('room_chat_theme_set_failed'),
             ),
           ),
         );
@@ -706,7 +704,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
   }
 
   void _showBackgroundError() => ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Couldn’t update this room’s background.')),
+    SnackBar(
+      content: Text(
+        ParallaxLocalizations.of(context).t('room_background_update_failed'),
+      ),
+    ),
   );
 
   Future<void> _chooseBackground() async {
@@ -751,10 +753,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
         if (_chatThemeBackground != null &&
             (preferences?.showChatThemes ?? true)) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'This chat’s theme has a background, so that shows now. '
-                'Remove it in “Chat theme for everyone…”.',
+                ParallaxLocalizations.of(
+                  context,
+                ).t('room_background_fallback_to_chat_theme'),
               ),
             ),
           );
@@ -776,7 +779,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
       await widget.backend.openRoom(widget.roomId);
     } catch (_) {
       if (mounted && _owner.isCurrent) {
-        setState(() => _error = 'Couldn’t load this room.');
+        setState(
+          () =>
+              _error = ParallaxLocalizations.of(context).t('room_load_failed'),
+        );
       }
     } finally {
       if (mounted && _owner.isCurrent) setState(() => _opening = false);
@@ -934,7 +940,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
           composerContext == _composerContext &&
           revision == _draftRevision) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Message not sent. Try again.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('room_send_failed'),
+            ),
+          ),
         );
         _scheduleDraft();
       }
@@ -995,8 +1005,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     if (!mounted || !_owner.isCurrent) return;
     if (!reactionsAllowed(_roomContext(_currentRoom))) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You can’t react to messages in this room.'),
+        SnackBar(
+          content: Text(
+            ParallaxLocalizations.of(context).t('room_react_not_allowed'),
+          ),
         ),
       );
       return;
@@ -1008,7 +1020,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t react to this message.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('room_react_failed'),
+            ),
+          ),
         );
       }
     }
@@ -1122,39 +1138,40 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
           EntryKind.emote,
           EntryKind.notice,
         }.contains(entry.kind);
+    final l10n = ParallaxLocalizations.of(context);
     return [
       if (reactionsAllowed(_roomContext(_currentRoom)))
         MessageActionItem(
           id: 'hover.react',
           icon: Icons.add_reaction_outlined,
-          label: 'Add reaction',
+          label: l10n.t('room_action_add_reaction'),
           onSelected: (_) => _pickReaction(entry),
         ),
       MessageActionItem(
         id: 'hover.reply',
         icon: Icons.reply_rounded,
-        label: 'Reply',
+        label: l10n.t('common_reply'),
         onSelected: (_) async => _replyToEntry(entry),
       ),
       if (_features != null && remote)
         MessageActionItem(
           id: 'hover.thread',
           icon: Icons.forum_outlined,
-          label: 'Open thread',
+          label: l10n.t('room_action_open_thread'),
           onSelected: (_) => _openThread(entry),
         ),
       if (canEdit)
         MessageActionItem(
           id: 'hover.edit',
           icon: Icons.edit_outlined,
-          label: 'Edit message',
+          label: l10n.t('room_action_edit_message'),
           onSelected: (_) async => _editEntry(entry),
         ),
       ?pin,
       MessageActionItem(
         id: 'hover.more',
         icon: Icons.more_horiz_rounded,
-        label: 'More actions',
+        label: l10n.t('room_action_more_actions'),
         onSelected: (_) => _showActions(entry),
       ),
     ];
@@ -1217,6 +1234,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
             onTap: () => Navigator.pop(sheetContext, 'hook:${item.id}'),
           );
 
+          final sheetL10n = ParallaxLocalizations.of(sheetContext);
           return SafeArea(
             child: AnimatedSize(
               duration: const Duration(milliseconds: 180),
@@ -1235,14 +1253,14 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                     ),
                   ListTile(
                     leading: const Icon(Icons.reply_rounded),
-                    title: const Text('Reply'),
+                    title: Text(sheetL10n.t('common_reply')),
                     onTap: () => Navigator.pop(sheetContext, 'reply'),
                   ),
                   if (forwardAction != null) hookTile(forwardAction),
                   if (canEdit)
                     ListTile(
                       leading: const Icon(Icons.edit_outlined),
-                      title: const Text('Edit message'),
+                      title: Text(sheetL10n.t('room_action_edit_message')),
                       onTap: () => Navigator.pop(sheetContext, 'edit'),
                     ),
                   if (copyTextAction != null) hookTile(copyTextAction),
@@ -1250,45 +1268,47 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                     ListTile(
                       key: const ValueKey('message-actions-more'),
                       leading: const Icon(Icons.expand_more_rounded),
-                      title: const Text('More'),
+                      title: Text(sheetL10n.t('room_action_more')),
                       onTap: () => setSheetState(() => expanded = true),
                     )
                   else if (expanded) ...[
                     if (verifySender)
                       ListTile(
                         leading: const Icon(Icons.verified_user_outlined),
-                        title: const Text('Verify sender'),
+                        title: Text(sheetL10n.t('room_action_verify_sender')),
                         onTap: () => Navigator.pop(sheetContext, 'verify'),
                       ),
                     if (_features != null) ...[
                       ListTile(
                         leading: const Icon(Icons.forum_outlined),
-                        title: const Text('Open thread'),
+                        title: Text(sheetL10n.t('room_action_open_thread')),
                         onTap: () => Navigator.pop(sheetContext, 'thread'),
                       ),
                       ListTile(
                         leading: const Icon(Icons.done_all_rounded),
-                        title: const Text('Read receipts'),
+                        title: Text(sheetL10n.t('room_action_read_receipts')),
                         onTap: () => Navigator.pop(sheetContext, 'receipts'),
                       ),
                     ],
                     if (entry.isImage || entry.isAttachment)
                       ListTile(
                         leading: const Icon(Icons.open_in_full_rounded),
-                        title: const Text('Open media'),
+                        title: Text(sheetL10n.t('room_action_open_media')),
                         onTap: () => Navigator.pop(sheetContext, 'media'),
                       ),
                     if (entry.isAttachment)
                       ListTile(
                         leading: const Icon(Icons.download_rounded),
-                        title: const Text('Save attachment'),
+                        title: Text(sheetL10n.t('room_action_save_attachment')),
                         onTap: () => Navigator.pop(sheetContext, 'save'),
                       ),
                     if (entry.mine)
                       ListTile(
                         leading: const Icon(Icons.delete_outline),
                         title: Text(
-                          unsent ? 'Discard unsent message' : 'Delete message',
+                          unsent
+                              ? sheetL10n.t('room_action_discard_unsent')
+                              : sheetL10n.t('room_action_delete_message'),
                         ),
                         onTap: () => Navigator.pop(sheetContext, 'delete'),
                       ),
@@ -1296,7 +1316,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                     ListTile(
                       key: const ValueKey('message-actions-less'),
                       leading: const Icon(Icons.expand_less_rounded),
-                      title: const Text('Less'),
+                      title: Text(sheetL10n.t('room_action_less')),
                       onTap: () => setSheetState(() => expanded = false),
                     ),
                   ],
@@ -1317,7 +1337,13 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
       } catch (_) {
         if (mounted && _owner.isCurrent) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Couldn’t ${item.label.toLowerCase()}.')),
+            SnackBar(
+              content: Text(
+                ParallaxLocalizations.of(context).t('room_action_hook_failed', {
+                  'action': item.label.toLowerCase(),
+                }),
+              ),
+            ),
           );
         }
       }
@@ -1352,7 +1378,13 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
       } catch (_) {
         if (mounted && _owner.isCurrent) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Couldn’t start verification.')),
+            SnackBar(
+              content: Text(
+                ParallaxLocalizations.of(
+                  context,
+                ).t('room_start_verification_failed'),
+              ),
+            ),
           );
         }
       }
@@ -1363,38 +1395,48 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     } else if (choice == 'delete') {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(
-            unsent ? 'Discard unsent message?' : 'Delete this message?',
-          ),
-          content: Text(
-            unsent
-                ? 'This removes the unsent message only from this device.'
-                : 'This removes the message for everyone in the room.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+        builder: (dialogContext) {
+          final dialogL10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(
+              unsent
+                  ? dialogL10n.t('room_discard_unsent_title')
+                  : dialogL10n.t('room_delete_message_title'),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(unsent ? 'Discard' : 'Delete'),
+            content: Text(
+              unsent
+                  ? dialogL10n.t('room_discard_unsent_body')
+                  : dialogL10n.t('room_delete_message_body'),
             ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(dialogL10n.t('common_cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(
+                  unsent
+                      ? dialogL10n.t('room_discard_action')
+                      : dialogL10n.t('common_delete'),
+                ),
+              ),
+            ],
+          );
+        },
       );
       if (confirmed != true || !mounted || !_owner.isCurrent) return;
       try {
         await widget.backend.redactMessage(widget.roomId, entry.id);
       } catch (_) {
         if (mounted && _owner.isCurrent) {
+          final l10n = ParallaxLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
                 unsent
-                    ? 'Couldn’t discard this unsent message.'
-                    : 'Couldn’t delete this message.',
+                    ? l10n.t('room_discard_unsent_failed')
+                    : l10n.t('room_delete_message_failed'),
               ),
             ),
           );
@@ -1417,7 +1459,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t load older messages.')),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('room_load_older_failed'),
+            ),
+          ),
         );
       }
     } finally {
@@ -1447,8 +1493,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     } catch (_) {
       if (mounted && _owner.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Couldn’t update this pending message.'),
+          SnackBar(
+            content: Text(
+              ParallaxLocalizations.of(context).t('room_pending_update_failed'),
+            ),
           ),
         );
       }
@@ -1465,29 +1513,32 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
     unawaited(
       showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Why it wasn’t sent'),
-          content: SelectableText(
-            error.isEmpty
-                ? 'No error was recorded.'
-                : error.length > 600
-                ? '${error.substring(0, 600)}…'
-                : error,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                unawaited(Clipboard.setData(ClipboardData(text: error)));
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Copy'),
+        builder: (dialogContext) {
+          final l10n = ParallaxLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n.t('room_why_not_sent_title')),
+            content: SelectableText(
+              error.isEmpty
+                  ? l10n.t('room_no_error_recorded')
+                  : error.length > 600
+                  ? '${error.substring(0, 600)}…'
+                  : error,
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  unawaited(Clipboard.setData(ClipboardData(text: error)));
+                  Navigator.pop(dialogContext);
+                },
+                child: Text(l10n.t('common_copy')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.t('common_close')),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1509,12 +1560,14 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
       final restored = await undo.undoSend(pending.id);
       if (!mounted || !_owner.isCurrent) return;
       if (restored == null) {
-        say('Too late to undo. This message is already sending.');
+        say(ParallaxLocalizations.of(context).t('room_undo_too_late'));
       } else {
         _restoreUndone(restored, say);
       }
     } catch (_) {
-      if (mounted && _owner.isCurrent) say('Couldn’t undo this message.');
+      if (mounted && _owner.isCurrent) {
+        say(ParallaxLocalizations.of(context).t('room_undo_failed'));
+      }
     } finally {
       if (mounted && _owner.isCurrent) {
         setState(() => _pendingActions.remove(pending.id));
@@ -1525,10 +1578,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
   void _restoreUndone(UndoneSend restored, void Function(String) say) {
     final text = restored.text.trim();
     if (restored.attachmentName != null) {
+      final l10n = ParallaxLocalizations.of(context);
       say(
         text.isEmpty
-            ? 'Attachment removed. Attach it again to send it.'
-            : 'Attachment removed. Its caption is back in the composer.',
+            ? l10n.t('room_undo_attachment_removed')
+            : l10n.t('room_undo_attachment_removed_caption'),
       );
     }
     if (text.isEmpty) return;
@@ -1583,7 +1637,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
         const SizedBox(width: 10),
         Flexible(
           child: Text(
-            'Only channel admins can post here',
+            ParallaxLocalizations.of(context).t('room_channel_read_only'),
             style: TextStyle(color: p.muted, fontSize: 13),
           ),
         ),
@@ -1638,7 +1692,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                   child: HeldSendCountdown(
                                     deadline: heldUntil,
                                     builder: (context, seconds) => Text(
-                                      'Sending in $seconds s ·',
+                                      ParallaxLocalizations.of(context).t(
+                                        'room_sending_in_seconds',
+                                        {'seconds': seconds},
+                                      ),
                                       style: statusStyle,
                                     ),
                                   ),
@@ -1647,7 +1704,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                   onPressed: busy || _sending
                                       ? null
                                       : () => _undoPending(item),
-                                  child: const Text('Undo'),
+                                  child: Text(
+                                    ParallaxLocalizations.of(
+                                      context,
+                                    ).t('room_undo_action'),
+                                  ),
                                 ),
                               ],
                             )
@@ -1657,8 +1718,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                               key: ValueKey('pending-reason-${item.id}'),
                               onTap: () => _showSendError(item),
                               child: Text(
-                                'Not sent: '
-                                '${pendingFailureReason(item.error)}',
+                                ParallaxLocalizations.of(context).t(
+                                  'room_not_sent_reason',
+                                  {'reason': pendingFailureReason(item.error)},
+                                ),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: statusStyle.copyWith(
@@ -1667,10 +1730,18 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                               ),
                             )
                           : Text(switch (item.state) {
-                              DeliveryState.queued => 'Queued',
-                              DeliveryState.sending => 'Sending…',
-                              DeliveryState.failed => 'Not sent',
-                              DeliveryState.sent => 'Sent',
+                              DeliveryState.queued => ParallaxLocalizations.of(
+                                context,
+                              ).t('room_delivery_queued'),
+                              DeliveryState.sending => ParallaxLocalizations.of(
+                                context,
+                              ).t('room_delivery_sending'),
+                              DeliveryState.failed => ParallaxLocalizations.of(
+                                context,
+                              ).t('room_delivery_failed'),
+                              DeliveryState.sent => ParallaxLocalizations.of(
+                                context,
+                              ).t('room_delivery_sent'),
                             }, style: statusStyle),
                     ),
                     if (item.state == DeliveryState.failed)
@@ -1678,7 +1749,9 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                         onPressed: busy
                             ? null
                             : () => _pendingAction(item, 'retry'),
-                        child: const Text('Retry'),
+                        child: Text(
+                          ParallaxLocalizations.of(context).t('common_retry'),
+                        ),
                       ),
                     if (heldUntil == null)
                       TextButton(
@@ -1688,7 +1761,15 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                 item,
                                 active ? 'cancel' : 'discard',
                               ),
-                        child: Text(active ? 'Cancel' : 'Discard'),
+                        child: Text(
+                          active
+                              ? ParallaxLocalizations.of(
+                                  context,
+                                ).t('common_cancel')
+                              : ParallaxLocalizations.of(
+                                  context,
+                                ).t('room_discard_action'),
+                        ),
                       ),
                   ],
                 ),
@@ -1732,6 +1813,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final l10n = ParallaxLocalizations.of(context);
     final preferences = FeatureSettingsScope.maybeOf(context)?.preferences;
     final compact = preferences?.compact ?? false;
     final composerContext = _composerContext;
@@ -1835,7 +1917,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                         children: [
                           if (!widget.embedded)
                             IconButton(
-                              tooltip: 'Back to rooms',
+                              tooltip: l10n.t('room_back_to_rooms'),
                               onPressed: () => Navigator.pop(context),
                               icon: const Icon(Icons.arrow_back_rounded),
                             ),
@@ -1879,8 +1961,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                     Flexible(
                                       child: Text(
                                         room?.encrypted == true
-                                            ? 'Encrypted room'
-                                            : 'Encryption not enabled',
+                                            ? l10n.t('inbox_encrypted_room')
+                                            : l10n.t(
+                                                'room_encryption_not_enabled',
+                                              ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -1896,7 +1980,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                           ),
                           ...roomHeaderActionsFor(context, roomCtx),
                           IconButton(
-                            tooltip: 'Room details',
+                            tooltip: l10n.t('room_details_tooltip'),
                             icon: Icon(
                               Icons.info_outline_rounded,
                               color: p.secondary,
@@ -1916,7 +2000,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                   },
                           ),
                           PopupMenuButton<String>(
-                            tooltip: 'Room background',
+                            tooltip: l10n.t('room_background_tooltip'),
                             enabled: !_backgroundBusy,
                             icon: Icon(
                               Icons.wallpaper_outlined,
@@ -1925,7 +2009,9 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                             onSelected: (value) {
                               if (value == 'bubbles') {
                                 unawaited(
-                                  _openBubbleColours(room?.name ?? 'this room'),
+                                  _openBubbleColours(
+                                    room?.name ?? l10n.t('room_this_room'),
+                                  ),
                                 );
                               } else if (value == 'choose') {
                                 _chooseBackground();
@@ -1938,25 +2024,29 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                               }
                             },
                             itemBuilder: (_) => [
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'bubbles',
-                                child: Text('Bubble colours…'),
+                                child: Text(l10n.t('room_menu_bubble_colours')),
                               ),
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'choose',
-                                child: Text('Choose background'),
+                                child: Text(
+                                  l10n.t('room_menu_choose_background'),
+                                ),
                               ),
                               if (_background != null)
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'clear',
-                                  child: Text('Remove background'),
+                                  child: Text(
+                                    l10n.t('room_menu_remove_background'),
+                                  ),
                                 ),
                               if (_chatThemes.canShare)
                                 PopupMenuItem(
                                   key: const ValueKey('room-chat-theme'),
                                   value: 'chat-theme',
                                   enabled: !_chatThemeBusy,
-                                  child: const Text('Chat theme for everyone…'),
+                                  child: Text(l10n.t('room_menu_chat_theme')),
                                 ),
                               if (_themeSync.available)
                                 PopupMenuItem(
@@ -1977,9 +2067,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      const Flexible(
+                                      Flexible(
                                         child: Text(
-                                          'Background on this device only',
+                                          l10n.t(
+                                            'room_menu_background_device_only',
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -2067,7 +2159,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                         BrandMark(palette: p, size: 53),
                                         const SizedBox(height: 18),
                                         Text(
-                                          'Start something good.',
+                                          l10n.t('room_empty_title'),
                                           style: TextStyle(
                                             color: p.foreground,
                                             fontSize: 21,
@@ -2076,7 +2168,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                         ),
                                         const SizedBox(height: 6),
                                         Text(
-                                          'Messages in this room will appear here.',
+                                          l10n.t('room_empty_sub'),
                                           style: TextStyle(color: p.muted),
                                         ),
                                         if (widget.backend.canLoadOlder) ...[
@@ -2088,8 +2180,10 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                                 : _loadOlder,
                                             child: Text(
                                               widget.backend.loadingHistory
-                                                  ? 'Loading…'
-                                                  : 'Load earlier messages',
+                                                  ? l10n.t('common_loading')
+                                                  : l10n.t(
+                                                      'room_load_earlier_messages',
+                                                    ),
                                             ),
                                           ),
                                         ],
@@ -2122,14 +2216,12 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Row(
                           children: [
-                            const Expanded(
-                              child: Text(
-                                'Saved draft unavailable. Not overwriting storage.',
-                              ),
+                            Expanded(
+                              child: Text(l10n.t('room_draft_unavailable')),
                             ),
                             TextButton(
                               onPressed: _loadDraft,
-                              child: const Text('Retry draft'),
+                              child: Text(l10n.t('room_retry_draft')),
                             ),
                           ],
                         ),
@@ -2140,7 +2232,11 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '${widget.backend.typingUsers.take(2).join(', ')} typing…',
+                            l10n.t('room_typing_users', {
+                              'users': widget.backend.typingUsers
+                                  .take(2)
+                                  .join(', '),
+                            }),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: p.secondary, fontSize: 12),
@@ -2155,7 +2251,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                           ComposerAttachmentAction(
                             id: 'media.photo-gallery',
                             icon: Icons.photo_library_outlined,
-                            label: 'Photo gallery',
+                            label: l10n.t('room_photo_gallery'),
                             onSelected: (context) => pickAndSendImages(
                               context,
                               widget.backend,
@@ -2173,9 +2269,14 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                         replyToId: _replyingTo?.id,
                         editing: _editing != null,
                         contextLabel: _editing != null
-                            ? 'Editing: ${_editing!.body}'
+                            ? l10n.t('room_editing_preview', {
+                                'body': _editing!.body,
+                              })
                             : _replyingTo != null
-                            ? 'Replying to ${_replyingTo!.senderLabel}: ${_replyingTo!.body}'
+                            ? l10n.t('room_replying_preview', {
+                                'sender': _replyingTo!.senderLabel,
+                                'body': _replyingTo!.body,
+                              })
                             : null,
                         controller: _draft,
                         sendContext: _sendContext,
@@ -2208,7 +2309,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             IconButton(
-                              tooltip: 'Attach file',
+                              tooltip: l10n.t('room_attach_file'),
                               onPressed:
                                   widget.backend.isRoomSending(widget.roomId)
                                   ? null
@@ -2223,7 +2324,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Attach photos',
+                              tooltip: l10n.t('room_attach_photos'),
                               onPressed:
                                   widget.backend.isRoomSending(widget.roomId)
                                   ? null
@@ -2275,8 +2376,19 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                           Expanded(
                                             child: Text(
                                               _editing == null
-                                                  ? 'Replying to ${_replyingTo!.senderLabel}: ${_replyingTo!.body}'
-                                                  : 'Editing: ${_editing!.body}',
+                                                  ? l10n.t(
+                                                      'room_replying_preview',
+                                                      {
+                                                        'sender': _replyingTo!
+                                                            .senderLabel,
+                                                        'body':
+                                                            _replyingTo!.body,
+                                                      },
+                                                    )
+                                                  : l10n.t(
+                                                      'room_editing_preview',
+                                                      {'body': _editing!.body},
+                                                    ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
@@ -2286,7 +2398,9 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                             ),
                                           ),
                                           IconButton(
-                                            tooltip: 'Cancel reply or edit',
+                                            tooltip: l10n.t(
+                                              'room_cancel_reply_or_edit',
+                                            ),
                                             visualDensity:
                                                 VisualDensity.compact,
                                             constraints:
@@ -2315,7 +2429,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                                     keyboardType: TextInputType.multiline,
                                     onSubmitted: (_) => _send(),
                                     decoration: InputDecoration(
-                                      hintText: 'Write a message…',
+                                      hintText: l10n.t('room_write_message'),
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                             horizontal: 16,
@@ -2368,7 +2482,7 @@ class _RoomScreenState extends State<_OwnedRoomScreen>
                             ),
                             const SizedBox(width: 9),
                             IconButton.filled(
-                              tooltip: 'Send message',
+                              tooltip: l10n.t('room_send_message'),
                               style: IconButton.styleFrom(
                                 backgroundColor: p.accent,
                                 foregroundColor: p.accentOn,
@@ -2435,27 +2549,30 @@ class _QuickReactionsState extends State<_QuickReactions> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        for (final emoji in _emojis)
-          IconButton(
-            tooltip: 'React $emoji',
-            onPressed: () => widget.onPick(emoji),
-            icon: Text(emoji, style: const TextStyle(fontSize: 24)),
-          ),
-        if (widget.onMore != null)
-          IconButton(
-            tooltip: 'More reactions',
-            onPressed: widget.onMore,
-            icon: Icon(
-              Icons.add_reaction_outlined,
-              color: widget.palette.secondary,
+  Widget build(BuildContext context) {
+    final l10n = ParallaxLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final emoji in _emojis)
+            IconButton(
+              tooltip: l10n.t('room_react_emoji_tooltip', {'emoji': emoji}),
+              onPressed: () => widget.onPick(emoji),
+              icon: Text(emoji, style: const TextStyle(fontSize: 24)),
             ),
-          ),
-      ],
-    ),
-  );
+          if (widget.onMore != null)
+            IconButton(
+              tooltip: l10n.t('room_more_reactions_tooltip'),
+              onPressed: widget.onMore,
+              icon: Icon(
+                Icons.add_reaction_outlined,
+                color: widget.palette.secondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
