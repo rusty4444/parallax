@@ -9,6 +9,7 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.9.3': ['Dependency and security updates, including Media3 1.11.2.'],
   '1.9.2': ['Dependency and security updates, including Media3 1.11.2.'],
   '1.9.1': ['Dependency and security updates, including Media3 1.11.2.'],
   '1.9.0': [
