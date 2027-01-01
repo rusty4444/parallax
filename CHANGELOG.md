@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.3
+
+### Dependency and security updates
+
+- androidx.media3 media3-common, media3-transformer and media3-effect 1.11.2.
+
 ## 1.9.2
 
 ### Dependency and security updates
