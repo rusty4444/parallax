@@ -7,7 +7,7 @@ import '../../feature_settings_scope.dart';
 import '../../l10n/app_localizations.dart';
 import '../../media_player_owner.dart';
 import '../media/media_content.dart';
-import '../media/media_features.dart';
+import '../media/media_limits.dart';
 import 'document_loader.dart';
 import 'document_model.dart';
 import 'document_view.dart';
@@ -53,7 +53,7 @@ class _DocumentPageState extends State<DocumentPage> {
     final info = widget.info;
     final size = info.size;
     return documentFormatFor(info.name, info.mimeType) != null &&
-        (size == null || size <= maxOriginalBytes);
+        (size == null || size <= maxDocumentBytes);
   }
 
   /// PDFs have their own page ([PdfDocumentPage]); nothing is loaded here.

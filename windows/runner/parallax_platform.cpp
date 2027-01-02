@@ -28,7 +28,9 @@ using EM = flutter::EncodableMap;
 using EL = flutter::EncodableList;
 
 constexpr const wchar_t kAppId[] = L"net.samrussell.parallax";
-constexpr int64_t kMaxSharedFileBytes = 20 * 1024 * 1024;
+constexpr int64_t kMaxSharedFileBytes = 100LL * 1024 * 1024;
+// Videos are compressed to fit before sending (video_prep.dart).
+constexpr int64_t kMaxSharedVideoBytes = 2LL * 1024 * 1024 * 1024;
 constexpr size_t kMaxSharedFiles = 10;
 constexpr size_t kMaxJumpListItems = 7;
 constexpr UINT kTrayIconId = 1;
@@ -138,6 +140,11 @@ std::string MimeForName(const std::wstring& name) {
   std::transform(ext.begin(), ext.end(), ext.begin(), towlower);
   auto it = kMimes.find(ext);
   return it == kMimes.end() ? "application/octet-stream" : it->second;
+}
+
+int64_t MaxSharedBytes(const std::wstring& path) {
+  return MimeForName(path).rfind("video/", 0) == 0 ? kMaxSharedVideoBytes
+                                                   : kMaxSharedFileBytes;
 }
 
 uint64_t Fnv1a(const void* data, size_t size, uint64_t hash) {
@@ -538,7 +545,7 @@ void ParallaxPlatform::QueueShare(const std::vector<std::wstring>& paths) {
     LARGE_INTEGER size;
     size.HighPart = attrs.nFileSizeHigh;
     size.LowPart = attrs.nFileSizeLow;
-    if (size.QuadPart <= 0 || size.QuadPart > kMaxSharedFileBytes) {
+    if (size.QuadPart <= 0 || size.QuadPart > MaxSharedBytes(path)) {
       too_large++;
       continue;
     }
@@ -587,7 +594,7 @@ void ParallaxPlatform::QueueDrop(const std::vector<std::wstring>& paths) {
     LARGE_INTEGER size;
     size.HighPart = attrs.nFileSizeHigh;
     size.LowPart = attrs.nFileSizeLow;
-    if (size.QuadPart <= 0 || size.QuadPart > kMaxSharedFileBytes) {
+    if (size.QuadPart <= 0 || size.QuadPart > MaxSharedBytes(path)) {
       too_large++;
       continue;
     }

@@ -2,7 +2,8 @@
 // over the `parallax/platform_intents` MethodChannel.
 //
 // Kotlin copies shared content:// streams into the app cache (capped at
-// [maxSharedFileBytes] each, [maxSharedFiles] items) and queues one payload per
+// [maxSharedFileBytes] each, [maxSharedVideoBytes] for a video,
+// [maxSharedFiles] items) and queues one payload per
 // intent. Dart pulls the queue on start and whenever Kotlin signals `pending`,
 // so cold-start intents are never lost to a missing handler.
 import 'dart:async';
@@ -10,10 +11,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../media/media_limits.dart';
 import 'matrix_links.dart';
 
 /// Same cap as the composer and outbox.
-const maxSharedFileBytes = 20 * 1024 * 1024;
+const maxSharedFileBytes = maxAttachmentBytes;
+
+/// Shared videos may be larger: they are compressed to fit before sending.
+const maxSharedVideoBytes = maxVideoSourceBytes;
 const maxSharedFiles = 10;
 
 /// Matrix events are capped at 64 KiB; leave room for the envelope.
@@ -198,17 +203,21 @@ SharedFile? _parseFile(Object? raw) {
   if (raw is! Map) return null;
   final path = raw['path'];
   final size = raw['size'];
+  final mimeType = sanitiseMimeType(raw['mimeType']);
   if (path is! String ||
       !_sharedCachePath(path) ||
       size is! int ||
       size <= 0 ||
-      size > maxSharedFileBytes) {
+      size >
+          (mimeType.startsWith('video/')
+              ? maxSharedVideoBytes
+              : maxSharedFileBytes)) {
     return null;
   }
   return SharedFile(
     path: path,
     name: sanitiseSharedName(raw['name']),
-    mimeType: sanitiseMimeType(raw['mimeType']),
+    mimeType: mimeType,
     size: size,
   );
 }

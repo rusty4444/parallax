@@ -1005,7 +1005,7 @@ const stringsFr = <String, String>{
       "Optimise automatiquement les images pour accélérer l’envoi et réduire la taille des fichiers.",
   "media_settings_video_quality_title": "Qualité d’envoi des vidéos",
   "media_settings_video_quality_subtitle":
-      "Les vidéos jusqu’à 20 Mo et 1080p sont envoyées telles quelles. Les plus lourdes sont compressées en 720p pour respecter la limite (jusqu’à environ 4 minutes).",
+      "Les vidéos jusqu’à 100 Mo et 1080p sont envoyées telles quelles. Les plus lourdes sont compressées en 720p pour respecter la limite (jusqu’à environ 20 minutes).",
   "media_viewer_close_tooltip": "Fermer le média",
   "media_viewer_sender_position": "{sender} · {current} sur {total}",
   "media_viewer_session_ended": "Cette session multimédia est terminée.",
@@ -1046,16 +1046,17 @@ const stringsFr = <String, String>{
   "media_thumbnails_done": "Terminé : {counts}.",
   "media_thumbnails_done_with_failures":
       "Terminé : {counts}. Les échecs seront retentés la prochaine fois.",
-  "media_video_note_too_large": "Les notes vidéo doivent faire moins de 20 Mo.",
   "media_video_note_record_failed": "Impossible d’enregistrer la note vidéo.",
   "media_video_note": "Note vidéo",
   "media_video_compression_failed": "Échec de la compression vidéo",
   "media_video_compression_unavailable":
       "La compression vidéo n’est pas disponible ici",
+  "media_room_limit":
+      "Cette discussion accepte les pièces jointes jusqu’à {max}.",
   "media_minutes_count":
       "{count, plural, one{{count} minute} other{{count} minutes}}",
   "media_video_too_large_no_compress":
-      "Cette vidéo dépasse 20 Mo et ne peut pas être compressée ici.",
+      "Cette vidéo dépasse 100 Mo et ne peut pas être compressée ici.",
   "media_video_too_long":
       "Cette vidéo est trop longue pour être envoyée. Les vidéos peuvent durer jusqu’à environ {maxLength}.",
   "accounts_add": "Ajouter un compte",
@@ -1629,7 +1630,7 @@ const stringsFr = <String, String>{
   "platform_send_to_room": "Envoyer dans un salon",
   "platform_send_to_target": "Envoyer à {room}",
   "platform_share_dropped_size":
-      "{count, plural, one{1 élément ignoré : les fichiers ne doivent pas dépasser 20 Mo, avec un maximum de {max} à la fois.} other{{count} éléments ignorés : les fichiers ne doivent pas dépasser 20 Mo, avec un maximum de {max} à la fois.}}",
+      "{count, plural, one{1 élément ignoré : les fichiers ne doivent pas dépasser 100 Mo, avec un maximum de {max} à la fois.} other{{count} éléments ignorés : les fichiers ne doivent pas dépasser 100 Mo, avec un maximum de {max} à la fois.}}",
   "platform_share_dropped_unreadable":
       "{count, plural, one{1 élément n’a pas pu être lu et sera ignoré.} other{{count} éléments n’ont pas pu être lus et seront ignorés.}}",
   "platform_share_files":
@@ -1640,7 +1641,7 @@ const stringsFr = <String, String>{
       "{count, plural, one{1 photo} other{{count} photos}}",
   "platform_share_room_error": "Impossible de partager dans {room}. Réessayez.",
   "platform_share_too_large":
-      "Les fichiers à partager ne doivent pas dépasser 20 Mo.",
+      "Les fichiers à partager ne doivent pas dépasser 100 Mo.",
   "platform_share_unreadable": "Aucun des éléments partagés n’a pu être lu.",
   "platform_share_videos":
       "{count, plural, one{1 vidéo} other{{count} vidéos}}",
@@ -2332,8 +2333,10 @@ const stringsFr = <String, String>{
   "invite_room_subtitle": "Vous invite à rejoindre le salon",
   "invite_unavailable": "Cette invitation n’est plus disponible.",
   "composer_attachment_empty": "La pièce jointe sélectionnée est vide.",
+  "composer_attachments_total_too_large":
+      "Ensemble, ces pièces jointes dépassent 200 Mo. Envoyez-en d’abord une partie.",
   "composer_attachment_too_large":
-      "Les pièces jointes ne doivent pas dépasser 20 Mo.",
+      "Les pièces jointes ne doivent pas dépasser 100 Mo.",
   "composer_finish_voice_before_attach":
       "Terminez ou supprimez l’enregistrement vocal avant de joindre un média.",
   "composer_too_many_images":
@@ -2347,7 +2350,7 @@ const stringsFr = <String, String>{
   "composer_pick_any_dialog": "Joindre une photo, une vidéo ou un fichier",
   "composer_attach_media": "Joindre un média",
   "composer_attach_media_sub":
-      "Une pièce jointe · 20 Mo maximum · les vidéos plus longues sont compressées pour respecter la limite",
+      "Une pièce jointe · 100 Mo maximum · les vidéos plus longues sont compressées pour respecter la limite",
   "composer_source_any": "Photo, vidéo ou fichier",
   "composer_source_photo_or_video": "Photo ou vidéo",
   "composer_source_take_photo": "Prendre une photo",
@@ -3907,7 +3910,7 @@ const stringsFr = <String, String>{
       "Les accusés de lecture ne sont pas disponibles pour ce compte.",
   "room_media_no_read_receipts":
       "Aucun accusé de lecture partagé pour ce message.",
-  "room_media_file_too_large": "Choisissez un fichier de moins de 20 Mo.",
+  "room_media_file_too_large": "Choisissez un fichier de moins de 100 Mo.",
   "room_media_send_file_title": "Envoyer le fichier ?",
   "room_media_send_file_action": "Envoyer le fichier",
   "room_media_file_upload_failed":
@@ -3925,12 +3928,12 @@ const stringsFr = <String, String>{
   "room_media_photo_upload_failed":
       "Échec de l'envoi des photos. Certaines ont peut-être été envoyées.",
   "room_media_attachments_max_size":
-      "Les pièces jointes ne doivent pas dépasser 20 Mo.",
+      "Les pièces jointes ne doivent pas dépasser 100 Mo.",
   "room_media_attachment_empty": "La pièce jointe sélectionnée est vide.",
   "room_media_no_recording_produced":
       "Le microphone n’a produit aucun enregistrement.",
   "room_media_voice_preview_size":
-      "Les aperçus vocaux doivent faire entre 1 octet et 20 Mo.",
+      "Les aperçus vocaux doivent faire entre 1 octet et 100 Mo.",
   "room_media_tap_to_open_image": "Touchez pour ouvrir l’image",
   "room_media_image_unavailable": "Image indisponible",
   "room_media_loading_image": "Chargement de l’image…",

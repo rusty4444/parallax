@@ -22,6 +22,7 @@ import AudioToolbox
 import UIKit
 import Flutter
 import UniformTypeIdentifiers
+import VideoToolbox
 #elseif os(macOS)
 import Cocoa
 import FlutterMacOS
@@ -326,6 +327,55 @@ final class ParallaxVideoTools {
         var errorDescription: String? { message }
     }
 
+    /// Converts decoded HDR frames to 8-bit SDR (BT.709).
+    @available(iOS 16.0, macOS 13.0, *)
+    private final class SDRConverter {
+        private let session: VTPixelTransferSession
+
+        init?() {
+            var created: VTPixelTransferSession?
+            VTPixelTransferSessionCreate(
+                allocator: kCFAllocatorDefault, pixelTransferSessionOut: &created)
+            guard let created = created else { return nil }
+            session = created
+            let properties: [(CFString, CFString)] = [
+                (kVTPixelTransferPropertyKey_DestinationColorPrimaries,
+                 kCVImageBufferColorPrimaries_ITU_R_709_2),
+                (kVTPixelTransferPropertyKey_DestinationTransferFunction,
+                 kCVImageBufferTransferFunction_ITU_R_709_2),
+                (kVTPixelTransferPropertyKey_DestinationYCbCrMatrix,
+                 kCVImageBufferYCbCrMatrix_ITU_R_709_2),
+            ]
+            for (key, value) in properties
+            where VTSessionSetProperty(session, key: key, value: value) != noErr {
+                return nil
+            }
+        }
+
+        deinit {
+            VTPixelTransferSessionInvalidate(session)
+        }
+
+        func convert(_ source: CVPixelBuffer, pool: CVPixelBufferPool) -> CVPixelBuffer? {
+            var target: CVPixelBuffer?
+            guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &target)
+                    == kCVReturnSuccess,
+                let result = target,
+                VTPixelTransferSessionTransferImage(session, from: source, to: result) == noErr
+            else { return nil }
+            return result
+        }
+    }
+
+    /// Null where the system cannot convert (iOS 15): the video then keeps its
+    /// HDR colours.
+    private func sdrConverter() -> ((CVPixelBuffer, CVPixelBufferPool) -> CVPixelBuffer?)? {
+        guard #available(iOS 16.0, macOS 13.0, *), let converter = SDRConverter() else {
+            return nil
+        }
+        return { converter.convert($0, pool: $1) }
+    }
+
     private func compressSync(path: String, shortSide: Int, bitrate: Int) throws -> String {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: workDirectory, withIntermediateDirectories: true)
@@ -359,12 +409,31 @@ final class ParallaxVideoTools {
 
         let reader = try AVAssetReader(asset: asset)
         reader.timeRange = CMTimeRange(start: .zero, duration: duration)
-        let videoOutput = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        // The writer re-encodes, so it must be given decoded frames and PCM:
+        // appending the file's own compressed samples raises an exception
+        // that ends the app.
+        // iPhones record HDR by default. It is read at 10 bits and converted
+        // to SDR frame by frame, because H.264 players expect SDR.
+        let hdr = loadTrack(track, .mediaCharacteristics)?.contains(.containsHDRVideo) == true
+        let convert = hdr ? sdrConverter() : nil
+        let videoOutput = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: convert == nil
+                ? kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+                : kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+        ])
         videoOutput.alwaysCopiesSampleData = false
         reader.add(videoOutput)
         var audioOutput: AVAssetReaderTrackOutput? = nil
         if let audioTrack = audioTrack {
-            let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: nil)
+            let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVSampleRateKey: 44100,
+                AVNumberOfChannelsKey: 2,
+                AVLinearPCMBitDepthKey: 16,
+                AVLinearPCMIsFloatKey: false,
+                AVLinearPCMIsBigEndianKey: false,
+                AVLinearPCMIsNonInterleaved: false,
+            ])
             output.alwaysCopiesSampleData = false
             if reader.canAdd(output) {
                 reader.add(output)
@@ -373,7 +442,7 @@ final class ParallaxVideoTools {
         }
 
         let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
-        let videoSettings: [String: Any] = [
+        var videoSettings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: outWidth,
             AVVideoHeightKey: outHeight,
@@ -382,11 +451,30 @@ final class ParallaxVideoTools {
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
             ],
         ]
+        if convert != nil {
+            videoSettings[AVVideoColorPropertiesKey] = [
+                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+            ]
+        }
         let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
         videoInput.expectsMediaDataInRealTime = false
         // Keep the source rotation so the output plays display-oriented,
         // exactly like the Media3 Transformer output on Android.
         videoInput.transform = transform
+        let conversionFailed = ParallaxLoaded<Bool>()
+        let adaptor = convert == nil
+            ? nil
+            : AVAssetWriterInputPixelBufferAdaptor(
+                assetWriterInput: videoInput,
+                sourcePixelBufferAttributes: [
+                    kCVPixelBufferPixelFormatTypeKey as String:
+                        kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                    kCVPixelBufferWidthKey as String: outWidth,
+                    kCVPixelBufferHeightKey as String: outHeight,
+                    kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+                ])
         guard writer.canAdd(videoInput) else {
             throw CompressionError(message: "Can't add the video encoder input")
         }
@@ -424,7 +512,10 @@ final class ParallaxVideoTools {
         let pumpQueue = DispatchQueue(label: "net.samrussell.parallax.video.pump")
         let group = DispatchGroup()
 
-        func pump(_ input: AVAssetWriterInput, _ output: AVAssetReaderTrackOutput) {
+        func pump(
+            _ input: AVAssetWriterInput, _ output: AVAssetReaderTrackOutput,
+            append: @escaping (CMSampleBuffer) -> Bool
+        ) {
             group.enter()
             input.requestMediaDataWhenReady(on: pumpQueue) {
                 while input.isReadyForMoreMediaData {
@@ -434,7 +525,7 @@ final class ParallaxVideoTools {
                         return
                     }
                     if let sample = output.copyNextSampleBuffer() {
-                        if !input.append(sample) {
+                        if !append(sample) {
                             input.markAsFinished()
                             group.leave()
                             return
@@ -447,9 +538,23 @@ final class ParallaxVideoTools {
                 }
             }
         }
-        pump(videoInput, videoOutput)
+        pump(videoInput, videoOutput) { sample in
+            guard let convert = convert, let adaptor = adaptor else {
+                return videoInput.append(sample)
+            }
+            guard let frame = CMSampleBufferGetImageBuffer(sample) else { return true }
+            guard let pool = adaptor.pixelBufferPool,
+                let converted = convert(frame, pool)
+            else {
+                conversionFailed.set(true)
+                return false
+            }
+            return adaptor.append(
+                converted,
+                withPresentationTime: CMSampleBufferGetPresentationTimeStamp(sample))
+        }
         if let audioInput = audioInput, let audioOutput = audioOutput {
-            pump(audioInput, audioOutput)
+            pump(audioInput, audioOutput) { audioInput.append($0) }
         }
         // Bounded wait: a failed reader/writer normally drains the pumps via
         // the status checks above, but never let a stuck encode hang Dart.
@@ -460,6 +565,12 @@ final class ParallaxVideoTools {
             throw CompressionError(message: "Compression timed out")
         }
 
+        if conversionFailed.get() == true {
+            reader.cancelReading()
+            writer.cancelWriting()
+            try? fileManager.removeItem(at: output)
+            throw CompressionError(message: "Can't convert an HDR frame")
+        }
         if reader.status == .failed {
             writer.cancelWriting()
             try? fileManager.removeItem(at: output)
@@ -676,7 +787,15 @@ final class ParallaxIntentStore {
 
     static let appGroup = "group.net.samrussell.parallax"
     static let maxFiles = 10
-    static let maxFileBytes = 20 * 1024 * 1024
+    static let maxFileBytes = 100 * 1024 * 1024
+    /// Videos are compressed to fit before sending (video_prep.dart).
+    static let maxVideoBytes = 2 * 1024 * 1024 * 1024
+
+    static func maxBytes(for url: URL) -> Int {
+        let type = UTType(filenameExtension: url.pathExtension)
+        return type?.conforms(to: .movie) == true ? maxVideoBytes : maxFileBytes
+    }
+
     private static let maxPending = 5
     private static let maxLinkLength = 4096
     private static let staleSeconds: TimeInterval = 6 * 60 * 60
@@ -761,7 +880,7 @@ final class ParallaxIntentStore {
                     let attributes = try? FileManager.default
                         .attributesOfItem(atPath: url.path)
                     let size = (attributes?[.size] as? Int) ?? 0
-                    guard size > 0, size <= ParallaxIntentStore.maxFileBytes
+                    guard size > 0, size <= ParallaxIntentStore.maxBytes(for: url)
                     else {
                       tooLarge += 1
                       continue
@@ -949,7 +1068,7 @@ final class ParallaxIntentStore {
             }
             let attributes = try? fileManager.attributesOfItem(atPath: source.path)
             let size = (attributes?[.size] as? Int) ?? (raw["size"] as? Int ?? 0)
-            guard size > 0, size <= ParallaxIntentStore.maxFileBytes else {
+            guard size > 0, size <= ParallaxIntentStore.maxBytes(for: source) else {
                 skipped += 1
                 continue
             }

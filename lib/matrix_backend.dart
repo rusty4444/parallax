@@ -21,6 +21,7 @@ import 'client_caches.dart';
 import 'crypto_setup_policy.dart';
 import 'features/link_previews/link_preview_cache.dart';
 import 'features/link_previews/link_previews.dart';
+import 'features/media/media_limits.dart';
 import 'features/scheduled/delayed_events.dart';
 import 'features/scheduled/undo_send.dart';
 import 'crypto_signature_validation.dart';
@@ -47,6 +48,7 @@ import 'safe_matrix_database.dart';
 import 'matrix_auth_service.dart';
 import 'matrix_room_features.dart';
 import 'message_outbox.dart';
+import 'outbox_payload_store.dart';
 import 'messaging_features.dart';
 import 'queued_media_sender.dart';
 import 'push_notifications.dart';
@@ -161,6 +163,7 @@ class MatrixBackend extends ChatBackend
   Future<void>? _outboxRestoring;
   late final MessageOutbox _outbox = MessageOutbox(
     storage: localStorage,
+    payloads: FileOutboxPayloadStore(),
     currentAccount: () =>
         !_loggingOut && _client?.isLogged() == true ? _outboxIdentity : null,
     transmit: _transmitQueued,
@@ -1674,8 +1677,8 @@ class MatrixBackend extends ChatBackend
         for (final image in images) {
           final size = await image.length();
           _checkSendOwner(owner);
-          if (size == 0 || size > 20 * 1024 * 1024) {
-            throw ArgumentError('Each image must be under 20 MB');
+          if (size == 0 || size > maxAttachmentBytes) {
+            throw ArgumentError('Each image must be under 100 MB');
           }
         }
         await _ensureTrusted(room);
@@ -1743,8 +1746,8 @@ class MatrixBackend extends ChatBackend
       await MatrixSendGuard.owned(owner, () async {
         final size = await file.length();
         _checkSendOwner(owner);
-        if (size <= 0 || size > 20 * 1024 * 1024) {
-          throw ArgumentError('Choose a file smaller than 20 MB');
+        if (size <= 0 || size > maxAttachmentBytes) {
+          throw ArgumentError('Choose a file smaller than 100 MB');
         }
         await _ensureTrusted(room);
         final bytes = await _readSendMedia(file, owner);
@@ -1855,16 +1858,16 @@ class MatrixBackend extends ChatBackend
     final event = original.getDisplayEvent(timeline);
     if (!event.hasAttachment) throw StateError('Attachment unavailable');
     final declared = event.infoMap['size'];
-    if (declared is int && declared > 25 * 1024 * 1024) {
+    if (declared is int && declared > maxAttachmentBytes) {
       throw StateError('Attachment is too large');
     }
     final file = await event.downloadAndDecryptAttachment(
-      downloadCallback: (uri) => _downloadMedia(uri, 25 * 1024 * 1024),
+      downloadCallback: (uri) => _downloadMedia(uri, maxAttachmentBytes),
     );
     if (_timeline != timeline ||
         _activeRoomId != roomId ||
         original.redacted ||
-        file.bytes.lengthInBytes > 25 * 1024 * 1024) {
+        file.bytes.lengthInBytes > maxAttachmentBytes) {
       throw StateError('Attachment unavailable');
     }
     return DownloadedAttachment(
@@ -3520,8 +3523,8 @@ class MatrixBackend extends ChatBackend
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in file.openRead()) {
       _checkSendOwner(current);
-      if (bytes.length + chunk.length > 20 * 1024 * 1024) {
-        throw ArgumentError('Attachment exceeds the 20 MB limit');
+      if (bytes.length + chunk.length > maxAttachmentBytes) {
+        throw ArgumentError('Attachment exceeds the 100 MB limit');
       }
       bytes.add(chunk);
     }

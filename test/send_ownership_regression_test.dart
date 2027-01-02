@@ -45,7 +45,7 @@ void main() {
       final client = _Client();
       final backend = MatrixBackend.withClient(client, localStorage: _Store());
       addTearDown(backend.dispose);
-      final file = _HeldFile(bytes: Uint8List(20 * 1024 * 1024 + 1));
+      final file = _HeldFile(bytes: Uint8List(100 * 1024 * 1024 + 1));
       file.release.complete();
       await expectLater(
         backend.sendAttachment(client.room.id, file),

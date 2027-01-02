@@ -11,6 +11,7 @@ import 'package:video_player/video_player.dart';
 
 import 'app_temporary_directory.dart';
 import 'chat_backend.dart';
+import 'features/media/media_limits.dart';
 import 'ogg_opus_webm.dart';
 
 /// All injected factories transfer exclusive ownership of their result.
@@ -112,7 +113,7 @@ class MediaPlayerOwner {
     final attachment = await loader();
     _checkOpen();
     if (attachment.bytes.isEmpty ||
-        attachment.bytes.length > 20 * 1024 * 1024) {
+        attachment.bytes.length > maxAttachmentBytes) {
       throw const FormatException('Media exceeds the download limit.');
     }
     _name = attachment.name;

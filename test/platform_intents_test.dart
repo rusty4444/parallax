@@ -304,7 +304,7 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.text('2 photos'), findsOneWidget);
-      expect(find.textContaining('20 MB or smaller'), findsOneWidget);
+      expect(find.textContaining('100 MB or smaller'), findsOneWidget);
       expect(find.text('Invite'), findsNothing);
       final newTop = tester.getTopLeft(find.text('New room')).dy;
       final oldTop = tester.getTopLeft(find.text('Old room')).dy;
@@ -442,7 +442,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ShareTargetScreen), findsNothing);
       expect(
-        find.text('Files must be 20 MB or smaller to share.'),
+        find.text('Files must be 100 MB or smaller to share.'),
         findsOneWidget,
       );
     });

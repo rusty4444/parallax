@@ -24,7 +24,7 @@ Element X replacement.
 | Direct Share suggestions | Taskbar jump list ("Recent chats"), same rooms, same PIN/sign-out rules; requires the app pinned to the taskbar |
 | matrix.to / `matrix:` links | `matrix:` protocol registered per-user (`HKCU\Software\Classes\matrix`); matrix.to links via the in-app dialog and browser |
 | Chat shortcuts under the launcher icon | Jump-list entries launch `--room=<id>`, routed like Android's OpenRoomIntent |
-| Media3 video compression / poster frames | Bundled `ffmpeg.exe` / `ffprobe.exe` helpers: same 720p/20 MB rules, poster frames and animated notification previews |
+| Media3 video compression / poster frames | Bundled `ffmpeg.exe` / `ffprobe.exe` helpers: same 720p/100 MB rules, poster frames and animated notification previews |
 | Inline video (video_player) | `video_player_win` (Media Foundation) |
 | Voice messages (record) | `record_windows` (Media Foundation, AAC-LC) |
 | PDF previews (isolated PdfRenderer process) | PDFium via `pdfx`, **in-process** (see security notes), same timeouts and pixel caps |

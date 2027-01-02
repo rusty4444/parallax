@@ -6,31 +6,38 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:record/record.dart';
 
 import 'app_temporary_directory.dart';
+import 'features/media/media_limits.dart';
 import 'features/media/voice_waveform.dart';
 import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 
-const maxComposerMediaBytes = 20 * 1024 * 1024;
+const maxComposerMediaBytes = maxAttachmentBytes;
+
+/// Why an attachment over [maxBytes] is refused: the app's own limit, or a
+/// lower one set by the chat (a bridged network).
+String attachmentTooLargeMessage(int maxBytes) =>
+    maxBytes >= maxComposerMediaBytes
+    ? ParallaxLocalizations.current.t('composer_attachment_too_large')
+    : ParallaxLocalizations.current.t('media_room_limit', {
+        'max': '${maxBytes ~/ 1000000} MB',
+      });
 
 /// Checks both advertised size and the actual stream before allocating a result.
 /// Provider metadata is only a hint: a changing/unknown-length file is bounded too.
 Future<Uint8List> readComposerMedia(
   Stream<List<int>> stream, {
   int? length,
+  int maxBytes = maxComposerMediaBytes,
 }) async {
-  if (length != null && length > maxComposerMediaBytes) {
-    throw FormatException(
-      ParallaxLocalizations.current.t('room_media_attachments_max_size'),
-    );
+  if (length != null && length > maxBytes) {
+    throw FormatException(attachmentTooLargeMessage(maxBytes));
   }
   final builder = BytesBuilder(copy: false);
   var count = 0;
   await for (final chunk in stream) {
     count += chunk.length;
-    if (count > maxComposerMediaBytes) {
-      throw FormatException(
-        ParallaxLocalizations.current.t('room_media_attachments_max_size'),
-      );
+    if (count > maxBytes) {
+      throw FormatException(attachmentTooLargeMessage(maxBytes));
     }
     builder.add(chunk);
   }

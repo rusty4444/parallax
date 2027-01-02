@@ -7,12 +7,21 @@ import 'package:matrix/matrix.dart' as matrix;
 
 import 'encrypted_media.dart';
 import 'features/media/image_optimiser.dart';
+import 'features/media/media_limits.dart';
 import 'features/media/media_preferences.dart';
 import 'features/media/voice_waveform.dart';
 import 'homeserver_security.dart';
 import 'messaging_features.dart';
 import 'send_cancellation.dart';
 import 'features/media/video_prep.dart';
+
+/// Two minutes, or longer for a file a slow (1 Mb/s) connection needs longer
+/// for: about 14 minutes at 100 MB.
+Duration uploadDeadlineFor(int bytes) {
+  const minimum = Duration(minutes: 2);
+  final needed = Duration(seconds: bytes ~/ 125000);
+  return needed > minimum ? needed : minimum;
+}
 
 /// Uploads only after preparation/encryption, then uses the stable outbox txid.
 ///
@@ -33,7 +42,7 @@ Future<void> sendQueuedAttachment({
   String? caption,
   matrix.Event? inReplyTo,
   String? threadRootId,
-  Duration uploadTimeout = const Duration(minutes: 2),
+  Duration? uploadTimeout,
   Timer Function(Duration, void Function())? createUploadTimer,
   MediaUploadOptions? uploadOptions,
   ImagePreparer? prepareImage,
@@ -51,8 +60,8 @@ Future<void> sendQueuedAttachment({
   }
 
   check();
-  if (media.bytes.isEmpty || media.bytes.length > 20 * 1024 * 1024) {
-    throw ArgumentError('Choose an attachment smaller than 20 MB');
+  if (media.bytes.isEmpty || media.bytes.length > maxAttachmentBytes) {
+    throw ArgumentError('Choose an attachment smaller than 100 MB');
   }
   final maximum = (await client.getConfig()).mUploadSize;
   check();
@@ -166,7 +175,7 @@ Future<void> sendQueuedAttachment({
       cancellation: cancellation,
       check: check,
       onProgress: (fraction) => onProgress(fraction * 0.05),
-      deadline: uploadTimeout,
+      deadline: uploadTimeout ?? uploadDeadlineFor(thumbnail.length),
       createTimer: createUploadTimer ?? Timer.new,
     );
     info['thumbnail_info'] = {
@@ -195,7 +204,7 @@ Future<void> sendQueuedAttachment({
     check: check,
     onProgress: (fraction) =>
         onProgress(thumbnail == null ? fraction * 0.9 : 0.05 + fraction * 0.85),
-    deadline: uploadTimeout,
+    deadline: uploadTimeout ?? uploadDeadlineFor(bytes.length),
     createTimer: createUploadTimer ?? Timer.new,
   );
   final trimmedCaption = caption?.trim();

@@ -993,7 +993,7 @@ void main() {
         'alice',
         '!r',
         MediaSelection(
-          bytes: Uint8List(20 * 1024 * 1024 + 1),
+          bytes: Uint8List(MessageOutbox.maxPayloadBytes + 1),
           name: 'x',
           mimeType: 'application/octet-stream',
         ),
@@ -1295,11 +1295,12 @@ void main() {
   );
 
   test(
-    '20 MiB is accepted; 64 MiB aggregate bound rejects without data loss',
+    'without a payload store, the 64 MiB snapshot bound rejects without data loss',
     () async {
+      const inline = 20 * 1024 * 1024;
       final box = makeBox();
       final media = MediaSelection(
-        bytes: Uint8List(MessageOutbox.maxPayloadBytes),
+        bytes: Uint8List(inline),
         name: 'large.bin',
         mimeType: 'application/octet-stream',
       );
@@ -1320,10 +1321,7 @@ void main() {
       final next = makeBox();
       await next.restore('alice');
       expect(next.records.map((r) => r.id), [first, second]);
-      expect(
-        next.records.first.media!.bytes.length,
-        MessageOutbox.maxPayloadBytes,
-      );
+      expect(next.records.first.media!.bytes.length, inline);
     },
   );
 

@@ -11,9 +11,10 @@ import '../../media_download.dart';
 import '../../room_events.dart';
 import '../../timeline_kinds.dart';
 import 'media_content.dart';
+import 'media_limits.dart';
 
 const maxPreviewBytes = 4 * 1024 * 1024;
-const maxOriginalBytes = 25 * 1024 * 1024;
+const maxOriginalBytes = maxAttachmentBytes;
 
 /// One page of a room's media history, newest first.
 class MediaHistoryPage {

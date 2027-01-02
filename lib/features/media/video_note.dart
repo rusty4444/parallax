@@ -5,6 +5,8 @@ import '../../chat_backend.dart';
 import '../../hooks/hook_types.dart';
 import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
+import 'room_media_limit.dart';
+import 'video_prep.dart';
 
 /// Round video messages ("video notes", Telegram style). Sent as a standard
 /// `m.video` so every client can play it, with a Parallax marker so Parallax
@@ -28,27 +30,29 @@ Future<void> recordAndSendVideoNote(
       maxDuration: const Duration(seconds: 60),
     );
     if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (bytes.isEmpty) return;
-    if (bytes.length > 20 * 1024 * 1024) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.t('media_video_note_too_large'))),
-      );
-      return;
-    }
+    if (await picked.length() == 0) return;
     final features = backend is MessagingFeatures
         ? backend as MessagingFeatures
         : null;
     if (features == null) return;
+    final mimeType = picked.mimeType ?? 'video/mp4';
+    final video = await prepareVideoForSending(
+      picked,
+      mimeType: mimeType,
+      maxBytes: roomMediaLimit(backend, roomId, mimeType),
+    );
     await features.queueMedia(
       roomId,
       MediaSelection(
-        bytes: bytes,
-        name: picked.name.isEmpty ? 'video-note.mp4' : picked.name,
-        mimeType: picked.mimeType ?? 'video/mp4',
+        bytes: video.bytes,
+        name: video.name.isEmpty ? 'video-note.mp4' : video.name,
+        mimeType: video.mimeType,
+        durationMs: video.durationMs,
         extraContent: const {videoNoteMarker: true},
       ),
     );
+  } on FormatException catch (error) {
+    messenger?.showSnackBar(SnackBar(content: Text(error.message)));
   } catch (_) {
     messenger?.showSnackBar(
       SnackBar(content: Text(l10n.t('media_video_note_record_failed'))),

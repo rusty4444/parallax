@@ -1,22 +1,34 @@
 # Sending videos
 
 Pick **Photo or video** (gallery), **Record video** (system camera, up to
-4 minutes) or **File** in the composer's attachment menu.
+20 minutes) or **File** in the composer's attachment menu.
 
-- Videos of 20 MB or less, at most 1080p on the short side, are sent
+- Videos of 100 MB or less, at most 1080p on the short side, are sent
   unchanged.
 - Larger ones are re-encoded on the phone to H.264/AAC MP4 with the short
   side at 720 px (`VideoTools.kt`, androidx Media3 Transformer). The video
-  bitrate is chosen from the length so the result fits in 20 MB: up to
-  2.5 Mb/s, and no lower than 0.5 Mb/s, which allows about 4 minutes.
-  Longer videos are refused with a message.
+  bitrate is chosen from the length so the result fits in 100 MB: up to
+  2.5 Mb/s, and no lower than 0.5 Mb/s, which allows about 20 minutes.
+  Longer videos are refused with a message. Under 0.9 Mb/s the short side is
+  480 px.
+- Hardware encoders can overshoot the requested bitrate. A result that is
+  still too big is encoded again, up to four times, at a bitrate corrected by
+  the measured overshoot.
+- A bridged chat can take less than 100 MB. Bridges publish their network's
+  limit in the `com.beeper.room_features` room state (Messenger 25 MB, for
+  example), and the composer, sharing and video notes compress to that limit
+  instead. Other files over it are refused with the chat's limit.
+- iPhone, iPad and Mac convert HDR videos to SDR when they re-encode them
+  (iOS 15 keeps the HDR colours).
 - At upload the video's width, height, duration and a JPEG poster frame
   (800 px, `MediaMetadataRetriever`) are read natively. The poster is
   uploaded first (encrypted in encrypted rooms) and referenced from
   `info.thumbnail_file` / `thumbnail_url`, as for images.
 
-The 20 MB limit comes from the durable outbox, which keeps unsent
-attachments in Android's encrypted key store until they are delivered.
+The 100 MB limit is about memory: an attachment is held in memory while it is
+encrypted and uploaded. Unsent attachments over 1 MiB are kept as encrypted
+files in the app's private storage, with each file's key in the secure store,
+and are deleted once delivered or discarded. At most 200 MB can wait at once.
 
 ## Checking the native tools on a device
 

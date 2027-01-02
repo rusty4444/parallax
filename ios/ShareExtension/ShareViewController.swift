@@ -7,7 +7,8 @@
 // inbox into the platform_intents queue (and re-checks it on every
 // foreground, so the handoff survives even if the URL open fails).
 //
-// Caps match Android's SharedIntentStore: 10 files, 20 MB each, 32 KB text.
+// Caps match Android's SharedIntentStore: 10 files, 100 MB each (2 GB for a
+// video, which the app compresses before sending), 32 KB text.
 
 import UIKit
 import UniformTypeIdentifiers
@@ -15,7 +16,8 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
     private let appGroup = "group.net.samrussell.parallax"
     private let maxFiles = 10
-    private let maxFileBytes = 20 * 1024 * 1024
+    private let maxFileBytes = 100 * 1024 * 1024
+    private let maxVideoBytes = 2 * 1024 * 1024 * 1024
     private let maxTextLength = 32 * 1024
 
     /// Serialises all mutable state; item-provider callbacks arrive on
@@ -196,6 +198,9 @@ final class ShareViewController: UIViewController {
     private func copyFile(from source: URL, suggestedName: String?, typeIdentifier: String?, entry: URL) {
         let attributes = try? FileManager.default.attributesOfItem(atPath: source.path)
         let size = (attributes?[.size] as? Int) ?? 0
+        let isVideo =
+            UTType(filenameExtension: source.pathExtension)?.conforms(to: .movie) == true
+        let maxBytes = isVideo ? maxVideoBytes : maxFileBytes
 
         // Reserve a slot so concurrent copies cannot exceed the file cap.
         var reserved = false
@@ -204,7 +209,7 @@ final class ShareViewController: UIViewController {
                 self.skipped += 1
             } else if size <= 0 {
                 self.skipped += 1
-            } else if size > self.maxFileBytes {
+            } else if size > maxBytes {
                 self.tooLarge += 1
             } else {
                 self.copyingFiles += 1

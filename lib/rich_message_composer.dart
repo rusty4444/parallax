@@ -22,6 +22,8 @@ import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'voice_recorder.dart';
 import 'haptics.dart';
+import 'features/media/media_limits.dart';
+import 'features/media/room_media_limit.dart';
 import 'features/media/video_prep.dart';
 import 'features/media/image_editor_screen.dart';
 
@@ -431,11 +433,30 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     if (_alive) setState(() => _error = message);
   }
 
-  String? _validate(MediaSelection media) {
+  /// The most bytes this chat takes for [mimeType]: a bridged network can
+  /// allow less than the app does.
+  int _limitFor(String mimeType) {
+    final hook = widget.hookContext;
+    return hook == null
+        ? RichMessageComposer.maxMediaBytes
+        : roomMediaLimit(hook.backend, hook.roomId, mimeType);
+  }
+
+  String? _validate(MediaSelection media, {bool add = false}) {
     final l10n = ParallaxLocalizations.of(context);
     if (media.bytes.isEmpty) return l10n.t('composer_attachment_empty');
-    if (media.bytes.length > RichMessageComposer.maxMediaBytes) {
-      return l10n.t('composer_attachment_too_large');
+    final limit = _limitFor(media.mimeType);
+    // Photos are made smaller when they are sent, so only the app's own limit
+    // applies to them here.
+    if (media.bytes.length >
+        (_isImage(media) ? RichMessageComposer.maxMediaBytes : limit)) {
+      return attachmentTooLargeMessage(limit);
+    }
+    if (add && !_voiceMedia) {
+      final staged = _staged.fold(0, (sum, m) => sum + m.bytes.length);
+      if (staged + media.bytes.length > maxPendingAttachmentBytes) {
+        return l10n.t('composer_attachments_total_too_large');
+      }
     }
     return null;
   }
@@ -458,7 +479,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
   /// Stages [selection]. With [add], it joins the attachments already
   /// staged instead of replacing them (pasting several images or files).
   void _stage(MediaSelection selection, {bool add = false}) {
-    final error = _validate(selection);
+    final error = _validate(selection, add: add);
     if (error != null) {
       _showError(error);
       return;
@@ -560,7 +581,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
     }
     final video = await ImagePicker().pickVideo(
       source: ImageSource.camera,
-      maxDuration: const Duration(minutes: 4),
+      maxDuration: maxVideoLength(_limitFor('video/mp4')),
     );
     if (video == null) return null;
     return _fromFile(video);
@@ -572,7 +593,11 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       // Large or high-resolution videos are compressed to fit (native).
       if (_alive) setState(() => _preparingVideo = true);
       try {
-        return await prepareVideoForSending(file, mimeType: mimeType);
+        return await prepareVideoForSending(
+          file,
+          mimeType: mimeType,
+          maxBytes: _limitFor(mimeType),
+        );
       } finally {
         if (_alive) setState(() => _preparingVideo = false);
       }

@@ -335,7 +335,7 @@ void main() {
         DownloadedAttachment(
           name: 'large',
           mimeType: 'video/mp4',
-          bytes: Uint8List(20 * 1024 * 1024 + 1),
+          bytes: Uint8List(100 * 1024 * 1024 + 1),
         ),
         media('application/pdf'),
       ]) {

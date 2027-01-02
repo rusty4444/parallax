@@ -9,7 +9,7 @@ import '../../app_temporary_directory.dart';
 import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import '../../voice_recorder.dart'
-    show maxComposerMediaBytes, readComposerMedia;
+    show attachmentTooLargeMessage, maxComposerMediaBytes, readComposerMedia;
 
 /// Size, length and a poster frame of a video file.
 @immutable
@@ -158,20 +158,37 @@ const _maxVideoBitrate = 2500000;
 const _minVideoBitrate = 500000;
 const _audioBitrate = 128000;
 
-/// Roughly the longest video that still fits after compression.
-String get maxVideoLengthLabel {
-  final seconds =
-      (maxComposerMediaBytes * 0.9 * 8) / (_minVideoBitrate + _audioBitrate);
-  final minutes = (seconds / 60).floor();
-  return ParallaxLocalizations.current.t('media_minutes_count', {
-    'count': minutes,
-  });
-}
+/// Below this a picture is too poor to be worth sending. Only retries after an
+/// encoder overshoot go under [_minVideoBitrate].
+const _minRetryBitrate = 250000;
+const _maxCompressAttempts = 4;
+
+/// Under this bitrate 720p looks worse than a smaller clean picture.
+const _smallPictureBitrate = 900000;
+const _smallShortSide = 480;
+
+/// The longest video that still fits [maxBytes] after compression.
+Duration maxVideoLength([int maxBytes = maxComposerMediaBytes]) => Duration(
+  seconds: (maxBytes * 0.9 * 8) ~/ (_minVideoBitrate + _audioBitrate),
+);
+
+/// [maxVideoLength] in words, rounded down to whole minutes.
+String maxVideoLengthLabel([int maxBytes = maxComposerMediaBytes]) =>
+    ParallaxLocalizations.current.t('media_minutes_count', {
+      'count': math.max(1, maxVideoLength(maxBytes).inMinutes),
+    });
+
+int _shortSideFor(int bitrate, int? sourceShortSide) => math.min(
+  sourceShortSide ?? _compressedShortSide,
+  bitrate < _smallPictureBitrate ? _smallShortSide : _compressedShortSide,
+);
 
 /// A picked or recorded video as a composer attachment of at most
 /// [maxBytes]. Small videos are sent unchanged; larger or very high
 /// resolution ones are re-encoded to 720p with a bitrate chosen from their
-/// length so they fit, as messaging apps do.
+/// length so they fit, as messaging apps do. Hardware encoders treat that
+/// bitrate as a hint and can overshoot it, so a result that is still too big
+/// is encoded again at a bitrate corrected by the measured overshoot.
 Future<MediaSelection> prepareVideoForSending(
   XFile file, {
   required String mimeType,
@@ -192,7 +209,11 @@ Future<MediaSelection> prepareVideoForSending(
   final fits = length <= maxBytes;
   if (fits && (shortSide == null || shortSide <= _maxSendShortSide)) {
     return MediaSelection(
-      bytes: await readComposerMedia(file.openRead(), length: length),
+      bytes: await readComposerMedia(
+        file.openRead(),
+        length: length,
+        maxBytes: maxBytes,
+      ),
       name: file.name,
       mimeType: mimeType,
       durationMs: info?.durationMs,
@@ -200,49 +221,55 @@ Future<MediaSelection> prepareVideoForSending(
   }
   if (info == null) {
     throw FormatException(
-      ParallaxLocalizations.current.t('media_video_too_large_no_compress'),
+      maxBytes < maxComposerMediaBytes
+          ? attachmentTooLargeMessage(maxBytes)
+          : ParallaxLocalizations.current.t(
+              'media_video_too_large_no_compress',
+            ),
     );
   }
+  FormatException tooLong() => FormatException(
+    ParallaxLocalizations.current.t('media_video_too_long', {
+      'maxLength': maxVideoLengthLabel(maxBytes),
+    }),
+  );
   final seconds = math.max(1, (info.durationMs ?? 60000) / 1000);
   // 90 % of the budget for video + audio, the rest for container overhead.
   final budget = (maxBytes * 0.9 * 8 / seconds).floor() - _audioBitrate;
-  final bitrate = math.min(budget, _maxVideoBitrate);
-  if (bitrate < _minVideoBitrate) {
-    throw FormatException(
-      ParallaxLocalizations.current.t('media_video_too_long', {
-        'maxLength': maxVideoLengthLabel,
-      }),
+  var bitrate = math.min(budget, _maxVideoBitrate);
+  if (bitrate < _minVideoBitrate) throw tooLong();
+  for (var attempt = 1; ; attempt++) {
+    final output = await video.compress(
+      file.path,
+      shortSide: _shortSideFor(bitrate, shortSide),
+      videoBitrate: bitrate,
     );
-  }
-  final output = await video.compress(
-    file.path,
-    shortSide: math.min(
-      shortSide ?? _compressedShortSide,
-      _compressedShortSide,
-    ),
-    videoBitrate: bitrate,
-  );
-  try {
-    final compressed = File(output);
-    final size = await compressed.length();
-    if (size > maxBytes) {
-      throw FormatException(
-        ParallaxLocalizations.current.t('media_video_too_long', {
-          'maxLength': maxVideoLengthLabel,
-        }),
-      );
-    }
-    return MediaSelection(
-      bytes: await readComposerMedia(compressed.openRead(), length: size),
-      name: _mp4Name(file.name),
-      mimeType: 'video/mp4',
-      durationMs: info.durationMs,
-    );
-  } finally {
     try {
-      await video.delete(output);
-    } catch (_) {
-      // The native side also clears its work directory on start.
+      final compressed = File(output);
+      final size = await compressed.length();
+      if (size <= maxBytes) {
+        return MediaSelection(
+          bytes: await readComposerMedia(
+            compressed.openRead(),
+            length: size,
+            maxBytes: maxBytes,
+          ),
+          name: _mp4Name(file.name),
+          mimeType: 'video/mp4',
+          durationMs: info.durationMs,
+        );
+      }
+      // Scale by how far this encoder missed, with room for it to miss again.
+      bitrate = (bitrate * (maxBytes / size) * 0.85).floor();
+      if (attempt >= _maxCompressAttempts || bitrate < _minRetryBitrate) {
+        throw tooLong();
+      }
+    } finally {
+      try {
+        await video.delete(output);
+      } catch (_) {
+        // The native side also clears its work directory on start.
+      }
     }
   }
 }

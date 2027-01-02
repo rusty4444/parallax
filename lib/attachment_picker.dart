@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'chat_backend.dart';
+import 'features/media/media_limits.dart';
 import 'l10n/app_localizations.dart';
 
 String safeAttachmentName(String raw) {
@@ -24,7 +25,7 @@ Future<void> pickAndSendAttachment(
     final file = await FilePicker.pickFile(type: FileType.any);
     if (file == null || !context.mounted) return;
     final length = await file.length();
-    if (length == null || length <= 0 || length > 20 * 1024 * 1024) {
+    if (length == null || length <= 0 || length > maxAttachmentBytes) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.t('room_media_file_too_large'))),

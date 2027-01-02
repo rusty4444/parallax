@@ -984,7 +984,7 @@ const stringsIt = <String, String>{
       "Ottimizza automaticamente le immagini per caricarle più velocemente e ridurne le dimensioni.",
   "media_settings_video_quality_title": "Qualità dei video caricati",
   "media_settings_video_quality_subtitle":
-      "I video fino a 20 MB e 1080p vengono inviati come registrati. Quelli più grandi vengono compressi a 720p per rientrare nel limite (fino a circa 4 minuti).",
+      "I video fino a 100 MB e 1080p vengono inviati come registrati. Quelli più grandi vengono compressi a 720p per rientrare nel limite (fino a circa 20 minuti).",
   "media_viewer_close_tooltip": "Chiudi contenuto",
   "media_viewer_sender_position": "{sender} · {current} di {total}",
   "media_viewer_session_ended": "Questa sessione multimediale è terminata.",
@@ -1024,16 +1024,16 @@ const stringsIt = <String, String>{
   "media_thumbnails_done": "Fatto: {counts}.",
   "media_thumbnails_done_with_failures":
       "Fatto: {counts}. Quelle non riuscite verranno ritentate la prossima volta.",
-  "media_video_note_too_large": "Le videonote devono essere inferiori a 20 MB.",
   "media_video_note_record_failed": "Impossibile registrare la videonota.",
   "media_video_note": "Videonota",
   "media_video_compression_failed": "Compressione video non riuscita",
   "media_video_compression_unavailable":
       "La compressione video non è disponibile qui",
+  "media_room_limit": "Questa chat accetta allegati fino a {max}.",
   "media_minutes_count":
       "{count, plural, one{{count} minuto} other{{count} minuti}}",
   "media_video_too_large_no_compress":
-      "Questo video supera i 20 MB e non può essere compresso qui.",
+      "Questo video supera i 100 MB e non può essere compresso qui.",
   "media_video_too_long":
       "Questo video è troppo lungo da inviare. I video possono durare fino a circa {maxLength}.",
   "accounts_add": "Aggiungi account",
@@ -1592,7 +1592,7 @@ const stringsIt = <String, String>{
   "platform_send_to_room": "Invia a una stanza",
   "platform_send_to_target": "Invia a {room}",
   "platform_share_dropped_size":
-      "{count, plural, one{1 elemento escluso: i file non possono superare i 20 MB, fino a {max} alla volta.} other{{count} elementi esclusi: i file non possono superare i 20 MB, fino a {max} alla volta.}}",
+      "{count, plural, one{1 elemento escluso: i file non possono superare i 100 MB, fino a {max} alla volta.} other{{count} elementi esclusi: i file non possono superare i 100 MB, fino a {max} alla volta.}}",
   "platform_share_dropped_unreadable":
       "{count, plural, one{Impossibile leggere 1 elemento, che verrà escluso.} other{Impossibile leggere {count} elementi, che verranno esclusi.}}",
   "platform_share_files": "{count, plural, one{1 file} other{{count} file}}",
@@ -1600,7 +1600,7 @@ const stringsIt = <String, String>{
   "platform_share_photos": "{count, plural, one{1 foto} other{{count} foto}}",
   "platform_share_room_error": "Impossibile condividere con {room}. Riprova.",
   "platform_share_too_large":
-      "Per essere condivisi, i file non possono superare i 20 MB.",
+      "Per essere condivisi, i file non possono superare i 100 MB.",
   "platform_share_unreadable": "Impossibile leggere i contenuti condivisi.",
   "platform_share_videos": "{count, plural, one{1 video} other{{count} video}}",
   "platform_sharing_desc_android":
@@ -2290,7 +2290,10 @@ const stringsIt = <String, String>{
   "invite_room_subtitle": "Ti ha invitato a entrare",
   "invite_unavailable": "Questo invito non è più disponibile.",
   "composer_attachment_empty": "L’allegato selezionato è vuoto.",
-  "composer_attachment_too_large": "Gli allegati non possono superare i 20 MB.",
+  "composer_attachments_total_too_large":
+      "Insieme, questi allegati superano i 200 MB. Inviane prima una parte.",
+  "composer_attachment_too_large":
+      "Gli allegati non possono superare i 100 MB.",
   "composer_finish_voice_before_attach":
       "Termina o elimina la registrazione vocale prima di allegare contenuti multimediali.",
   "composer_too_many_images": "Puoi allegare fino a {max} immagini alla volta.",
@@ -2303,7 +2306,7 @@ const stringsIt = <String, String>{
   "composer_pick_any_dialog": "Allega una foto, un video o un file",
   "composer_attach_media": "Allega contenuti multimediali",
   "composer_attach_media_sub":
-      "Un allegato · fino a 20 MB · i video più lunghi vengono compressi",
+      "Un allegato · fino a 100 MB · i video più lunghi vengono compressi",
   "composer_source_any": "Foto, video o file",
   "composer_source_photo_or_video": "Foto o video",
   "composer_source_take_photo": "Scatta foto",
@@ -3844,7 +3847,7 @@ const stringsIt = <String, String>{
       "Le conferme di lettura non sono disponibili per questo account.",
   "room_media_no_read_receipts":
       "Nessuna conferma di lettura condivisa per questo messaggio.",
-  "room_media_file_too_large": "Scegli un file inferiore a 20 MB.",
+  "room_media_file_too_large": "Scegli un file inferiore a 100 MB.",
   "room_media_send_file_title": "Inviare il file?",
   "room_media_send_file_action": "Invia file",
   "room_media_file_upload_failed":
@@ -3862,12 +3865,12 @@ const stringsIt = <String, String>{
   "room_media_photo_upload_failed":
       "Caricamento delle foto non riuscito. Alcune foto potrebbero essere state inviate.",
   "room_media_attachments_max_size":
-      "Gli allegati non possono superare i 20 MB.",
+      "Gli allegati non possono superare i 100 MB.",
   "room_media_attachment_empty": "L’allegato selezionato è vuoto.",
   "room_media_no_recording_produced":
       "Il microfono non ha prodotto alcuna registrazione.",
   "room_media_voice_preview_size":
-      "Le anteprime vocali devono essere comprese tra 1 byte e 20 MB.",
+      "Le anteprime vocali devono essere comprese tra 1 byte e 100 MB.",
   "room_media_tap_to_open_image": "Tocca per aprire l’immagine",
   "room_media_image_unavailable": "Immagine non disponibile",
   "room_media_loading_image": "Caricamento immagine…",

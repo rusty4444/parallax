@@ -986,7 +986,7 @@ const stringsNl = <String, String>{
       "Optimaliseer afbeeldingen automatisch voor snellere uploads en kleinere bestanden.",
   "media_settings_video_quality_title": "Uploadkwaliteit van video's",
   "media_settings_video_quality_subtitle":
-      "Video's tot 20 MB en 1080p worden verstuurd zoals ze zijn opgenomen. Grotere video's worden naar 720p gecomprimeerd zodat ze passen (tot ongeveer 4 minuten).",
+      "Video's tot 100 MB en 1080p worden verstuurd zoals ze zijn opgenomen. Grotere video's worden naar 720p gecomprimeerd zodat ze passen (tot ongeveer 20 minuten).",
   "media_viewer_close_tooltip": "Media sluiten",
   "media_viewer_sender_position": "{sender} · {current} van {total}",
   "media_viewer_session_ended": "Deze mediasessie is beëindigd.",
@@ -1024,16 +1024,16 @@ const stringsNl = <String, String>{
   "media_thumbnails_done": "Klaar: {counts}.",
   "media_thumbnails_done_with_failures":
       "Klaar: {counts}. Mislukte miniaturen worden de volgende keer opnieuw geprobeerd.",
-  "media_video_note_too_large": "Videonotities moeten kleiner zijn dan 20 MB.",
   "media_video_note_record_failed": "Kan de videonotitie niet opnemen.",
   "media_video_note": "Videonotitie",
   "media_video_compression_failed": "Videocompressie mislukt",
   "media_video_compression_unavailable":
       "Videocompressie is hier niet beschikbaar",
+  "media_room_limit": "Deze chat accepteert bijlagen tot {max}.",
   "media_minutes_count":
       "{count, plural, one{{count} minuut} other{{count} minuten}}",
   "media_video_too_large_no_compress":
-      "Deze video is groter dan 20 MB en kan hier niet worden gecomprimeerd.",
+      "Deze video is groter dan 100 MB en kan hier niet worden gecomprimeerd.",
   "media_video_too_long":
       "Deze video is te lang om te versturen. Video's kunnen tot ongeveer {maxLength} duren.",
   "accounts_add": "Account toevoegen",
@@ -1590,7 +1590,7 @@ const stringsNl = <String, String>{
   "platform_send_to_room": "Versturen naar een kamer",
   "platform_send_to_target": "Versturen naar {room}",
   "platform_share_dropped_size":
-      "{count, plural, one{1 item overgeslagen: bestanden mogen maximaal 20 MB zijn, tot {max} tegelijk.} other{{count} items overgeslagen: bestanden mogen maximaal 20 MB zijn, tot {max} tegelijk.}}",
+      "{count, plural, one{1 item overgeslagen: bestanden mogen maximaal 100 MB zijn, tot {max} tegelijk.} other{{count} items overgeslagen: bestanden mogen maximaal 100 MB zijn, tot {max} tegelijk.}}",
   "platform_share_dropped_unreadable":
       "{count, plural, one{1 item kon niet worden gelezen en wordt overgeslagen.} other{{count} items konden niet worden gelezen en worden overgeslagen.}}",
   "platform_share_files":
@@ -1600,7 +1600,7 @@ const stringsNl = <String, String>{
   "platform_share_room_error":
       "Kan niet delen met {room}. Probeer het opnieuw.",
   "platform_share_too_large":
-      "Bestanden mogen maximaal 20 MB zijn om te delen.",
+      "Bestanden mogen maximaal 100 MB zijn om te delen.",
   "platform_share_unreadable": "Niets van wat is gedeeld kon worden gelezen.",
   "platform_share_videos":
       "{count, plural, one{1 video} other{{count} video's}}",
@@ -2291,7 +2291,9 @@ const stringsNl = <String, String>{
   "invite_room_subtitle": "Heeft je uitgenodigd om deel te nemen",
   "invite_unavailable": "Deze uitnodiging is niet meer beschikbaar.",
   "composer_attachment_empty": "De gekozen bijlage is leeg.",
-  "composer_attachment_too_large": "Bijlagen mogen maximaal 20 MB groot zijn.",
+  "composer_attachments_total_too_large":
+      "Samen zijn deze bijlagen groter dan 200 MB. Verstuur er eerst een paar.",
+  "composer_attachment_too_large": "Bijlagen mogen maximaal 100 MB groot zijn.",
   "composer_finish_voice_before_attach":
       "Rond de spraakopname af of verwijder die voordat je media toevoegt.",
   "composer_too_many_images":
@@ -2305,7 +2307,7 @@ const stringsNl = <String, String>{
   "composer_pick_any_dialog": "Een foto, video of bestand toevoegen",
   "composer_attach_media": "Media toevoegen",
   "composer_attach_media_sub":
-      "Eén bijlage · maximaal 20 MB · langere video’s worden gecomprimeerd",
+      "Eén bijlage · maximaal 100 MB · langere video’s worden gecomprimeerd",
   "composer_source_any": "Foto, video of bestand",
   "composer_source_photo_or_video": "Foto of video",
   "composer_source_take_photo": "Foto maken",
@@ -3848,7 +3850,7 @@ const stringsNl = <String, String>{
       "Leesbevestigingen zijn niet beschikbaar voor dit account.",
   "room_media_no_read_receipts":
       "Geen gedeelde leesbevestigingen voor dit bericht.",
-  "room_media_file_too_large": "Kies een bestand dat kleiner is dan 20 MB.",
+  "room_media_file_too_large": "Kies een bestand dat kleiner is dan 100 MB.",
   "room_media_send_file_title": "Bestand verzenden?",
   "room_media_send_file_action": "Bestand verzenden",
   "room_media_file_upload_failed":
@@ -3865,12 +3867,12 @@ const stringsNl = <String, String>{
   "room_media_photo_upload_failed":
       "Uploaden van foto’s mislukt. Sommige foto’s zijn mogelijk verzonden.",
   "room_media_attachments_max_size":
-      "Bijlagen mogen maximaal 20 MB groot zijn.",
+      "Bijlagen mogen maximaal 100 MB groot zijn.",
   "room_media_attachment_empty": "De gekozen bijlage is leeg.",
   "room_media_no_recording_produced":
       "De microfoon heeft geen opname opgeleverd.",
   "room_media_voice_preview_size":
-      "Spraakvoorbeelden moeten tussen 1 byte en 20 MB groot zijn.",
+      "Spraakvoorbeelden moeten tussen 1 byte en 100 MB groot zijn.",
   "room_media_tap_to_open_image": "Tik om de afbeelding te openen",
   "room_media_image_unavailable": "Afbeelding niet beschikbaar",
   "room_media_loading_image": "Afbeelding laden…",

@@ -6,12 +6,15 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:parallax/features/media/video_prep.dart';
 
 class _Tools implements VideoTools {
-  _Tools({this.info, this.output, this.throwProbe, this.sample});
+  _Tools({this.info, this.output, this.throwProbe, this.sample, this.encode});
 
   final VideoInfo? info;
   final String? output;
   final Object? throwProbe;
   final VideoFrameSample? Function(String path)? sample;
+
+  /// Writes a result for the requested bitrate (an encoder that misses).
+  final String Function(int videoBitrate)? encode;
   final compressed = <(int shortSide, int bitrate)>[];
   final deleted = <String>[];
 
@@ -28,7 +31,7 @@ class _Tools implements VideoTools {
     required int videoBitrate,
   }) async {
     compressed.add((shortSide, videoBitrate));
-    return output!;
+    return encode?.call(videoBitrate) ?? output!;
   }
 
   @override
@@ -150,7 +153,69 @@ void main() {
       ),
       throwsA(isA<FormatException>()),
     );
-    expect(tools.deleted, [out.path]);
+    // Every attempt is cleaned up, and the bitrate never rises.
+    expect(tools.deleted, List.filled(tools.compressed.length, out.path));
+    expect(tools.compressed.length, lessThanOrEqualTo(4));
+  });
+
+  test(
+    'an encoder that overshoots is asked again until the result fits',
+    () async {
+      // The reported failure: a one-minute clip, an encoder 40 % over target.
+      var attempt = 0;
+      final tools = _Tools(
+        info: const VideoInfo(width: 1080, height: 1920, durationMs: 60000),
+        encode: (bitrate) => file(
+          'out${attempt++}.mp4',
+          ((bitrate * 1.4 + 128000) * 60 / 8).round(),
+        ).path,
+      );
+      const limit = 20 * 1024 * 1024;
+      final media = await prepareVideoForSending(
+        file('minute.mp4', limit + 1),
+        mimeType: 'video/mp4',
+        tools: tools,
+        maxBytes: limit,
+      );
+      expect(media.bytes.length, lessThanOrEqualTo(limit));
+      expect(tools.compressed, hasLength(2));
+      expect(tools.compressed[1].$2, lessThan(tools.compressed[0].$2));
+      expect(tools.compressed[1].$1, 720);
+      expect(tools.deleted, hasLength(2));
+    },
+  );
+
+  test('a low bitrate uses a smaller picture', () async {
+    final out = file('out.mp4', 100);
+    final tools = _Tools(
+      info: const VideoInfo(width: 1920, height: 1080, durationMs: 9000),
+      output: out.path,
+    );
+    await prepareVideoForSending(
+      file('big.mp4', 3000000),
+      mimeType: 'video/mp4',
+      tools: tools,
+      maxBytes: maxBytes,
+    );
+    expect(tools.compressed.single.$1, 480);
+  });
+
+  test('the chat limit is named when a video cannot be compressed', () async {
+    await expectLater(
+      prepareVideoForSending(
+        file('big.mp4', 25000001),
+        mimeType: 'video/mp4',
+        tools: _Tools(),
+        maxBytes: 25000000,
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          'This chat accepts attachments up to 25 MB.',
+        ),
+      ),
+    );
   });
 
   test(
@@ -176,8 +241,10 @@ void main() {
     },
   );
 
-  test('the longest video that fits is about four minutes', () {
-    expect(maxVideoLengthLabel, '4 minutes');
+  test('the longest video follows the limit', () {
+    expect(maxVideoLengthLabel(), '20 minutes');
+    expect(maxVideoLengthLabel(25000000), '4 minutes');
+    expect(maxVideoLengthLabel(15728640), '3 minutes');
   });
 
   test(

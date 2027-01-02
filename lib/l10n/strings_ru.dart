@@ -978,7 +978,7 @@ const stringsRu = <String, String>{
       "Автоматически оптимизирует изображения, чтобы они отправлялись быстрее и занимали меньше места.",
   "media_settings_video_quality_title": "Качество отправляемых видео",
   "media_settings_video_quality_subtitle":
-      "Видео до 20 МБ и 1080p отправляются без изменений. Более крупные сжимаются до 720p, чтобы уложиться в лимит (примерно до 4 минут).",
+      "Видео до 100 МБ и 1080p отправляются без изменений. Более крупные сжимаются до 720p, чтобы уложиться в лимит (примерно до 20 минут).",
   "media_viewer_close_tooltip": "Закрыть медиа",
   "media_viewer_sender_position": "{sender} · {current} из {total}",
   "media_viewer_session_ended": "Этот медиасеанс завершён.",
@@ -1017,15 +1017,16 @@ const stringsRu = <String, String>{
   "media_thumbnails_done": "Готово: {counts}.",
   "media_thumbnails_done_with_failures":
       "Готово: {counts}. Для неудачных попытка повторится в следующий раз.",
-  "media_video_note_too_large": "Видеосообщение должно быть меньше 20 МБ.",
   "media_video_note_record_failed": "Не удалось записать видеосообщение.",
   "media_video_note": "Видеосообщение",
   "media_video_compression_failed": "Не удалось сжать видео",
   "media_video_compression_unavailable": "Сжатие видео здесь недоступно",
+  "media_room_limit":
+      "В этом чате можно отправлять вложения размером до {max}.",
   "media_minutes_count":
       "{count, plural, one{{count} минута} few{{count} минуты} many{{count} минут} other{{count} минуты}}",
   "media_video_too_large_no_compress":
-      "Это видео больше 20 МБ, и сжать его здесь нельзя.",
+      "Это видео больше 100 МБ, и сжать его здесь нельзя.",
   "media_video_too_long":
       "Это видео слишком длинное для отправки. Максимальная длительность примерно такая: {maxLength}.",
   "accounts_add": "Добавить учётную запись",
@@ -1577,7 +1578,7 @@ const stringsRu = <String, String>{
   "platform_send_to_room": "Отправить в комнату",
   "platform_send_to_target": "Отправить: {room}",
   "platform_share_dropped_size":
-      "{count, plural, one{Пропущен {count} объект: размер файла не более 20 МБ, за один раз до {max}.} few{Пропущено {count} объекта: размер файла не более 20 МБ, за один раз до {max}.} many{Пропущено {count} объектов: размер файла не более 20 МБ, за один раз до {max}.} other{Пропущено {count} объекта: размер файла не более 20 МБ, за один раз до {max}.}}",
+      "{count, plural, one{Пропущен {count} объект: размер файла не более 100 МБ, за один раз до {max}.} few{Пропущено {count} объекта: размер файла не более 100 МБ, за один раз до {max}.} many{Пропущено {count} объектов: размер файла не более 100 МБ, за один раз до {max}.} other{Пропущено {count} объекта: размер файла не более 100 МБ, за один раз до {max}.}}",
   "platform_share_dropped_unreadable":
       "{count, plural, one{{count} объект не удалось прочитать, он будет пропущен.} few{{count} объекта не удалось прочитать, они будут пропущены.} many{{count} объектов не удалось прочитать, они будут пропущены.} other{{count} объекта не удалось прочитать, они будут пропущены.}}",
   "platform_share_files":
@@ -1588,7 +1589,7 @@ const stringsRu = <String, String>{
   "platform_share_room_error":
       "Не удалось отправить в {room}. Попробуйте ещё раз.",
   "platform_share_too_large":
-      "Размер отправляемых файлов не должен превышать 20 МБ.",
+      "Размер отправляемых файлов не должен превышать 100 МБ.",
   "platform_share_unreadable": "Не удалось прочитать ничего из отправленного.",
   "platform_share_videos":
       "{count, plural, one{{count} видео} few{{count} видео} many{{count} видео} other{{count} видео}}",
@@ -2263,7 +2264,10 @@ const stringsRu = <String, String>{
   "invite_room_subtitle": "Приглашает вас присоединиться",
   "invite_unavailable": "Это приглашение больше недоступно.",
   "composer_attachment_empty": "Выбранное вложение пустое.",
-  "composer_attachment_too_large": "Размер вложения не должен превышать 20 МБ.",
+  "composer_attachments_total_too_large":
+      "Общий размер вложений превышает 200 МБ. Сначала отправьте часть из них.",
+  "composer_attachment_too_large":
+      "Размер вложения не должен превышать 100 МБ.",
   "composer_finish_voice_before_attach":
       "Завершите или удалите голосовую запись, прежде чем прикреплять медиафайлы.",
   "composer_too_many_images": "Максимум изображений за один раз: {max}.",
@@ -2275,7 +2279,7 @@ const stringsRu = <String, String>{
   "composer_pick_any_dialog": "Прикрепить фото, видео или файл",
   "composer_attach_media": "Прикрепить медиафайл",
   "composer_attach_media_sub":
-      "Одно вложение · до 20 МБ · длинные видео сжимаются до нужного размера",
+      "Одно вложение · до 100 МБ · длинные видео сжимаются до нужного размера",
   "composer_source_any": "Фото, видео или файл",
   "composer_source_photo_or_video": "Фото или видео",
   "composer_source_take_photo": "Сделать фото",
@@ -3804,7 +3808,7 @@ const stringsRu = <String, String>{
       "Отметки о прочтении недоступны для этой учётной записи.",
   "room_media_no_read_receipts":
       "Для этого сообщения нет доступных отметок о прочтении.",
-  "room_media_file_too_large": "Выберите файл меньше 20 МБ.",
+  "room_media_file_too_large": "Выберите файл меньше 100 МБ.",
   "room_media_send_file_title": "Отправить файл?",
   "room_media_send_file_action": "Отправить файл",
   "room_media_file_upload_failed":
@@ -3821,11 +3825,11 @@ const stringsRu = <String, String>{
   "room_media_photo_upload_failed":
       "Не удалось загрузить фото. Возможно, некоторые из них отправлены.",
   "room_media_attachments_max_size":
-      "Размер вложения не должен превышать 20 МБ.",
+      "Размер вложения не должен превышать 100 МБ.",
   "room_media_attachment_empty": "Выбранное вложение пустое.",
   "room_media_no_recording_produced": "Микрофон ничего не записал.",
   "room_media_voice_preview_size":
-      "Размер голосового фрагмента должен быть от 1 байта до 20 МБ.",
+      "Размер голосового фрагмента должен быть от 1 байта до 100 МБ.",
   "room_media_tap_to_open_image": "Нажмите, чтобы открыть изображение",
   "room_media_image_unavailable": "Изображение недоступно",
   "room_media_loading_image": "Загрузка изображения…",

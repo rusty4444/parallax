@@ -458,7 +458,7 @@ void main() {
         await tester.pump();
         await paste(tester, find.text('small.txt'));
         expect(find.textContaining('Could not attach huge.zip'), findsOne);
-        expect(find.textContaining('20 MB or smaller'), findsOne);
+        expect(find.textContaining('100 MB or smaller'), findsOne);
       },
     );
 

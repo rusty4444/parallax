@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Larger attachments
+
+- Attachments can be up to 100 MB, and ones up to 100 MB can be opened (were 20 MB and 25 MB). Up to 200 MB can wait to send at once.
+- A video that came out slightly too big after compression is compressed again instead of being refused as too long. Phone encoders overshoot the requested bitrate, which made some one-minute videos fail.
+- In bridged chats, videos are compressed to the other network's own limit (Messenger 25 MB, for example), and other files over it are refused before they are uploaded.
+- Videos shared from other apps, and video notes, are compressed to fit too.
+- iPhone, iPad and Mac: sending a video that needed compressing closed the app. HDR videos are converted to SDR.
+- Unsent attachments over 1 MiB are kept as encrypted files instead of inside the system's secure storage.
+
 ## 1.9.3
 
 ### Dependency and security updates

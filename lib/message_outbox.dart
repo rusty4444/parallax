@@ -9,7 +9,9 @@ import 'package:flutter/foundation.dart'
     show FlutterError, FlutterErrorDetails, VoidCallback, visibleForTesting;
 
 import 'features/message_fonts/message_fonts.dart' show isMessageFontId;
+import 'features/media/media_limits.dart';
 import 'messaging_features.dart';
+import 'outbox_payload_store.dart';
 import 'secure_store.dart';
 import 'send_cancellation.dart';
 
@@ -57,6 +59,27 @@ class OutboxRecord {
     DeliveryState state, {
     String? error,
     double? progress,
+  }) => _copy(state: state, media: media, error: error, progress: progress);
+
+  /// This restored record with its attachment read back from the payload store.
+  OutboxRecord _withMediaBytes(Uint8List bytes) => _copy(
+    state: state,
+    error: error,
+    progress: progress,
+    media: MediaSelection(
+      bytes: bytes.asUnmodifiableView(),
+      name: media!.name,
+      mimeType: media!.mimeType,
+      durationMs: media!.durationMs,
+      extraContent: media!.extraContent,
+    ),
+  );
+
+  OutboxRecord _copy({
+    required DeliveryState state,
+    required MediaSelection? media,
+    required String? error,
+    required double? progress,
   }) => OutboxRecord(
     id: id,
     accountKey: accountKey,
@@ -92,8 +115,14 @@ class OutboxRecord {
 /// interrupted send (failed, explicit retry, same transaction ID), never
 /// replayed automatically. Retries never wait for a hold.
 ///
-/// Every durable change rewrites the whole snapshot, media included. Sizes and
-/// capacity are therefore computed arithmetically (base64 is ASCII and needs
+/// Attachments over 1 MiB are kept out of the snapshot, as encrypted files in
+/// an [OutboxPayloadStore]; the snapshot holds each file's key. The file is
+/// written before the record that names it and deleted after the record is
+/// gone, so a crash in between leaves only an orphan, which the next restore
+/// deletes.
+///
+/// Every durable change rewrites the whole snapshot, small media included.
+/// Sizes and capacity are therefore computed arithmetically (base64 is ASCII and needs
 /// no JSON escaping), and a snapshot over 64 KiB is base64/JSON coded on a
 /// background isolate, so a queued photo or video doesn't freeze the UI on
 /// each enqueue/sending/done/failed write. The worker runs inside the durable
@@ -101,6 +130,7 @@ class OutboxRecord {
 class MessageOutbox {
   MessageOutbox({
     SecureValueStore? storage,
+    OutboxPayloadStore? payloads,
     required String? Function() currentAccount,
     required Future<void> Function(
       OutboxRecord,
@@ -115,6 +145,8 @@ class MessageOutbox {
     @visibleForTesting DateTime Function() clock = DateTime.now,
     @visibleForTesting OutboxBackgroundRunner background = _runInIsolate,
   }) : _storage = storage ?? const PlatformSecureValueStore(),
+       // ignore: prefer_initializing_formals
+       _payloads = payloads,
        _storedByteLimit = storedByteLimit,
        // ignore: prefer_initializing_formals
        _holdTimer = holdTimer,
@@ -134,7 +166,11 @@ class MessageOutbox {
     }
   }
 
-  static const maxPayloadBytes = 20 * 1024 * 1024;
+  static const maxPayloadBytes = maxAttachmentBytes;
+
+  /// Larger attachments go to the payload store when there is one.
+  static const maxInlinePayloadBytes = 1024 * 1024;
+  static const _maxTextBytes = 20 * 1024 * 1024;
 
   /// Longest undo-send grace period an enqueue may request.
   static const maxHold = Duration(seconds: 30);
@@ -159,6 +195,7 @@ class MessageOutbox {
   static final _lanes = <String, _AccountLane>{};
 
   final SecureValueStore _storage;
+  final OutboxPayloadStore? _payloads;
   final int _storedByteLimit;
   final String? Function() _currentAccount;
   final Future<void> Function(
@@ -288,11 +325,20 @@ class MessageOutbox {
     final session = _select(record.accountKey);
     return _commands.run(() async {
       await _load(session);
-      await _update(
-        session,
-        (next) => next[record.id] = record,
-        reserveLifecycleSpace: true,
-      );
+      await _storePayload(session, record);
+      try {
+        await _update(
+          session,
+          (next) => next[record.id] = record,
+          reserveLifecycleSpace: true,
+        );
+      } catch (_) {
+        // A record that did reach storage keeps its payload.
+        if (!session.records.containsKey(record.id) && _owns(session)) {
+          await _dropPayload(session, record.id);
+        }
+        rethrow;
+      }
       if (hold > Duration.zero) {
         _hold(session, record.id, hold);
       } else {
@@ -300,6 +346,31 @@ class MessageOutbox {
       }
       return record.id;
     });
+  }
+
+  /// Writes a large attachment to the payload store before its record.
+  Future<void> _storePayload(_Session session, OutboxRecord record) async {
+    final store = _payloads;
+    final media = record.media;
+    if (store == null ||
+        media == null ||
+        media.bytes.length <= maxInlinePayloadBytes) {
+      return;
+    }
+    final waiting = session.payloads.values.fold(0, (sum, p) => sum + p.size);
+    if (waiting + media.bytes.length > maxPendingAttachmentBytes) {
+      throw StateError('Too many large attachments are waiting to send');
+    }
+    final ref = await store.write(session.storageKey, record.id, media.bytes);
+    session.payloads[record.id] = ref;
+  }
+
+  /// Best effort: whatever stays behind is deleted by the next restore.
+  Future<void> _dropPayload(_Session session, String id) async {
+    if (session.payloads.remove(id) == null) return;
+    try {
+      await _payloads?.delete(session.storageKey, id);
+    } catch (_) {}
   }
 
   void _hold(_Session session, String id, Duration hold) {
@@ -552,9 +623,13 @@ class MessageOutbox {
       // A failed read or corrupt snapshot never grants permission to overwrite.
       final raw = await _storage.read(session.storageKey);
       _check(session);
-      final restored = raw == null
-          ? <String, OutboxRecord>{}
+      final snapshot = raw == null
+          ? (
+              records: <String, OutboxRecord>{},
+              payloads: <String, OutboxPayloadRef>{},
+            )
           : await _decodeSnapshot(raw, session.accountKey);
+      final restored = snapshot.records;
       _check(session);
       var retiredSent = false;
       for (final record in restored.values.toList()) {
@@ -569,6 +644,8 @@ class MessageOutbox {
           );
         }
       }
+      await _readPayloads(session, restored, snapshot.payloads);
+      _check(session);
       // Recovery is a projection, not a mandatory expanded write: a valid
       // legacy snapshot at the byte ceiling must remain readable/discardable
       // even when storage is unavailable. Never replay it automatically.
@@ -578,8 +655,49 @@ class MessageOutbox {
       }
       session.records = restored;
       session.loaded = true;
+      try {
+        await _payloads?.retainOnly(
+          session.storageKey,
+          session.payloads.keys.toSet(),
+        );
+      } catch (_) {
+        // Only orphans are left behind; the next restore tries again.
+      }
       _notify(session);
     });
+  }
+
+  /// Fills in the attachments kept outside the snapshot. One whose file is
+  /// gone or damaged cannot be sent any more, so its record is dropped rather
+  /// than blocking every other pending message.
+  Future<void> _readPayloads(
+    _Session session,
+    Map<String, OutboxRecord> records,
+    Map<String, OutboxPayloadRef> refs,
+  ) async {
+    session.payloads.clear();
+    for (final MapEntry(key: id, value: ref) in refs.entries) {
+      final record = records[id];
+      if (record == null) continue;
+      final store = _payloads;
+      if (store == null) {
+        throw StateError('Outbox attachments are unavailable');
+      }
+      final bytes = await store.read(session.storageKey, id, ref);
+      _check(session);
+      if (bytes == null) {
+        records.remove(id);
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: StateError('An unsent attachment could not be read'),
+            library: 'outbox',
+          ),
+        );
+        continue;
+      }
+      records[id] = record._withMediaBytes(bytes);
+      session.payloads[id] = ref;
+    }
   }
 
   Future<void> _update(
@@ -594,9 +712,12 @@ class MessageOutbox {
     final next = Map<String, OutboxRecord>.of(session.records);
     change(next);
     if (reserveLifecycleSpace) {
-      _checkAcceptanceCapacity(session.accountKey, next);
+      _checkAcceptanceCapacity(session.accountKey, next, session.payloads);
     }
     await _persist(session, next);
+    for (final id in session.records.keys.toList()) {
+      if (!next.containsKey(id)) await _dropPayload(session, id);
+    }
     _check(session);
     // A stop can prevent a write from starting, but cannot undo a committed
     // acknowledgement. Publish that removal before cancel joins this job.
@@ -726,13 +847,18 @@ class MessageOutbox {
     }
     // Encoding runs inside the durable fence, so a slow worker can't let an
     // older snapshot land after a newer one.
-    final encoded = await _encode(session.accountKey, records);
+    final encoded = await _encode(
+      session.accountKey,
+      records,
+      session.payloads,
+    );
     await _storage.write(session.storageKey, encoded);
   }
 
   void _checkAcceptanceCapacity(
     String accountKey,
     Map<String, OutboxRecord> records,
+    Map<String, OutboxPayloadRef> payloads,
   ) {
     if (records.length > maxRecords) throw StateError('Outbox is full');
     // Every record in its longest pending form, measured without encoding
@@ -741,6 +867,7 @@ class MessageOutbox {
       for (final record in records.values)
         _RecordJson.of(
           record,
+          payload: payloads[record.id],
           diagnostics: false,
           state: DeliveryState.sending, // Longest pending state name.
         ),
@@ -750,10 +877,17 @@ class MessageOutbox {
     }
   }
 
-  Future<String> _encode(String accountKey, Map<String, OutboxRecord> records) {
+  Future<String> _encode(
+    String accountKey,
+    Map<String, OutboxRecord> records,
+    Map<String, OutboxPayloadRef> payloads,
+  ) {
     if (records.length > maxRecords) throw StateError('Outbox is full');
     final prefix = _snapshotPrefix(accountKey);
-    var entries = [for (final record in records.values) _RecordJson.of(record)];
+    var entries = [
+      for (final record in records.values)
+        _RecordJson.of(record, payload: payloads[record.id]),
+    ];
     var bytes = _snapshotBytes(prefix, entries);
     if (bytes > _storedByteLimit) {
       // Old valid snapshots did not reserve lifecycle headroom. Diagnostics are
@@ -762,7 +896,11 @@ class MessageOutbox {
       // failed state are retained, so explicit retries remain idempotent.
       entries = [
         for (final record in records.values)
-          _RecordJson.of(record, diagnostics: false),
+          _RecordJson.of(
+            record,
+            payload: payloads[record.id],
+            diagnostics: false,
+          ),
       ];
       bytes = _snapshotBytes(prefix, entries);
     }
@@ -827,14 +965,12 @@ class MessageOutbox {
     return snapshot;
   }
 
-  Future<Map<String, OutboxRecord>> _decodeSnapshot(
-    String raw,
-    String accountKey,
-  ) => raw.length <= _inlineSnapshotBytes
+  Future<_Snapshot> _decodeSnapshot(String raw, String accountKey) =>
+      raw.length <= _inlineSnapshotBytes
       ? Future.sync(() => _decode(raw, accountKey, _storedByteLimit))
       : _decodeInBackground(_background, raw, accountKey, _storedByteLimit);
 
-  static Future<Map<String, OutboxRecord>> _decodeInBackground(
+  static Future<_Snapshot> _decodeInBackground(
     OutboxBackgroundRunner background,
     String raw,
     String accountKey,
@@ -844,11 +980,7 @@ class MessageOutbox {
   static bool _exceedsLimit(String encoded, int limit) =>
       encoded.length > limit || _utf8Length(encoded) > limit;
 
-  static Map<String, OutboxRecord> _decode(
-    String raw,
-    String accountKey,
-    int limit,
-  ) {
+  static _Snapshot _decode(String raw, String accountKey, int limit) {
     try {
       if (_exceedsLimit(raw, limit)) {
         throw const FormatException('Oversized outbox snapshot');
@@ -862,17 +994,28 @@ class MessageOutbox {
         throw const FormatException('Too many outbox records');
       }
       final result = <String, OutboxRecord>{};
+      final payloads = <String, OutboxPayloadRef>{};
       for (final value in entries) {
         final item = value as Map<String, dynamic>;
         MediaSelection? media;
+        OutboxPayloadRef? payload;
         if (item['media'] != null) {
           final attachment = item['media'] as Map<String, dynamic>;
-          final bytes = attachment['bytes'] as String;
-          if (bytes.length > ((maxPayloadBytes + 2) ~/ 3) * 4) {
-            throw const FormatException('Oversized outbox media');
+          final stored = attachment['payload'] as Map<String, dynamic>?;
+          final Uint8List bytes;
+          if (stored != null) {
+            // Read from the payload store once the snapshot is accepted.
+            payload = OutboxPayloadRef.fromJson(stored);
+            bytes = Uint8List(0);
+          } else {
+            final encoded = attachment['bytes'] as String;
+            if (encoded.length > ((maxPayloadBytes + 2) ~/ 3) * 4) {
+              throw const FormatException('Oversized outbox media');
+            }
+            bytes = base64.decode(encoded);
           }
           media = MediaSelection(
-            bytes: base64.decode(bytes).asUnmodifiableView(),
+            bytes: bytes.asUnmodifiableView(),
             name: attachment['name'] as String,
             mimeType: attachment['mimeType'] as String,
             durationMs: attachment['durationMs'] as int?,
@@ -897,13 +1040,14 @@ class MessageOutbox {
           error: item['error'] as String?,
           progress: (item['progress'] as num?)?.toDouble(),
         );
-        _validateRecord(record, accountKey);
+        _validateRecord(record, accountKey, payload: payload);
         if (result.containsKey(record.id)) {
           throw const FormatException('Duplicate outbox transaction ID');
         }
         result[record.id] = record;
+        if (payload != null) payloads[record.id] = payload;
       }
-      return result;
+      return (records: result, payloads: payloads);
     } on FormatException {
       rethrow;
     } catch (_) {
@@ -966,7 +1110,11 @@ class MessageOutbox {
     return copy(value, 0) as Map<String, Object?>;
   }
 
-  static void _validateRecord(OutboxRecord record, String accountKey) {
+  static void _validateRecord(
+    OutboxRecord record,
+    String accountKey, {
+    OutboxPayloadRef? payload,
+  }) {
     if (!_transactionId.hasMatch(record.id) ||
         record.accountKey != accountKey ||
         accountKey.isEmpty ||
@@ -995,8 +1143,8 @@ class MessageOutbox {
     if (font != null && (record.media != null || !isMessageFontId(font))) {
       throw const FormatException('Invalid outbox font');
     }
-    if (record.body.length > maxPayloadBytes ||
-        utf8.encode(record.body).length > maxPayloadBytes) {
+    if (record.body.length > _maxTextBytes ||
+        utf8.encode(record.body).length > _maxTextBytes) {
       throw const FormatException('Oversized outbox text');
     }
     final progress = record.progress;
@@ -1005,12 +1153,13 @@ class MessageOutbox {
       throw const FormatException('Invalid outbox progress');
     }
     final media = record.media;
+    final mediaBytes = payload?.size ?? media?.bytes.length ?? 0;
     if (media == null) {
       if (record.body.trim().isEmpty) {
         throw const FormatException('Empty outbox text');
       }
-    } else if (media.bytes.isEmpty ||
-        media.bytes.length > maxPayloadBytes ||
+    } else if (mediaBytes <= 0 ||
+        mediaBytes > maxPayloadBytes ||
         media.name.isEmpty ||
         media.mimeType.isEmpty ||
         (media.durationMs != null && media.durationMs! < 0)) {
@@ -1018,6 +1167,12 @@ class MessageOutbox {
     }
   }
 }
+
+/// A decoded snapshot. Records named in `payloads` still need their bytes.
+typedef _Snapshot = ({
+  Map<String, OutboxRecord> records,
+  Map<String, OutboxPayloadRef> payloads,
+});
 
 class _SerialQueue {
   Future<void> _tail = Future<void>.value();
@@ -1042,6 +1197,9 @@ class _Session {
   final _AccountLane lane;
   final MessageOutbox outbox;
   Map<String, OutboxRecord> records = {};
+
+  /// Attachments held in the payload store, by record ID.
+  final payloads = <String, OutboxPayloadRef>{};
   final jobs = <String, _SendJob>{};
   final stops = <String, int>{};
   final holds = <String, _Hold>{};
@@ -1081,6 +1239,7 @@ final class _RecordJson {
 
   factory _RecordJson.of(
     OutboxRecord record, {
+    OutboxPayloadRef? payload,
     bool diagnostics = true,
     DeliveryState? state,
   }) {
@@ -1108,6 +1267,14 @@ final class _RecordJson {
       if (media.durationMs != null) 'durationMs': media.durationMs,
       if (media.extraContent.isNotEmpty) 'extraContent': media.extraContent,
     });
+    if (payload != null) {
+      return _RecordJson._(
+        '${json.substring(0, json.length - 1)},"media":{"payload":'
+            '${jsonEncode(payload)},${attachment.substring(1)}}',
+        '',
+        null,
+      );
+    }
     return _RecordJson._(
       '${json.substring(0, json.length - 1)},"media":{"bytes":"',
       '",${attachment.substring(1)}}',

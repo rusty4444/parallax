@@ -15,7 +15,10 @@ import '../../feature_settings_scope.dart';
 import '../../l10n/app_localizations.dart';
 import '../../messaging_features.dart';
 import '../../room_avatar.dart';
+import '../../voice_recorder.dart' show attachmentTooLargeMessage;
 import '../../widgets.dart';
+import '../media/room_media_limit.dart';
+import '../media/video_prep.dart';
 import 'platform_intents.dart';
 
 typedef SharedFileReader = Future<Uint8List> Function(SharedFile file);
@@ -58,7 +61,7 @@ Future<ShareSendResult> sendSharedContent(
   String roomId,
   ShareIntent share, {
   required bool Function() isCurrent,
-  SharedFileReader read = _readSharedFile,
+  SharedFileReader? read,
 }) async {
   final text = share.text?.trim();
   final hasText = text != null && text.isNotEmpty;
@@ -78,15 +81,30 @@ Future<ShareSendResult> sendSharedContent(
     check();
     try {
       if (features != null) {
-        final bytes = await read(file);
+        final MediaSelection media;
+        if (read == null && file.isVideo) {
+          // Compressed to fit, as a video picked in the chat would be.
+          media = await prepareVideoForSending(
+            XFile(file.path, name: file.name, mimeType: file.mimeType),
+            mimeType: file.mimeType,
+            maxBytes: roomMediaLimit(backend, roomId, file.mimeType),
+          );
+        } else {
+          // Photos are made smaller when they are sent.
+          final limit = roomMediaLimit(backend, roomId, file.mimeType);
+          if (!file.isImage && file.size > limit) {
+            throw FormatException(attachmentTooLargeMessage(limit));
+          }
+          media = MediaSelection(
+            bytes: await (read ?? _readSharedFile)(file),
+            name: file.name,
+            mimeType: file.mimeType,
+          );
+        }
         check();
         await features.queueMedia(
           roomId,
-          MediaSelection(
-            bytes: bytes,
-            name: file.name,
-            mimeType: file.mimeType,
-          ),
+          media,
           caption: captionFirst ? text : null,
         );
       } else {
@@ -143,13 +161,15 @@ class ShareTargetScreen extends StatefulWidget {
     required this.backend,
     required this.palette,
     required this.share,
-    this.read = _readSharedFile,
+    this.read,
     this.targetRoomId,
   });
   final ChatBackend backend;
   final AppPalette palette;
   final ShareIntent share;
-  final SharedFileReader read;
+
+  /// Overrides how files are read (tests).
+  final SharedFileReader? read;
 
   /// The chat picked in Android's share suggestions. It is offered on its own
   /// with a Send button, so one tap confirms what is sent and where; the other

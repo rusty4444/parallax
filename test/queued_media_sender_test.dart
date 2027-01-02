@@ -194,7 +194,7 @@ void main() {
   );
 
   test('oversized and empty media never reaches config or network', () async {
-    for (final size in [0, 20 * 1024 * 1024 + 1]) {
+    for (final size in [0, 100 * 1024 * 1024 + 1]) {
       await expectLater(
         send(
           media: MediaSelection(

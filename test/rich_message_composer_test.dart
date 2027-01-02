@@ -421,7 +421,7 @@ void main() {
       expect(find.textContaining('Only images'), findsOneWidget);
       insert(tester, data: Uint8List(RichMessageComposer.maxMediaBytes + 1));
       await tester.pump();
-      expect(find.textContaining('20 MB'), findsOneWidget);
+      expect(find.textContaining('100 MB'), findsOneWidget);
       insert(tester, mime: 'image/webp', data: Uint8List.fromList([1, 2, 3]));
       await tester.pumpAndSettle();
       expect(find.text('keyboard.webp'), findsOneWidget);
@@ -432,24 +432,25 @@ void main() {
     },
   );
 
-  testWidgets('selection bounds include exactly 20 MB and reject empty files', (
-    tester,
-  ) async {
-    var picks = 0;
-    await mount(
-      tester,
-      controller: TextEditingController(),
-      onSend: (_, _) async {},
-      pickFile: () async => attachment(
-        'bounded.pdf',
-        size: picks++ == 0 ? 0 : RichMessageComposer.maxMediaBytes,
-      ),
-    );
-    await choose(tester, 'File');
-    expect(find.textContaining('empty'), findsOneWidget);
-    await choose(tester, 'File');
-    expect(find.text('bounded.pdf'), findsOneWidget);
-  });
+  testWidgets(
+    'selection bounds include exactly 100 MB and reject empty files',
+    (tester) async {
+      var picks = 0;
+      await mount(
+        tester,
+        controller: TextEditingController(),
+        onSend: (_, _) async {},
+        pickFile: () async => attachment(
+          'bounded.pdf',
+          size: picks++ == 0 ? 0 : RichMessageComposer.maxMediaBytes,
+        ),
+      );
+      await choose(tester, 'File');
+      expect(find.textContaining('empty'), findsOneWidget);
+      await choose(tester, 'File');
+      expect(find.text('bounded.pdf'), findsOneWidget);
+    },
+  );
 
   testWidgets('emoji replaces selected range and notifies draft owner', (
     tester,

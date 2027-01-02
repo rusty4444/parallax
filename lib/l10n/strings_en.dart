@@ -938,7 +938,7 @@ const stringsEn = <String, String>{
       'Automatically optimise images for faster uploads and smaller file sizes.',
   'media_settings_video_quality_title': 'Video upload quality',
   'media_settings_video_quality_subtitle':
-      'Videos up to 20 MB and 1080p are sent as recorded. Larger ones are compressed to 720p so they fit (up to about 4 minutes).',
+      'Videos up to 100 MB and 1080p are sent as recorded. Larger ones are compressed to 720p so they fit (up to about 20 minutes).',
   'media_viewer_close_tooltip': 'Close media',
   'media_viewer_sender_position': '{sender} · {current} of {total}',
   'media_viewer_session_ended': 'This media session has ended.',
@@ -976,16 +976,16 @@ const stringsEn = <String, String>{
   'media_thumbnails_done': 'Done: {counts}.',
   'media_thumbnails_done_with_failures':
       'Done: {counts}. Failed ones are tried again next time.',
-  'media_video_note_too_large': 'Video notes must be under 20 MB.',
   'media_video_note_record_failed': 'Couldn’t record the video note.',
   'media_video_note': 'Video note',
   'media_video_compression_failed': 'Video compression failed',
   'media_video_compression_unavailable':
       'Video compression is not available here',
+  'media_room_limit': 'This chat accepts attachments up to {max}.',
   'media_minutes_count':
       '{count, plural, one{{count} minute} other{{count} minutes}}',
   'media_video_too_large_no_compress':
-      'This video is larger than 20 MB and can’t be compressed here.',
+      'This video is larger than 100 MB and can’t be compressed here.',
   'media_video_too_long':
       'This video is too long to send. Videos can be up to about {maxLength}.',
   'accounts_add': 'Add account',
@@ -1522,7 +1522,7 @@ const stringsEn = <String, String>{
   'platform_send_to_room': 'Send to a room',
   'platform_send_to_target': 'Send to {room}',
   'platform_share_dropped_size':
-      '{count, plural, one{1 item left out: files must be 20 MB or smaller, up to {max} at a time.} other{{count} items left out: files must be 20 MB or smaller, up to {max} at a time.}}',
+      '{count, plural, one{1 item left out: files must be 100 MB or smaller, up to {max} at a time.} other{{count} items left out: files must be 100 MB or smaller, up to {max} at a time.}}',
   'platform_share_dropped_unreadable':
       '{count, plural, one{1 item couldn’t be read and will be left out.} other{{count} items couldn’t be read and will be left out.}}',
   'platform_share_files': '{count, plural, one{1 file} other{{count} files}}',
@@ -1530,7 +1530,7 @@ const stringsEn = <String, String>{
   'platform_share_photos':
       '{count, plural, one{1 photo} other{{count} photos}}',
   'platform_share_room_error': 'Couldn’t share to {room}. Try again.',
-  'platform_share_too_large': 'Files must be 20 MB or smaller to share.',
+  'platform_share_too_large': 'Files must be 100 MB or smaller to share.',
   'platform_share_unreadable': 'Nothing that was shared could be read.',
   'platform_share_videos':
       '{count, plural, one{1 video} other{{count} videos}}',
@@ -2180,7 +2180,9 @@ const stringsEn = <String, String>{
   'invite_room_subtitle': 'Invited you to join',
   'invite_unavailable': 'This invitation is no longer available.',
   'composer_attachment_empty': 'The selected attachment is empty.',
-  'composer_attachment_too_large': 'Attachments must be 20 MB or smaller.',
+  'composer_attachments_total_too_large':
+      'Together these attachments are over 200 MB. Send some of them first.',
+  'composer_attachment_too_large': 'Attachments must be 100 MB or smaller.',
   'composer_finish_voice_before_attach':
       'Finish or discard the voice recording before attaching media.',
   'composer_too_many_images': 'You can attach up to {max} images at a time.',
@@ -2193,7 +2195,7 @@ const stringsEn = <String, String>{
   'composer_pick_any_dialog': 'Attach a photo, video or file',
   'composer_attach_media': 'Attach media',
   'composer_attach_media_sub':
-      'One attachment · up to 20 MB · longer videos are compressed to fit',
+      'One attachment · up to 100 MB · longer videos are compressed to fit',
   'composer_source_any': 'Photo, video or file',
   'composer_source_photo_or_video': 'Photo or video',
   'composer_source_take_photo': 'Take photo',
@@ -3662,7 +3664,7 @@ const stringsEn = <String, String>{
   'room_media_receipts_unavailable':
       'Read receipts are unavailable for this account.',
   'room_media_no_read_receipts': 'No shared read receipts for this message.',
-  'room_media_file_too_large': 'Choose a file smaller than 20 MB.',
+  'room_media_file_too_large': 'Choose a file smaller than 100 MB.',
   'room_media_send_file_title': 'Send file?',
   'room_media_send_file_action': 'Send file',
   'room_media_file_upload_failed': 'File upload failed. It may have sent.',
@@ -3677,11 +3679,11 @@ const stringsEn = <String, String>{
   'room_media_send_photos': 'Send photos',
   'room_media_photo_upload_failed':
       'Photo upload failed. Some photos may have sent.',
-  'room_media_attachments_max_size': 'Attachments must be 20 MB or smaller.',
+  'room_media_attachments_max_size': 'Attachments must be 100 MB or smaller.',
   'room_media_attachment_empty': 'The selected attachment is empty.',
   'room_media_no_recording_produced': 'The microphone produced no recording.',
   'room_media_voice_preview_size':
-      'Voice previews must be between 1 byte and 20 MB.',
+      'Voice previews must be between 1 byte and 100 MB.',
   'room_media_tap_to_open_image': 'Tap to open image',
   'room_media_image_unavailable': 'Image unavailable',
   'room_media_loading_image': 'Loading image…',

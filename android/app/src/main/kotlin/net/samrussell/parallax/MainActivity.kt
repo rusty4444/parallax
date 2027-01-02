@@ -281,7 +281,9 @@ class ParallaxUnifiedPushService : UnifiedPushService() {
 private object SharedIntentStore {
     private const val DIR = "shared_intents"
     const val MAX_FILES = 10
-    const val MAX_BYTES = 20L * 1024 * 1024
+    const val MAX_BYTES = 100L * 1024 * 1024
+    // Videos are compressed to fit before sending (video_prep.dart).
+    const val MAX_VIDEO_BYTES = 2L * 1024 * 1024 * 1024
     const val MAX_TEXT = 32 * 1024
     const val MAX_LINK_LENGTH = 4096
     private const val MAX_PENDING = 5
@@ -493,7 +495,6 @@ private object SharedIntentStore {
         } catch (error: Exception) {
             // Metadata is optional; the copy below enforces the real size.
         }
-        if (declaredSize > MAX_BYTES) return CopyResult.TooLarge
         val resolvedType = try {
             resolver.getType(uri)
         } catch (error: Exception) {
@@ -502,6 +503,12 @@ private object SharedIntentStore {
         val mimeType = resolvedType
             ?: fallbackType?.takeUnless { it.contains('*') }
             ?: "application/octet-stream"
+        val maxBytes = if (mimeType.startsWith("video/", ignoreCase = true)) {
+            MAX_VIDEO_BYTES
+        } else {
+            MAX_BYTES
+        }
+        if (declaredSize > maxBytes) return CopyResult.TooLarge
         if (!dir.exists() && !dir.mkdirs()) return CopyResult.Refused
         val name = uniqueName(dir, sanitise(displayName ?: uri.lastPathSegment ?: "shared-file"))
         val target = File(dir, name)
@@ -515,7 +522,7 @@ private object SharedIntentStore {
                         val read = source.read(buffer)
                         if (read < 0) break
                         total += read
-                        if (total > MAX_BYTES) throw TooLargeException()
+                        if (total > maxBytes) throw TooLargeException()
                         output.write(buffer, 0, read)
                     }
                 }

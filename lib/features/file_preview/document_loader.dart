@@ -8,6 +8,7 @@ import '../../chat_backend.dart';
 import '../../feature_settings_scope.dart';
 import '../../media_player_owner.dart';
 import '../media/media_features.dart';
+import '../media/media_limits.dart';
 import 'document_model.dart';
 import 'document_parser.dart';
 
@@ -211,7 +212,7 @@ class DocumentPreviews {
     final format =
         documentFormatFor(name, mimeType) ??
         documentFormatFor(file.name, file.mimeType);
-    if (format == null) return null;
+    if (format == null || file.bytes.length > maxDocumentBytes) return null;
     final preview = await debugDocumentParser(
       DocumentRequest(bytes: file.bytes, format: format, name: name),
     );
