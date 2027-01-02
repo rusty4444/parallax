@@ -17,12 +17,12 @@
 import Foundation
 import AVFoundation
 import AudioToolbox
+import VideoToolbox
 
 #if os(iOS)
 import UIKit
 import Flutter
 import UniformTypeIdentifiers
-import VideoToolbox
 #elseif os(macOS)
 import Cocoa
 import FlutterMacOS
@@ -511,28 +511,36 @@ final class ParallaxVideoTools {
         // waits for them below (never the main thread).
         let pumpQueue = DispatchQueue(label: "net.samrussell.parallax.video.pump")
         let group = DispatchGroup()
+        /// Ends every pump, each once. Only used on pumpQueue.
+        var finishers: [() -> Void] = []
+        let finishAll = { finishers.forEach { $0() } }
 
         func pump(
             _ input: AVAssetWriterInput, _ output: AVAssetReaderTrackOutput,
             append: @escaping (CMSampleBuffer) -> Bool
         ) {
             group.enter()
+            var finished = false
+            let finish = {
+                guard !finished else { return }
+                finished = true
+                if writer.status == .writing { input.markAsFinished() }
+                group.leave()
+            }
+            pumpQueue.sync { finishers.append(finish) }
             input.requestMediaDataWhenReady(on: pumpQueue) {
-                while input.isReadyForMoreMediaData {
-                    if reader.status != .reading || writer.status != .writing {
-                        input.markAsFinished()
-                        group.leave()
+                while !finished && input.isReadyForMoreMediaData {
+                    guard reader.status == .reading, writer.status == .writing else {
+                        finish()
                         return
                     }
-                    if let sample = output.copyNextSampleBuffer() {
-                        if !append(sample) {
-                            input.markAsFinished()
-                            group.leave()
-                            return
-                        }
-                    } else {
-                        input.markAsFinished()
-                        group.leave()
+                    guard let sample = output.copyNextSampleBuffer() else {
+                        finish()
+                        return
+                    }
+                    if !append(sample) {
+                        // The result is unusable: stop the other track too.
+                        finishAll()
                         return
                     }
                 }
@@ -556,13 +564,20 @@ final class ParallaxVideoTools {
         if let audioInput = audioInput, let audioOutput = audioOutput {
             pump(audioInput, audioOutput) { audioInput.append($0) }
         }
-        // Bounded wait: a failed reader/writer normally drains the pumps via
-        // the status checks above, but never let a stuck encode hang Dart.
-        if group.wait(timeout: .now() + 600) == .timedOut {
-            reader.cancelReading()
-            writer.cancelWriting()
-            try? fileManager.removeItem(at: output)
-            throw CompressionError(message: "Compression timed out")
+        // A failed writer stops asking for data, so its pumps would never end
+        // by themselves: check on it while waiting. The wait is bounded, so a
+        // stuck encode cannot hang Dart.
+        let deadline = Date().addingTimeInterval(1800)
+        while group.wait(timeout: .now() + 1) == .timedOut {
+            if writer.status != .writing || reader.status == .failed {
+                pumpQueue.sync { finishAll() }
+            } else if Date() > deadline {
+                pumpQueue.sync { finishAll() }
+                reader.cancelReading()
+                writer.cancelWriting()
+                try? fileManager.removeItem(at: output)
+                throw CompressionError(message: "Compression timed out")
+            }
         }
 
         if conversionFailed.get() == true {
@@ -1068,7 +1083,11 @@ final class ParallaxIntentStore {
             }
             let attributes = try? fileManager.attributesOfItem(atPath: source.path)
             let size = (attributes?[.size] as? Int) ?? (raw["size"] as? Int ?? 0)
-            guard size > 0, size <= ParallaxIntentStore.maxBytes(for: source) else {
+            let isVideo = parallaxSanitiseMime(raw["mimeType"] as? String).hasPrefix("video/")
+            let maxBytes = isVideo
+                ? ParallaxIntentStore.maxVideoBytes
+                : ParallaxIntentStore.maxBytes(for: source)
+            guard size > 0, size <= maxBytes else {
                 skipped += 1
                 continue
             }

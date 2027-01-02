@@ -17,6 +17,7 @@ import '../../messaging_features.dart';
 import '../../room_avatar.dart';
 import '../../voice_recorder.dart' show attachmentTooLargeMessage;
 import '../../widgets.dart';
+import '../media/image_optimiser.dart' show isPreparableImage;
 import '../media/room_media_limit.dart';
 import '../media/video_prep.dart';
 import 'platform_intents.dart';
@@ -92,7 +93,7 @@ Future<ShareSendResult> sendSharedContent(
         } else {
           // Photos are made smaller when they are sent.
           final limit = roomMediaLimit(backend, roomId, file.mimeType);
-          if (!file.isImage && file.size > limit) {
+          if (!isPreparableImage(file.mimeType) && file.size > limit) {
             throw FormatException(attachmentTooLargeMessage(limit));
           }
           media = MediaSelection(

@@ -644,6 +644,7 @@ class MessageOutbox {
           );
         }
       }
+      final stored = restored.length;
       await _readPayloads(session, restored, snapshot.payloads);
       _check(session);
       // Recovery is a projection, not a mandatory expanded write: a valid
@@ -651,6 +652,14 @@ class MessageOutbox {
       // even when storage is unavailable. Never replay it automatically.
       if (retiredSent) {
         await _persist(session, restored);
+        _check(session);
+      } else if (restored.length < stored) {
+        // Forget the unreadable ones, or they are reported at every start.
+        try {
+          await _persist(session, restored);
+        } catch (_) {
+          // The others stay usable; the next restore tries again.
+        }
         _check(session);
       }
       session.records = restored;

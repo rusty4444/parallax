@@ -19,7 +19,9 @@ String attachmentTooLargeMessage(int maxBytes) =>
     maxBytes >= maxComposerMediaBytes
     ? ParallaxLocalizations.current.t('composer_attachment_too_large')
     : ParallaxLocalizations.current.t('media_room_limit', {
-        'max': '${maxBytes ~/ 1000000} MB',
+        'max': maxBytes >= 1000000
+            ? '${maxBytes ~/ 1000000} MB'
+            : '${(maxBytes / 1000).ceil()} KB',
       });
 
 /// Checks both advertised size and the actual stream before allocating a result.

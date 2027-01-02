@@ -200,6 +200,7 @@ final class ShareViewController: UIViewController {
         let size = (attributes?[.size] as? Int) ?? 0
         let isVideo =
             UTType(filenameExtension: source.pathExtension)?.conforms(to: .movie) == true
+            || typeIdentifier.flatMap { UTType($0) }?.conforms(to: .movie) == true
         let maxBytes = isVideo ? maxVideoBytes : maxFileBytes
 
         // Reserve a slot so concurrent copies cannot exceed the file cap.
@@ -221,11 +222,17 @@ final class ShareViewController: UIViewController {
             return
         }
 
-        let name = sanitiseName(suggestedName ?? source.lastPathComponent)
+        // A suggested name often has no extension (Photos sends "IMG_1234").
+        // The type is worked out from it, so take the source file's.
+        var name = sanitiseName(suggestedName ?? source.lastPathComponent)
+        if (name as NSString).pathExtension.isEmpty, !source.pathExtension.isEmpty {
+            name += ".\(source.pathExtension)"
+        }
         let target = uniqueDestination(in: entry, name: name)
         do {
             try FileManager.default.copyItem(at: source, to: target)
-            let mime = mimeType(for: typeIdentifier, fileURL: target)
+            var mime = mimeType(for: typeIdentifier, fileURL: target)
+            if isVideo && !mime.hasPrefix("video/") { mime = "video/mp4" }
             stateQueue.async {
                 self.copyingFiles -= 1
                 self.files.append([

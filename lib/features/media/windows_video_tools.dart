@@ -25,7 +25,7 @@ typedef VideoHelperRunner =
 class WindowsVideoTools implements VideoTools {
   WindowsVideoTools({
     this.toolDirectory,
-    this.compressTimeout = const Duration(minutes: 5),
+    this.compressTimeout = const Duration(minutes: 30),
     this.probeTimeout = const Duration(seconds: 30),
     @visibleForTesting this.helperRunner,
     @visibleForTesting this.pathLookup = true,

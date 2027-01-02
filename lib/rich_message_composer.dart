@@ -22,6 +22,7 @@ import 'l10n/app_localizations.dart';
 import 'messaging_features.dart';
 import 'voice_recorder.dart';
 import 'haptics.dart';
+import 'features/media/image_optimiser.dart' show isPreparableImage;
 import 'features/media/media_limits.dart';
 import 'features/media/room_media_limit.dart';
 import 'features/media/video_prep.dart';
@@ -442,16 +443,17 @@ class _RichMessageComposerState extends State<RichMessageComposer>
         : roomMediaLimit(hook.backend, hook.roomId, mimeType);
   }
 
+  /// As [_limitFor], except that photos are made smaller when they are sent,
+  /// so only the app's own limit applies to them here.
+  int _stagingLimitFor(String mimeType) => isPreparableImage(mimeType)
+      ? RichMessageComposer.maxMediaBytes
+      : _limitFor(mimeType);
+
   String? _validate(MediaSelection media, {bool add = false}) {
     final l10n = ParallaxLocalizations.of(context);
     if (media.bytes.isEmpty) return l10n.t('composer_attachment_empty');
-    final limit = _limitFor(media.mimeType);
-    // Photos are made smaller when they are sent, so only the app's own limit
-    // applies to them here.
-    if (media.bytes.length >
-        (_isImage(media) ? RichMessageComposer.maxMediaBytes : limit)) {
-      return attachmentTooLargeMessage(limit);
-    }
+    final limit = _stagingLimitFor(media.mimeType);
+    if (media.bytes.length > limit) return attachmentTooLargeMessage(limit);
     if (add && !_voiceMedia) {
       final staged = _staged.fold(0, (sum, m) => sum + m.bytes.length);
       if (staged + media.bytes.length > maxPendingAttachmentBytes) {
@@ -606,6 +608,7 @@ class _RichMessageComposerState extends State<RichMessageComposer>
       bytes: await readComposerMedia(
         file.openRead(),
         length: await file.length(),
+        maxBytes: _stagingLimitFor(mimeType),
       ),
       name: file.name,
       mimeType: mimeType,
@@ -956,8 +959,12 @@ class _RichMessageComposerState extends State<RichMessageComposer>
           final selection = await _fromFile(file);
           if (!_alive || epoch != _pickEpoch) return;
           _stage(selection, add: true);
-          // Refused (a voice recording started meanwhile): already reported.
-          if (!_staged.any((m) => identical(m, selection))) return;
+          if (!_staged.any((m) => identical(m, selection))) {
+            // A voice recording started meanwhile: already reported.
+            if (!_voiceIdle || _background) return;
+            problem ??= _error; // This one doesn't fit; the next may.
+            continue;
+          }
           room--;
           epoch = _pickEpoch; // Staging the first attachment moves it on.
         } catch (error) {

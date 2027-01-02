@@ -195,6 +195,7 @@ void main() {
     expect(next.records.map((r) => r.id), [text]);
     expect(errors, hasLength(1));
     expect(files(), isEmpty);
+    expect(values.values.values.single, isNot(contains('payload')));
   });
 
   test('a refused enqueue leaves no file behind', () async {
