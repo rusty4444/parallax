@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.1
+
+### Calls
+
+- Element Call opens again instead of stopping at "Something went wrong". It was not being told that you had joined the room, because the room member list is loaded on demand.
+- People who join a call later show their name.
+
 ## 1.10.0
 
 ### Server management

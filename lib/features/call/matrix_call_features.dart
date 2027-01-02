@@ -560,13 +560,38 @@ class MatrixCallWidgetMatrix implements CallWidgetMatrix {
     String? stateKey,
   }) async {
     final room = _room();
+    if (type == matrix.EventTypes.RoomMember) {
+      await _loadCallMembers(room);
+      _check();
+    }
     final states = room.states[type] ?? const {};
     return [
       for (final MapEntry(key: key, value: state) in states.entries)
-        if ((stateKey == null || key == stateKey) &&
-            state is matrix.MatrixEvent)
-          cleanEventJson(state, roomId),
+        if (stateKey == null || key == stateKey) ?stateEventJson(state, roomId),
     ];
+  }
+
+  /// Members are lazy-loaded, but Element Call refuses to start ("Room not
+  /// found") until it has this account's own join, and names the people
+  /// already in the call from theirs.
+  Future<void> _loadCallMembers(matrix.Room room) => Future.wait([
+    for (final userId in {
+      ?_client.userID,
+      for (final type in callMemberTypes)
+        for (final state in (room.states[type] ?? const {}).values)
+          state.senderId,
+    })
+      _loadMember(room, userId),
+  ]);
+
+  Future<void> _loadMember(matrix.Room room, String userId) async {
+    if (!userId.isValidMatrixIdStrict()) return;
+    if (room.getState(matrix.EventTypes.RoomMember, userId) != null) return;
+    try {
+      await room.requestUser(userId, ignoreErrors: true, requestProfile: false);
+    } catch (_) {
+      // The call can still start without another person's name.
+    }
   }
 
   @override
@@ -599,15 +624,18 @@ class MatrixCallWidgetMatrix implements CallWidgetMatrix {
 
   @override
   Stream<Map<String, Object?>> get stateUpdates => _client.onRoomState.stream
-      .where(
-        (update) =>
-            _current &&
-            update.roomId == roomId &&
-            update.state is matrix.MatrixEvent,
-      )
-      .map(
-        (update) => cleanEventJson(update.state as matrix.MatrixEvent, roomId),
-      );
+      .where((update) => _current && update.roomId == roomId)
+      .map((update) {
+        final state = update.state;
+        if (callMemberTypes.contains(state.type)) {
+          // Someone joined the call: their name follows as its own update.
+          final room = _client.getRoomById(roomId);
+          if (room != null) unawaited(_loadMember(room, state.senderId));
+        }
+        return stateEventJson(state, roomId);
+      })
+      .where((event) => event != null)
+      .cast<Map<String, Object?>>();
 
   @override
   Stream<Map<String, Object?>> get toDeviceEvents => _client
@@ -628,6 +656,26 @@ class MatrixCallWidgetMatrix implements CallWidgetMatrix {
 
   @override
   void dispose() => _disposed = true;
+}
+
+/// Widget-facing JSON for a state entry. The SDK keeps room members as
+/// [matrix.User], which has no event ID, so those get a stable local one.
+/// Returns null for other stripped state.
+Map<String, Object?>? stateEventJson(
+  matrix.StrippedStateEvent state,
+  String roomId,
+) {
+  if (state is matrix.MatrixEvent) return cleanEventJson(state, roomId);
+  if (state is! matrix.User) return null;
+  return {
+    'type': state.type,
+    'sender': state.senderId,
+    'event_id': '\$local-member-${state.id}',
+    'room_id': roomId,
+    'origin_server_ts': state.originServerTs?.millisecondsSinceEpoch ?? 0,
+    'content': Map<String, Object?>.from(state.content),
+    'state_key': state.id,
+  };
 }
 
 /// Widget-facing event JSON without SDK-local fields (status, original

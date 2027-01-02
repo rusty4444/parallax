@@ -9,6 +9,20 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
+  '1.10.1': [
+    'Calls open again instead of stopping at “Something went wrong”.',
+    'Videos and files can be up to 100 MB. Longer videos are compressed to '
+        'fit, and a video that comes out slightly too big is compressed again '
+        'instead of being refused.',
+    'In bridged chats, videos are compressed to the size the other network '
+        'accepts.',
+    'Sending a large video no longer closes the app on some devices.',
+    'Synapse server administrators can manage users, rooms, reports and '
+        'media in Settings under Server management.',
+    'Mentions in bridged groups offer every member.',
+    'Jitsi calls, call notifications with Answer and Decline, and more '
+        'translations, added since 1.8.13.',
+  ],
   '1.10.0': [
     'Videos and files can be up to 100 MB. Longer videos are compressed to '
         'fit, and a video that comes out slightly too big is compressed again '
