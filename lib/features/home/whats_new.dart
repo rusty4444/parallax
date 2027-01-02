@@ -9,7 +9,7 @@ import 'about_screen.dart' show parallaxVersion;
 
 /// Keep in step with `version:` in pubspec.yaml and CHANGELOG.md.
 const whatsNewNotes = <String, List<String>>{
-  '1.10.1': [
+  '1.10.2': [
     'Calls open again instead of stopping at “Something went wrong”.',
     'Videos and files can be up to 100 MB. Longer videos are compressed to '
         'fit, and a video that comes out slightly too big is compressed again '

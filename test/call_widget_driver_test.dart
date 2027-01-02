@@ -88,6 +88,7 @@ List<String> _elementCallRequest() => [
   capRequiresClient,
   capSendDelayedEvent,
   capUpdateDelayedEvent,
+  capRtcTransports,
   readStateCapability('org.matrix.msc3401.call.member'),
   readStateCapability('m.room.member'),
   readEventCapability(callEncryptionKeysType),
@@ -119,6 +120,23 @@ void main() {
     final echoed = h.sent.single;
     expect(echoed['widgetId'], _widgetId);
     expect(echoed['action'], 'supported_api_versions');
+  });
+
+  test('answers get_rtc_transports once negotiated', () async {
+    final h = _Harness();
+    await h.negotiate(_elementCallRequest());
+    final id = h.fromWidget('org.matrix.msc4515.get_rtc_transports');
+    await pumpEventQueue();
+    final transports = h.responseTo(id)!['rtc_transports'] as List;
+    expect((transports.single as Map)['type'], 'livekit');
+  });
+
+  test('refuses get_rtc_transports without the capability', () async {
+    final h = _Harness();
+    await h.negotiate([capRequiresClient]);
+    final id = h.fromWidget('org.matrix.msc4515.get_rtc_transports');
+    await pumpEventQueue();
+    expect(h.responseTo(id), contains('error'));
   });
 
   test('ignores other widgets, malformed JSON and toWidget requests', () {

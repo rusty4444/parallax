@@ -380,6 +380,19 @@ CallDiscovery parseCallDiscovery(Map<String, Object?> wellKnown) {
   return CallDiscovery(elementCallUrl: url, rtcFocusHosts: hosts);
 }
 
+/// Keeps usable transport objects; LiveKit ones need an HTTPS service URL.
+List<Map<String, Object?>> parseRtcTransports(Object? raw) => [
+  if (raw is List)
+    for (final item in raw.take(16))
+      if (item is Map && item['type'] is String)
+        if (item['type'] != 'livekit' ||
+            (Uri.tryParse(
+                  '${item['livekit_service_url']}',
+                )?.isScheme('https') ??
+                false))
+          Map<String, Object?>.from(item),
+];
+
 /// [CallWidgetMatrix] for one room of one signed-in session.
 class MatrixCallWidgetMatrix implements CallWidgetMatrix {
   MatrixCallWidgetMatrix({
@@ -422,6 +435,31 @@ class MatrixCallWidgetMatrix implements CallWidgetMatrix {
     final credentials = await _client.requestOpenIdToken(_client.userID!, {});
     _check();
     return credentials.toJson();
+  }
+
+  /// From the MSC4143 endpoint, or the older `.well-known` list on servers
+  /// without it. Throws when neither can be read, so a network failure is not
+  /// reported as a server without calls.
+  @override
+  Future<List<Map<String, Object?>>> rtcTransports() async {
+    _check();
+    try {
+      final response = await _client.request(
+        matrix.RequestType.GET,
+        '/client/unstable/org.matrix.msc4143/rtc/transports',
+      );
+      _check();
+      final found = parseRtcTransports(response['rtc_transports']);
+      if (found.isNotEmpty) return found;
+    } on matrix.MatrixException {
+      // Not offered by this homeserver.
+    }
+    _check();
+    final wellKnown = await _client.getWellknown();
+    _check();
+    return parseRtcTransports(
+      wellKnown.additionalProperties['org.matrix.msc4143.rtc_foci'],
+    );
   }
 
   @override

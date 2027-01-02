@@ -45,6 +45,14 @@ class FakeCallMatrix implements CallWidgetMatrix {
   bool get roomEncrypted => encrypted;
 
   @override
+  Future<List<Map<String, Object?>>> rtcTransports() async => const [
+    {
+      'type': 'livekit',
+      'livekit_service_url': 'https://rtc.example.org/livekit/jwt',
+    },
+  ];
+
+  @override
   Future<Map<String, Object?>> requestOpenId() async {
     calls.add('openid');
     if (openIdError != null) throw openIdError!;

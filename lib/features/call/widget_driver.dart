@@ -27,6 +27,9 @@ abstract interface class CallWidgetMatrix {
   /// `matrix_server_name`, `token_type`.
   Future<Map<String, Object?>> requestOpenId();
 
+  /// The call servers the homeserver offers (MSC4143 transport objects).
+  Future<List<Map<String, Object?>>> rtcTransports();
+
   /// Sends a message-like room event through the app's guarded send path.
   Future<String> sendRoomEvent(String type, Map<String, Object?> content);
 
@@ -81,7 +84,7 @@ abstract interface class CallWidgetMatrix {
 }
 
 /// Widget API versions this driver implements (the matrix-rust-sdk set minus
-/// MSC4039 file transfer and the MSC4515/MSC4533 RTC endpoints).
+/// MSC4039 file transfer and the MSC4533 LiveKit token endpoints).
 const supportedWidgetApiVersions = [
   '0.0.1',
   '0.0.2',
@@ -89,6 +92,7 @@ const supportedWidgetApiVersions = [
   'org.matrix.msc2762_update_state',
   'org.matrix.msc2871',
   'org.matrix.msc3819',
+  'org.matrix.msc4515',
 ];
 
 enum _Negotiation { unset, negotiating, negotiated }
@@ -245,6 +249,8 @@ class CallWidgetDriver {
         _guarded(request, () => _sendEvent(data));
       case 'send_to_device':
         _guarded(request, () => _sendToDevice(data));
+      case 'org.matrix.msc4515.get_rtc_transports':
+        _guarded(request, _getRtcTransports);
       case 'org.matrix.msc4157.update_delayed_event':
         _guarded(request, () => _updateDelayedEvent(data));
       case 'io.element.join':
@@ -276,6 +282,13 @@ class CallWidgetDriver {
         final name = action.length > 80 ? action.substring(0, 80) : action;
         _replyError(request, 'Unsupported action: $name');
     }
+  }
+
+  Future<Object?> _getRtcTransports() async {
+    if (!_capabilities.canReadRtcTransports) {
+      throw const _WidgetError('Not allowed to read RTC transports');
+    }
+    return {'rtc_transports': await matrix.rtcTransports()};
   }
 
   void _guarded(

@@ -9,6 +9,9 @@ const capRequiresClient = 'io.element.requires_client';
 const capSendDelayedEvent = 'org.matrix.msc4157.send.delayed_event';
 const capUpdateDelayedEvent = 'org.matrix.msc4157.update_delayed_event';
 
+/// MSC4515: ask the client which call servers (SFUs) the homeserver offers.
+const capRtcTransports = 'org.matrix.msc4515.rtc_transports';
+
 const _sendEvent = 'org.matrix.msc2762.send.event';
 const _readEvent = 'org.matrix.msc2762.receive.event';
 const _sendState = 'org.matrix.msc2762.send.state_event';
@@ -88,6 +91,7 @@ Set<String> elementCallAllowedCapabilities({
     capRequiresClient,
     capSendDelayedEvent,
     capUpdateDelayedEvent,
+    capRtcTransports,
     timelineCapability(roomId),
     for (final type in readStates) readStateCapability(type),
     for (final type in readSendEvents) ...[
@@ -124,6 +128,7 @@ class ApprovedCapabilities {
   final Set<String> all;
 
   bool get canSendDelayed => all.contains(capSendDelayedEvent);
+  bool get canReadRtcTransports => all.contains(capRtcTransports);
   bool get canUpdateDelayed => all.contains(capUpdateDelayedEvent);
 
   /// Whether a room event may be delivered to the widget.

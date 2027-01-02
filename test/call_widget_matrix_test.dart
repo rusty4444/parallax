@@ -14,9 +14,33 @@ const me = '@me:example.org';
 const alex = '@alex:example.org';
 const roomId = '!group:example.org';
 
+const endpoint = {
+  'type': 'livekit',
+  'livekit_service_url': 'https://new.example.org/jwt',
+};
+const wellKnown = {
+  'type': 'livekit',
+  'livekit_service_url': 'https://old.example.org/jwt',
+};
+const insecure = {
+  'type': 'livekit',
+  'livekit_service_url': 'http://old.example.org/jwt',
+};
+
 class _Database extends Fake implements matrix.DatabaseApi {
   @override
   Future<matrix.User?> getUser(String userId, matrix.Room room) async => null;
+
+  @override
+  Future<({Map<String, Object?> content, DateTime savedAt})?>
+  getCustomCacheObject(String cacheKey) async => null;
+
+  @override
+  Future<void> cacheCustomObject(
+    String cacheKey,
+    Map<String, Object?> content, {
+    DateTime? savedAt,
+  }) async {}
 
   @override
   Future<void> transaction(Future<void> Function() action) => action();
@@ -58,12 +82,26 @@ void main() {
   late matrix.Room room;
   late MatrixCallWidgetMatrix widget;
   late Set<String> missing;
+  List<Object?>? transports;
 
   setUp(() {
     missing = {};
+    transports = null;
     client = _Client(
       MockClient((request) async {
         final path = Uri.decodeComponent(request.url.path);
+        if (path.endsWith('/rtc/transports') && transports != null) {
+          return http.Response(jsonEncode({'rtc_transports': transports}), 200);
+        }
+        if (path.endsWith('/.well-known/matrix/client')) {
+          return http.Response(
+            jsonEncode({
+              'm.homeserver': {'base_url': 'https://matrix.example.org'},
+              'org.matrix.msc4143.rtc_foci': [wellKnown, insecure],
+            }),
+            200,
+          );
+        }
         for (final user in [me, alex]) {
           if (path.contains('/state/m.room.member/$user') &&
               !missing.contains(user)) {
@@ -141,5 +179,14 @@ void main() {
       ('org.matrix.msc3401.call.member', '_${alex}_DEVICE'),
       ('m.room.member', alex),
     ]);
+  });
+
+  test('call servers come from the homeserver endpoint', () async {
+    transports = [endpoint, insecure, 'junk'];
+    expect(await widget.rtcTransports(), [endpoint]);
+  });
+
+  test('call servers fall back to .well-known', () async {
+    expect(await widget.rtcTransports(), [wellKnown]);
   });
 }

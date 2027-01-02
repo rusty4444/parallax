@@ -54,9 +54,10 @@ Reference: Element X Android v26.11.0 (`features/call`, matrix-rust-sdk
   UnifiedPush, and FCM with a live engine use the full native `CallStyle` +
   Telecom path.
 - Screen sharing is hidden (Android WebView has no `getDisplayMedia`).
-- MSC4039 file download, MSC4515 RTC transports and MSC4533 LiveKit token
-  delegation are not offered; Element Call falls back to `.well-known` foci
-  and OpenID.
+- MSC4039 file download and MSC4533 LiveKit token delegation are not offered;
+  Element Call falls back to OpenID. Call servers are looked up for it
+  (MSC4515), because current Element Call no longer reads `.well-known`
+  itself.
 - Element X bundles Element Call; Parallax loads the hosted build
   (`https://call.element.io` by default, overridable in Settings → Advanced →
   Calls or by `.well-known` `io.element.call.url`).

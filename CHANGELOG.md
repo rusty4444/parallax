@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.2
+
+### Calls
+
+- Joining a call works with the current Element Call, which now asks the app for the call servers your homeserver offers (MSC4515). Before, it stopped at "Call is not supported".
+
 ## 1.10.1
 
 ### Calls
