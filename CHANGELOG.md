@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Server management
+
+- Server management for Synapse administrators (Settings → Server management): manage users (including bulk actions and CSV import), rooms, room directory, event and user reports, registration tokens, media tools, statistics, federation destinations, scheduled tasks, server notices and admin client configuration.
+
 ### Larger attachments
 
 - Attachments can be up to 100 MB, and ones up to 100 MB can be opened (were 20 MB and 25 MB). Up to 200 MB can wait to send at once.
